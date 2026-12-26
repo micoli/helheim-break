@@ -1,9 +1,10 @@
-# Rogue Lite
+# Helheim break
 
-A proof of concept: five rooms, a boss, a single life. Made for phones, held upright or sideways, and playable on a computer. The words used here are defined in [GLOSSARY.md](GLOSSARY.md), and the main decisions are in [docs/adr](docs/adr).
+A rogue-lite in a Norse setting. This is a proof of concept: five rooms, a boss, a single life. Made for phones, held upright or sideways, and playable on a computer. The words used here are defined in [GLOSSARY.md](GLOSSARY.md), and the main decisions are in [docs/adr](docs/adr).
 
 ## Play
 
+- Online: https://micoli.github.io/helheim-break/, deployed from `main` once the checks pass.
 - `npm install`, then `npm run dev`: http://localhost:5280
 - On a phone of the same network: stop `npm run dev`, which cannot run at the same time, then `npm run phone` and open the address it prints. The computer can use http://localhost:5281 meanwhile, editor included.
 

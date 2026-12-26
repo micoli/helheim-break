@@ -3,7 +3,7 @@ import type { RoomJson } from '../shared/room/schema.ts'
 import { type Run, TIERS_OF_RUN } from '../shared/world/run.ts'
 import { UPGRADE_IDS, UPGRADE_KINDS } from '../shared/world/upgrades.ts'
 
-const KEY = 'rogue-lite.run'
+const KEY = 'helheim-break.run'
 
 const runSchema: z.ZodType<Run> = z.object({
   version: z.literal(1),

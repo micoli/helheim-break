@@ -1,6 +1,6 @@
-# Rogue Lite
+# Helheim break
 
-A fast action game in which a player fights through a succession of rooms, and starts over at each death. The name is provisional.
+A fast action game in which a player fights through a succession of rooms, and starts over at each death. Its setting is Norse: the player breaks out of Helheim, the realm of the dead.
 
 ## Language
 

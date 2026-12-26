@@ -101,7 +101,7 @@ export const Editor = () => {
   const tryOut = () => {
     if (!json) return
     // Opened at once, for the browser not to block it.
-    const tab = window.open('', 'rogue-lite-try')
+    const tab = window.open('', 'helheim-break-try')
     void report(
       shareDraft(json).then(() => {
         if (tab) tab.location.href = '/?try'

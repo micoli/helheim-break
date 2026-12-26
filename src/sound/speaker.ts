@@ -1,6 +1,6 @@
 import type { GameEvent } from '../shared/world/state.ts'
 
-const MUTED = 'rogue-lite.muted'
+const MUTED = 'helheim-break.muted'
 
 interface Tone {
   wave: OscillatorType
