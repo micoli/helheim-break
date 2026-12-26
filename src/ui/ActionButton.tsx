@@ -15,6 +15,7 @@ export const ActionButton = ({ button, icon, charge, controls }: Props) => {
   useEffect(() => () => controls.letGo(button), [button, controls])
   return (
     <button
+      data-keep-clear
       className={`action ${button} ${charge < 1 ? 'empty' : ''}`}
       aria-label={T[button]}
       style={{ '--charge': `${charge * 360}deg` } as React.CSSProperties}

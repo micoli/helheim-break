@@ -87,6 +87,10 @@ export class Play {
   }
   readonly view = (): View => this.shown
 
+  markIn(layer: HTMLElement | null): void {
+    this.stage.marks.drawIn(layer)
+  }
+
   pause(paused: boolean): void {
     if (this.phase === 'won' || this.phase === 'lost') return
     this.paused = paused

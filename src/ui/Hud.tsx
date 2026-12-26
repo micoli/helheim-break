@@ -16,7 +16,7 @@ export const Hud = ({ view, isTrial, onPause }: Props) => {
   const { health, maxHealth, depth, wave, waves, boss, phase, upgrades, dashes, maxDashes, special } = view
   return (
     <div className="hud">
-      <div className="hero">
+      <div className="hero" data-keep-clear>
         <Bar className={`health ${health < maxHealth * 0.3 ? 'low' : ''}`} share={health / maxHealth} label={`${health} / ${maxHealth}`} />
         <div className="charges">
           {Array.from({ length: maxDashes }, (_, i) => (
@@ -26,16 +26,16 @@ export const Hud = ({ view, isTrial, onPause }: Props) => {
         </div>
         <UpgradeList upgrades={upgrades} />
       </div>
-      <div className="place">
+      <div className="place" data-keep-clear>
         {!isTrial && <strong>{depth === LAST ? T.bossRoom : T.room(depth + 1, LAST)}</strong>}
         {phase === 'fight' && boss === null && depth !== LAST && <small>{T.wave(Math.max(1, wave), waves)}</small>}
         {phase === 'doors' && <small className="call">{T.doors}</small>}
       </div>
-      <button className="pause" aria-label={T.pause} onClick={onPause}>
+      <button className="pause" data-keep-clear aria-label={T.pause} onClick={onPause}>
         ❚❚
       </button>
       {boss !== null && (
-        <div className="boss">
+        <div className="boss" data-keep-clear>
           <small>{T.boss}</small>
           <Bar className="boss-health" share={boss} />
         </div>

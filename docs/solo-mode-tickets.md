@@ -35,8 +35,8 @@ _Needs: nothing_
 
 A mark at the edge of the screen points to each enemy out of the view.
 
-- [ ] Readable with the phone upright and sideways, and never under the buttons.
-- [ ] An enemy preparing an attack is told apart.
+- [x] Readable with the phone upright and sideways, and never under the buttons.
+- [x] An enemy preparing an attack is told apart.
 
 ### 1.4 Climb ten floors of five rooms
 

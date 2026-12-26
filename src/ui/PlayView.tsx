@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Play } from '../game/play.ts'
 import type { Speaker } from '../sound/speaker.ts'
+import { EnemyMarks } from './EnemyMarks.tsx'
 import { Hud } from './Hud.tsx'
 import { PauseMenu } from './PauseMenu.tsx'
 import { Summary } from './Summary.tsx'
@@ -22,6 +23,7 @@ export const PlayView = ({ play, speaker, isTrial, onAgain, onQuit }: Props) => 
   return (
     <>
       <div className={`curtain ${phase === 'leaving' ? 'drawn' : ''}`} />
+      <EnemyMarks play={play} />
       <Hud view={view} isTrial={isTrial} onPause={() => play.pause(true)} />
       {!isOver && !paused && phase !== 'choosing' && <TouchControls controls={play.controls} view={view} />}
       {phase === 'choosing' && !paused && <UpgradeChoice choices={choices} owned={view.upgrades} onChoose={(id) => play.choose(id)} />}

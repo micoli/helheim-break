@@ -7,8 +7,10 @@ import type { DoorOffer } from '../shared/world/run.ts'
 import type { Enemy, GameEvent, World } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
 import { enemyAttitude, heroAttitude } from './attitudes.ts'
+import type { Projected } from './edge.ts'
 import { Figure } from './figure.ts'
 import { HealthBar } from './healthBar.ts'
+import { Marks } from './marks.ts'
 import { Numbers } from './numbers.ts'
 import { Resolution } from './resolution.ts'
 import { RoomMesh } from './roomMesh.ts'
@@ -64,6 +66,7 @@ export class Stage {
   private readonly fighters = new Map<number, Fighter>()
   private fallen: Fallen[] = []
   private readonly warnings = new Warnings()
+  readonly marks = new Marks()
   private readonly numbers = new Numbers()
   private readonly sparks = new Sparks()
   private readonly trails = new Trails()
@@ -215,7 +218,10 @@ export class Stage {
     this.shots.update(world.shots, ahead * step)
     for (const part of [this.numbers, this.sparks, this.trails]) part.update(seconds)
     for (const door of this.room?.doors ?? []) door.update(this.time, seconds)
-    this.follow(placeOf('hero-0', world.heroes[0]!), seconds)
+    const hero = placeOf('hero-0', world.heroes[0]!)
+    this.follow(hero, seconds)
+    const enemyAt = (enemy: Enemy) => this.projected(placeOf(`enemy-${enemy.id}`, enemy))
+    this.marks.update(world.enemies, this.projected(hero), enemyAt, this.canvas)
     this.renderer.render(this.scene, this.camera)
     this.resolution.measure(frame)
   }
@@ -264,6 +270,12 @@ export class Stage {
     )
     this.camera.lookAt(this.focus.x + dx, 0.6 + dy, this.focus.z)
     this.camera.updateMatrixWorld()
+  }
+
+  private projected({ x, y }: Point): Projected {
+    const { matrixWorldInverse, projectionMatrix } = this.camera
+    const at = new THREE.Vector4(x, AIM_HEIGHT, y, 1).applyMatrix4(matrixWorldInverse).applyMatrix4(projectionMatrix)
+    return { x: at.x, y: at.y, w: at.w }
   }
 
   // The place pointed at, at the height blows are struck.
