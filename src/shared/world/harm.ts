@@ -1,0 +1,68 @@
+import { angleTo } from '../geometry/angle.ts'
+import { ENEMIES, HERO, RAGE, STAGGER_SECONDS } from './rules.ts'
+import type { Enemy, Hero, World } from './state.ts'
+import { statsOf } from './upgrades.ts'
+
+export const enter = (enemy: Enemy, state: Enemy['state']): void => {
+  enemy.state = state
+  enemy.age = 0
+}
+
+const kill = (world: World, hero: Hero, { id, kind, facing, x, y }: Enemy): void => {
+  const { perKill, maxHealth } = statsOf(hero.upgrades)
+  world.enemies = world.enemies.filter((each) => each.id !== id)
+  world.kills++
+  world.events.push({ type: 'enemy-died', id, kind, facing, x, y })
+  hero.health = Math.min(maxHealth, hero.health + perKill)
+  // Those it called leave with it.
+  if (kind !== 'boss') return
+  for (const other of world.enemies)
+    world.events.push({ type: 'enemy-died', id: other.id, kind: other.kind, facing: other.facing, x: other.x, y: other.y })
+  world.enemies = []
+  world.shots = []
+}
+
+export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number, push: number, strong: boolean): void => {
+  const { staggers, pushed, health } = ENEMIES[enemy.kind]
+  enemy.health -= damage
+  world.events.push({ type: 'enemy-hit', id: enemy.id, damage, strong, x: enemy.x, y: enemy.y })
+  if (enemy.health <= 0) return kill(world, hero, enemy)
+  const angle = angleTo(hero, enemy)
+  enemy.push = { x: Math.cos(angle) * push * pushed, y: Math.sin(angle) * push * pushed }
+  if (enemy.kind === 'boss' && !enemy.enraged && enemy.health < health * RAGE.below) {
+    enemy.enraged = true
+    enemy.move = null
+    enter(enemy, 'raging')
+    world.events.push({ type: 'enraged', id: enemy.id, x: enemy.x, y: enemy.y })
+    return
+  }
+  if (!staggers) return
+  enemy.move = null
+  enemy.stun = STAGGER_SECONDS
+  enter(enemy, 'stunned')
+}
+
+export const isUntouchable = ({ action, safe, isDown }: Hero): boolean => isDown || safe > 0 || action?.kind === 'dash'
+
+export const hurtHero = (world: World, index: number, damage: number): void => {
+  const hero = world.heroes[index]!
+  if (isUntouchable(hero) || world.phase !== 'fight') return
+  const stats = statsOf(hero.upgrades)
+  const taken = damage * stats.taken
+  const { x, y } = hero
+  hero.health = Math.max(0, hero.health - taken)
+  hero.safe = HERO.graceSeconds
+  world.events.push({ type: 'hero-hit', hero: index, damage: taken, x, y })
+  if (hero.health > 0) return
+  if (hero.revivesUsed < stats.revives) {
+    hero.revivesUsed++
+    hero.health = stats.maxHealth * 0.4
+    hero.safe = 1.5
+    world.events.push({ type: 'hero-revived', hero: index, x, y })
+    return
+  }
+  hero.isDown = true
+  hero.action = null
+  hero.moving = false
+  world.events.push({ type: 'hero-died', hero: index, x, y })
+}

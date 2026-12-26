@@ -1,0 +1,33 @@
+# Rogue Lite
+
+A proof of concept: five rooms, a boss, a single life. Made for phones held sideways, playable on a computer. The words used here are defined in [GLOSSARY.md](GLOSSARY.md), and the main decisions are in [docs/adr](docs/adr).
+
+## Play
+
+- `npm install`, then `npm run dev`: http://localhost:5280
+- On a phone of the same network: stop `npm run dev`, which cannot run at the same time, then `npm run phone` and open the address it prints. The computer can use http://localhost:5281 meanwhile, editor included.
+
+| | Touch | Keyboard and mouse |
+| --- | --- | --- |
+| Move | left half of the screen | WASD by position, or arrows |
+| Attack | big button, can be held | left button or J |
+| Special | top button | right button, K or E |
+| Dash | small button | space, shift or L |
+| Pause | top right | escape or P |
+
+## Rooms
+
+- http://localhost:5280/editor.html, on the computer that runs the server. It is not part of the build.
+- *Try* plays the room as it is, saved or not. *Save* writes `src/shared/room/rooms/<name>.json`, to commit.
+- `npm run rooms:make -- <base seed> [tier]` generates the rooms again, except those saved from the editor.
+
+## Code
+
+- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts` and `upgrades.ts`.
+- `src/shared/room`: the format, checks and generator of rooms.
+- `src/playtest`: a simulated player that has to win every room.
+- `src/game`: drawing and controls; `src/sound`: synthesized sounds; `src/ui`: screens; `src/i18n`: French and English.
+- `src/editor`: the room editor.
+- `tools/props`: makes the GLB models of `public/models`, with `npm run models`.
+
+Before a commit: `npm run format`, `npm test`, `npm run build`.

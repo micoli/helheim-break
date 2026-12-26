@@ -1,0 +1,131 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    13px system-ui,
+    sans-serif;
+  color: #ece8f2;
+  background: #17151e;
+}
+.editor {
+  display: grid;
+  height: 100vh;
+  grid-template: auto 1fr / 116px 1fr 300px;
+  grid-template-areas: "head head head" "tools map side";
+}
+header {
+  grid-area: head;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  background: #262231;
+}
+main {
+  grid-area: map;
+  overflow: hidden;
+}
+.map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.map.select {
+  cursor: default;
+}
+.tools {
+  grid-area: tools;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+}
+.tools button {
+  text-align: left;
+}
+.tools span {
+  display: inline-block;
+  width: 24px;
+}
+aside {
+  grid-area: side;
+  padding: 10px;
+  overflow: auto;
+  background: #1f1c28;
+}
+button,
+select,
+input {
+  padding: 5px 8px;
+  font: inherit;
+  color: inherit;
+  background: #35303f;
+  border: 1px solid #514a60;
+  border-radius: 5px;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+button.on {
+  color: #17151e;
+  background: #ffd166;
+}
+button.go {
+  margin-left: auto;
+  background: #3f7d4a;
+}
+aside label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 5px 0;
+}
+aside label input,
+aside label select {
+  width: 170px;
+}
+h3 {
+  margin: 14px 0 6px;
+  text-transform: capitalize;
+}
+.hint {
+  opacity: 0.75;
+}
+.models button {
+  margin: 2px;
+  padding: 3px 6px;
+}
+.problems h3 {
+  margin-top: 0;
+  color: #ff8a70;
+}
+.problems.none h3 {
+  color: #8fd48a;
+}
+.problems ul,
+.outcomes {
+  padding-left: 18px;
+}
+table {
+  margin-bottom: 6px;
+  border-spacing: 3px;
+}
+th {
+  font-size: 11px;
+  font-weight: 500;
+}
+td input {
+  width: 48px;
+}
+td button {
+  padding: 5px;
+}

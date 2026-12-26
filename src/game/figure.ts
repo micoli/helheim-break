@@ -1,0 +1,154 @@
+import * as THREE from 'three'
+import { angleGap } from '../shared/geometry/angle.ts'
+import type { Point } from '../shared/geometry/polygon.ts'
+import { loadModel, meshesOf } from './models.ts'
+import { HIP, JOINTS, type Joint, type Motion, mix, PACE, type Pose, poseOf, type Stance } from './pose.ts'
+import { createBlob } from './shapes.ts'
+
+const BLEND_SECONDS = 0.09
+const FALL_SECONDS = 0.35
+// To set off, to stop, and to go from a walk to a run.
+const GAIT_SECONDS = 0.14
+// Beyond this between two frames, someone did not walk there.
+const JUMP = 1.5
+// How fast a body follows the way it faces.
+const TURN_RATE = 26
+const FLASH_SECONDS = 0.12
+
+export interface Attitude {
+  stance: Stance
+  progress: number
+  mirrored: boolean
+}
+
+const smooth = (t: number) => t * t * (3 - 2 * t)
+const approach = (from: number, to: number, step: number) => from + THREE.MathUtils.clamp(to - from, -step, step)
+
+export class Figure {
+  readonly group = new THREE.Group()
+  private readonly posture = new THREE.Group()
+  private readonly blob: THREE.Mesh
+  private readonly joints = new Map<Joint, THREE.Object3D>()
+  private readonly scale: number
+  private readonly runs: boolean
+  private readonly seed = Math.random() * 100
+  private material: THREE.MeshLambertMaterial | null = null
+  private rifle: THREE.Object3D | undefined
+  private stance: Stance = 'stand'
+  private shown: Pose | null = null
+  // The pose left behind when the stance changed, and how long ago.
+  private left: { pose: Pose; age: number } | null = null
+  private phase = 0
+  private walking = 0
+  private facing: number | null = null
+  private flash = 0
+  private isDisposed = false
+
+  constructor(model: string, { scale = 1, runs = true } = {}) {
+    this.scale = scale
+    this.runs = runs
+    this.posture.scale.setScalar(scale)
+    this.blob = createBlob(0.55 * scale)
+    this.group.add(this.posture, this.blob)
+    void loadModel(model).then((shared) => {
+      if (!this.isDisposed) this.dress(shared.clone())
+    })
+  }
+
+  private dress(model: THREE.Object3D): void {
+    for (const mesh of meshesOf(model)) {
+      this.material ??= (mesh.material as THREE.MeshLambertMaterial).clone()
+      mesh.material = this.material
+    }
+    for (const joint of JOINTS) this.joints.set(joint, model.getObjectByName(joint)!)
+    this.rifle = model.getObjectByName('rifle')
+    this.posture.add(model)
+  }
+
+  hit(): void {
+    this.flash = FLASH_SECONDS
+  }
+
+  // `sunk` is how deep in the ground they still are.
+  pose(
+    { x, y }: Point,
+    facing: number,
+    moving: boolean,
+    { stance, progress, mirrored }: Attitude,
+    time: number,
+    seconds: number,
+    sunk = 0,
+  ): void {
+    const gap = Math.hypot(x - this.group.position.x, y - this.group.position.z)
+    this.walking = approach(this.walking, moving ? 1 : 0, seconds / GAIT_SECONDS)
+    const gait = this.runs ? 'run' : 'walk'
+    if (gap < JUMP) this.phase += (gap * PACE[gait]) / this.scale
+    this.facing = this.facing === null ? facing : this.facing + angleGap(facing, this.facing) * Math.min(1, seconds * TURN_RATE)
+    this.group.position.set(x, 0, y)
+    const spin = stance === 'spin' ? smooth(Math.min(1, progress)) * Math.PI * 2 : 0
+    this.posture.rotation.set(0, Math.PI / 2 - this.facing + spin, 0)
+
+    if (stance !== this.stance && this.shown) this.left = { pose: this.shown, age: 0 }
+    this.stance = stance
+    const motion: Motion = {
+      stance,
+      gait: 'still',
+      phase: this.phase,
+      time: time + this.seed,
+      armed: this.rifle ? 'rifle' : 'blade',
+      soft: true,
+      progress,
+      mirrored,
+    }
+    const pose = poseOf(this.walking > 0 ? { ...motion, gait } : motion)
+    if (this.walking > 0 && this.walking < 1) mix(pose, poseOf(motion), 1 - smooth(this.walking))
+    this.shown = pose
+    if (this.left) this.blend(this.left, pose, seconds)
+    this.show(pose, sunk)
+    this.glow(seconds)
+  }
+
+  private blend(left: { pose: Pose; age: number }, pose: Pose, seconds: number): void {
+    left.age += seconds
+    const done = left.age / (this.stance === 'down' ? FALL_SECONDS : BLEND_SECONDS)
+    if (done >= 1) {
+      this.left = null
+      return
+    }
+    mix(pose, left.pose, 1 - smooth(done))
+  }
+
+  private show({ joints, height, pitch, roll, rifle }: Pose, sunk: number): void {
+    for (const [joint, object] of this.joints) object.quaternion.copy(joints[joint])
+    this.rifle?.position.copy(rifle.grip)
+    this.rifle?.quaternion.copy(rifle.turn)
+    // Turned around the hips, and centred on where they lie.
+    const [body] = this.posture.children
+    body?.rotation.set(pitch, roll, 0)
+    body?.position.set(0, height - HIP * Math.cos(pitch), -HIP * Math.sin(pitch))
+    this.posture.position.y = -sunk
+    this.blob.visible = sunk < 0.5
+  }
+
+  private glow(seconds: number): void {
+    if (!this.material) return
+    this.flash = Math.max(0, this.flash - seconds)
+    const isLit = this.flash > 0
+    // The emissive map only lights a few parts, hence the whole colour.
+    this.material.color.setScalar(isLit ? 6 : 1)
+  }
+
+  fade(opacity: number): void {
+    if (!this.material) return
+    this.material.transparent = opacity < 1
+    this.material.opacity = opacity
+    ;(this.blob.material as THREE.Material).opacity = opacity * 0.45
+  }
+
+  dispose(): void {
+    this.isDisposed = true
+    this.material?.dispose()
+    ;(this.blob.material as THREE.Material).dispose()
+    this.group.removeFromParent()
+  }
+}

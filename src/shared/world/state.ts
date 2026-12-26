@@ -1,0 +1,92 @@
+import type { Point } from '../geometry/polygon.ts'
+import type { Chance } from '../random.ts'
+import type { EnemyKind } from '../room/schema.ts'
+import type { MoveName } from './rules.ts'
+import type { UpgradeId } from './upgrades.ts'
+
+export interface Body extends Point {
+  radius: number
+  // In radians, 0 towards +x.
+  facing: number
+}
+
+export type HeroAction =
+  | { kind: 'attack'; blow: number; age: number; landed: boolean; riposte: boolean }
+  | { kind: 'special'; age: number; landed: boolean }
+  | { kind: 'dash'; age: number; angle: number; overPits: boolean; struck: number[] }
+
+export interface Hero extends Body {
+  health: number
+  upgrades: UpgradeId[]
+  revivesUsed: number
+  action: HeroAction | null
+  // An order given too early, carried out as soon as possible.
+  asked: { kind: 'attack' | 'special' | 'dash'; left: number } | null
+  // The next blow of the chain, and how long it stays so.
+  combo: { next: number; left: number }
+  dashes: number
+  dashRecharge: number
+  specialRecharge: number
+  // Seconds left during which nothing hurts them.
+  safe: number
+  sinceDash: number
+  moving: boolean
+  isDown: boolean
+}
+
+export type EnemyState = 'appearing' | 'moving' | 'warning' | 'striking' | 'recovering' | 'stunned' | 'raging'
+
+export interface Enemy extends Body {
+  id: number
+  kind: EnemyKind
+  health: number
+  state: EnemyState
+  // Seconds since the state began.
+  age: number
+  // How long a stun lasts.
+  stun: number
+  move: MoveName | null
+  cooldown: number
+  // Heroes the current move already hit.
+  struck: number[]
+  push: Point
+  moving: boolean
+  enraged: boolean
+}
+
+export interface Shot extends Point {
+  id: number
+  vx: number
+  vy: number
+  damage: number
+  left: number
+}
+
+// What happened during a step, for the drawing and the sounds.
+export type GameEvent =
+  | { type: 'swing'; hero: number; blow: number; angle: number; reach: number; half: number; x: number; y: number }
+  | { type: 'special'; hero: number; radius: number; x: number; y: number }
+  | { type: 'dash'; hero: number; x: number; y: number }
+  | { type: 'enemy-hit'; id: number; damage: number; strong: boolean; x: number; y: number }
+  | { type: 'enemy-died'; id: number; kind: EnemyKind; facing: number; x: number; y: number }
+  | { type: 'hero-hit'; hero: number; damage: number; x: number; y: number }
+  | { type: 'hero-revived' | 'hero-died'; hero: number; x: number; y: number }
+  | { type: 'warning' | 'struck'; id: number; move: MoveName; x: number; y: number }
+  | { type: 'crashed' | 'enraged'; id: number; x: number; y: number }
+  | { type: 'wave'; index: number }
+  | { type: 'cleared' }
+
+export interface World {
+  time: number
+  chance: Chance
+  heroes: Hero[]
+  enemies: Enemy[]
+  shots: Shot[]
+  // How many waves have appeared.
+  waves: number
+  untilWave: number
+  phase: 'fight' | 'cleared' | 'lost'
+  kills: number
+  nextId: number
+  events: GameEvent[]
+}

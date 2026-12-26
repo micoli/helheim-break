@@ -1,0 +1,213 @@
+import type { GameEvent } from '../shared/world/state.ts'
+
+const MUTED = 'rogue-lite.muted'
+
+interface Tone {
+  wave: OscillatorType
+  from: number
+  to: number
+  seconds: number
+  gain: number
+  delay?: number
+}
+interface Noise {
+  // Of the band kept, in hertz.
+  from: number
+  to: number
+  seconds: number
+  gain: number
+}
+interface Recipe {
+  tones?: Tone[]
+  noise?: Noise
+}
+
+const RECIPES = {
+  swing: { noise: { from: 900, to: 2600, seconds: 0.13, gain: 0.22 } },
+  heavy: { noise: { from: 500, to: 1800, seconds: 0.2, gain: 0.32 } },
+  special: {
+    noise: { from: 300, to: 2400, seconds: 0.35, gain: 0.35 },
+    tones: [{ wave: 'sawtooth', from: 180, to: 520, seconds: 0.3, gain: 0.12 }],
+  },
+  dash: { noise: { from: 2400, to: 500, seconds: 0.18, gain: 0.22 } },
+  hit: {
+    noise: { from: 1400, to: 300, seconds: 0.08, gain: 0.4 },
+    tones: [{ wave: 'square', from: 190, to: 80, seconds: 0.09, gain: 0.14 }],
+  },
+  crush: {
+    noise: { from: 900, to: 120, seconds: 0.16, gain: 0.5 },
+    tones: [{ wave: 'square', from: 140, to: 45, seconds: 0.17, gain: 0.22 }],
+  },
+  hurt: {
+    noise: { from: 500, to: 100, seconds: 0.2, gain: 0.5 },
+    tones: [{ wave: 'sawtooth', from: 260, to: 70, seconds: 0.25, gain: 0.25 }],
+  },
+  kill: {
+    noise: { from: 1000, to: 90, seconds: 0.3, gain: 0.35 },
+    tones: [{ wave: 'triangle', from: 330, to: 60, seconds: 0.3, gain: 0.25 }],
+  },
+  warning: { tones: [{ wave: 'triangle', from: 620, to: 840, seconds: 0.11, gain: 0.09 }] },
+  shot: { noise: { from: 3000, to: 700, seconds: 0.1, gain: 0.22 } },
+  boom: { noise: { from: 300, to: 50, seconds: 0.4, gain: 0.7 }, tones: [{ wave: 'sine', from: 95, to: 32, seconds: 0.45, gain: 0.5 }] },
+  roar: { noise: { from: 220, to: 500, seconds: 0.9, gain: 0.5 }, tones: [{ wave: 'sawtooth', from: 75, to: 50, seconds: 1, gain: 0.4 }] },
+  wave: {
+    tones: [
+      { wave: 'triangle', from: 196, to: 196, seconds: 0.2, gain: 0.16 },
+      { wave: 'triangle', from: 262, to: 262, seconds: 0.35, gain: 0.16, delay: 0.13 },
+    ],
+  },
+  cleared: {
+    tones: [392, 494, 587, 784].map((note, i) => ({
+      wave: 'triangle' as const,
+      from: note,
+      to: note,
+      seconds: 0.35,
+      gain: 0.17,
+      delay: i * 0.09,
+    })),
+  },
+  upgrade: {
+    tones: [523, 659, 880].map((note, i) => ({
+      wave: 'sine' as const,
+      from: note,
+      to: note * 1.01,
+      seconds: 0.4,
+      gain: 0.18,
+      delay: i * 0.06,
+    })),
+  },
+  door: { noise: { from: 150, to: 900, seconds: 0.4, gain: 0.3 } },
+  won: {
+    tones: [392, 523, 659, 784, 1047].map((note, i) => ({
+      wave: 'triangle' as const,
+      from: note,
+      to: note,
+      seconds: 0.6,
+      gain: 0.18,
+      delay: i * 0.14,
+    })),
+  },
+  lost: {
+    tones: [330, 277, 220, 147].map((note, i) => ({
+      wave: 'triangle' as const,
+      from: note,
+      to: note * 0.97,
+      seconds: 0.7,
+      gain: 0.2,
+      delay: i * 0.2,
+    })),
+  },
+} satisfies Record<string, Recipe>
+
+export type SoundName = keyof typeof RECIPES
+
+const soundOf = (event: GameEvent): SoundName | null => {
+  switch (event.type) {
+    case 'swing':
+      return event.blow === 2 ? 'heavy' : 'swing'
+    case 'enemy-hit':
+      return event.strong ? 'crush' : 'hit'
+    case 'enemy-died':
+      return event.kind === 'boss' ? 'boom' : 'kill'
+    case 'hero-hit':
+    case 'hero-died':
+      return 'hurt'
+    case 'hero-revived':
+      return 'upgrade'
+    case 'struck':
+      if (event.move === 'shot' || event.move === 'volley' || event.move === 'nova') return 'shot'
+      return event.move === 'stomp' ? 'boom' : 'heavy'
+    case 'crashed':
+      return 'boom'
+    case 'enraged':
+      return 'roar'
+    default:
+      return event.type
+  }
+}
+
+const readMuted = (): boolean => {
+  try {
+    return localStorage.getItem(MUTED) === 'yes'
+  } catch {
+    return false
+  }
+}
+
+// Every sound is made on the spot from noise and simple waves.
+export class Speaker {
+  private context: AudioContext | null = null
+  private out: GainNode | null = null
+  private hiss: AudioBuffer | null = null
+  muted = readMuted()
+
+  // Browsers only let sound start from a gesture of the player.
+  wake(): void {
+    if (!this.context) {
+      this.context = new AudioContext()
+      const limiter = this.context.createDynamicsCompressor()
+      this.out = this.context.createGain()
+      this.out.gain.value = this.muted ? 0 : 0.7
+      this.out.connect(limiter).connect(this.context.destination)
+      this.hiss = this.context.createBuffer(1, this.context.sampleRate, this.context.sampleRate)
+      const samples = this.hiss.getChannelData(0)
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+    }
+    if (this.context.state !== 'running') void this.context.resume()
+  }
+
+  mute(muted: boolean): void {
+    this.muted = muted
+    if (this.out) this.out.gain.value = muted ? 0 : 0.7
+    try {
+      localStorage.setItem(MUTED, muted ? 'yes' : 'no')
+    } catch {}
+  }
+
+  // The same sound is heard once a step, however many enemies cause it.
+  tell(events: readonly GameEvent[]): void {
+    for (const name of new Set(events.map(soundOf))) if (name) this.play(name)
+  }
+
+  play(name: SoundName): void {
+    if (!this.context || this.muted || this.context.state !== 'running') return
+    const { tones = [], noise }: Recipe = RECIPES[name]
+    // Never quite the same twice.
+    const pitch = 0.94 + Math.random() * 0.12
+    for (const tone of tones) this.playTone(tone, pitch)
+    if (noise) this.playNoise(noise, pitch)
+  }
+
+  private fading(gain: number, start: number, seconds: number): GainNode {
+    const node = this.context!.createGain()
+    node.gain.setValueAtTime(0.0001, start)
+    node.gain.exponentialRampToValueAtTime(gain, start + 0.008)
+    node.gain.exponentialRampToValueAtTime(0.0001, start + seconds)
+    node.connect(this.out!)
+    return node
+  }
+
+  private playTone({ wave, from, to, seconds, gain, delay = 0 }: Tone, pitch: number): void {
+    const start = this.context!.currentTime + delay
+    const source = this.context!.createOscillator()
+    source.type = wave
+    source.frequency.setValueAtTime(from * pitch, start)
+    source.frequency.exponentialRampToValueAtTime(to * pitch, start + seconds)
+    source.connect(this.fading(gain, start, seconds))
+    source.start(start)
+    source.stop(start + seconds)
+  }
+
+  private playNoise({ from, to, seconds, gain }: Noise, pitch: number): void {
+    const start = this.context!.currentTime
+    const source = this.context!.createBufferSource()
+    source.buffer = this.hiss
+    const band = this.context!.createBiquadFilter()
+    band.type = 'bandpass'
+    band.Q.value = 0.8
+    band.frequency.setValueAtTime(from * pitch, start)
+    band.frequency.exponentialRampToValueAtTime(to * pitch, start + seconds)
+    source.connect(band).connect(this.fading(gain, start, seconds))
+    source.start(start, Math.random() * 0.5, seconds)
+  }
+}

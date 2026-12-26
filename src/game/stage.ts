@@ -1,0 +1,294 @@
+import * as THREE from 'three'
+import type { Point } from '../shared/geometry/polygon.ts'
+import type { Room } from '../shared/room/compile.ts'
+import type { EnemyKind } from '../shared/room/schema.ts'
+import { APPEAR_SECONDS, ENEMIES, moveOf } from '../shared/world/rules.ts'
+import type { DoorOffer } from '../shared/world/run.ts'
+import type { Enemy, GameEvent, World } from '../shared/world/state.ts'
+import { statsOf } from '../shared/world/upgrades.ts'
+import { enemyAttitude, heroAttitude } from './attitudes.ts'
+import { Figure } from './figure.ts'
+import { HealthBar } from './healthBar.ts'
+import { Numbers } from './numbers.ts'
+import { Resolution } from './resolution.ts'
+import { RoomMesh } from './roomMesh.ts'
+import { Shots } from './shots.ts'
+import { Sparks } from './sparks.ts'
+import { Trails } from './trails.ts'
+import { ELEVATION, YAW } from './view.ts'
+import { Warnings } from './warnings.ts'
+
+const FOV = 26
+// How much of the ground is in view, from top to bottom.
+const SPAN = 12.5
+// The least in view from left to right, on screens that are not wide.
+const LEAST_WIDTH = 19
+// How much the view leans from the hero to the centre of the room.
+const LEAN = 0.22
+const AIM_HEIGHT = 0.9
+const FALLEN_SECONDS = 1.1
+const SCALES: Record<EnemyKind, number> = { rusher: 1, shooter: 1, brute: 1.35, boss: 1.7 }
+const BACKGROUND = 0x0b0a10
+
+interface Fighter {
+  figure: Figure
+  bar: HealthBar
+}
+interface Fallen {
+  figure: Figure
+  at: Point
+  facing: number
+  age: number
+}
+type Places = Map<string, Point>
+
+const placesOf = ({ heroes, enemies }: World): Places =>
+  new Map([
+    ...heroes.map(({ x, y }, i): [string, Point] => [`hero-${i}`, { x, y }]),
+    ...enemies.map(({ id, x, y }): [string, Point] => [`enemy-${id}`, { x, y }]),
+  ])
+
+export class Stage {
+  private readonly canvas: HTMLCanvasElement
+  private readonly renderer: THREE.WebGLRenderer
+  private readonly scene = new THREE.Scene()
+  private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 80)
+  private readonly raycaster = new THREE.Raycaster()
+  private readonly sun = new THREE.DirectionalLight(0xffe2bd, 2.3)
+  private readonly resolution: Resolution
+  private readonly resizing: ResizeObserver
+  private readonly heroes: Figure[] = []
+  private readonly fighters = new Map<number, Fighter>()
+  private fallen: Fallen[] = []
+  private readonly warnings = new Warnings()
+  private readonly numbers = new Numbers()
+  private readonly sparks = new Sparks()
+  private readonly trails = new Trails()
+  private readonly shots = new Shots()
+  private readonly focus = new THREE.Vector3()
+  private readonly right = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW))
+  private readonly centre = new THREE.Vector3()
+  private room: RoomMesh | null = null
+  private before: Places = new Map()
+  private time = 0
+  private shake = 0
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    this.renderer.shadowMap.enabled = true
+    // Only the room casts shadows, which are drawn once.
+    this.renderer.shadowMap.autoUpdate = false
+    this.scene.background = new THREE.Color(BACKGROUND)
+    this.sun.castShadow = true
+    this.sun.shadow.mapSize.set(1024, 1024)
+    this.sun.shadow.bias = -0.002
+    this.scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x5a4c44, 1.7), this.sun, this.sun.target)
+    this.scene.add(this.warnings.group, this.numbers.group, this.sparks.mesh, this.trails.group, this.shots.mesh)
+    this.resolution = new Resolution(this.renderer)
+    this.resizing = new ResizeObserver(() => this.resize())
+    this.resizing.observe(canvas)
+    this.resize()
+  }
+
+  private resize(): void {
+    const { clientWidth, clientHeight } = this.canvas
+    if (!clientWidth || !clientHeight) return
+    this.renderer.setSize(clientWidth, clientHeight, false)
+    this.camera.aspect = clientWidth / clientHeight
+    this.camera.updateProjectionMatrix()
+  }
+
+  enter(room: Room, world: World): void {
+    this.room?.dispose()
+    this.clear()
+    this.room = new RoomMesh(room, () => {
+      this.renderer.shadowMap.needsUpdate = true
+    })
+    this.scene.add(this.room.group)
+    this.light(room)
+    for (const _ of world.heroes) {
+      const figure = new Figure('hero')
+      this.heroes.push(figure)
+      this.scene.add(figure.group)
+    }
+    this.before = placesOf(world)
+    this.focus.set(world.heroes[0]!.x, 0, world.heroes[0]!.y).lerp(this.centre, LEAN)
+    this.renderer.shadowMap.needsUpdate = true
+  }
+
+  private light({ floors }: Room): void {
+    const box = new THREE.Box2().setFromPoints(floors.flat().map(({ x, y }) => new THREE.Vector2(x, y)))
+    const centre = box.getCenter(new THREE.Vector2())
+    const reach = box.getSize(new THREE.Vector2()).length() / 2 + 2
+    this.centre.set(centre.x, 0, centre.y)
+    this.sun.target.position.copy(this.centre)
+    this.sun.position.set(centre.x + 9, 24, centre.y - 10)
+    Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 70 })
+    this.sun.shadow.camera.updateProjectionMatrix()
+  }
+
+  openDoors(offers: readonly (DoorOffer | null)[]): void {
+    this.room?.doors.forEach((door, i) => door.show(offers[i] ?? null))
+  }
+
+  // To call before each step of the world, whose moves are then drawn little by little.
+  remember(world: World): void {
+    this.before = placesOf(world)
+  }
+
+  tell(events: readonly GameEvent[]): void {
+    for (const event of events) this.react(event)
+  }
+
+  private react(event: GameEvent): void {
+    switch (event.type) {
+      case 'swing':
+        return this.trails.swing(event)
+      case 'special':
+        this.shake = Math.max(this.shake, 0.22)
+        return this.trails.ring(event, event.radius, 0xb48cff)
+      case 'dash':
+        return this.sparks.burst(event, 8, 0x9fd8ff, 3)
+      case 'enemy-hit':
+        this.fighters.get(event.id)?.figure.hit()
+        this.numbers.add(event, event.damage, event.strong ? '#ffd166' : '#ffffff', event.strong)
+        this.shake = Math.max(this.shake, event.strong ? 0.16 : 0.05)
+        return this.sparks.burst(event, event.strong ? 9 : 5, 0xffd9a0)
+      case 'enemy-died':
+        this.shake = Math.max(this.shake, event.kind === 'boss' ? 0.8 : 0.12)
+        this.sparks.burst(event, event.kind === 'boss' ? 60 : 14, 0xff6a4a, event.kind === 'boss' ? 10 : 6)
+        return this.fell(event)
+      case 'hero-hit':
+        this.heroes[event.hero]?.hit()
+        this.shake = Math.max(this.shake, 0.35)
+        this.numbers.add(event, event.damage, '#ff6b5e', true)
+        return this.sparks.burst(event, 10, 0xff4a3a)
+      case 'hero-revived':
+        return this.trails.ring(event, 3.5, 0x7be08a)
+      case 'struck': {
+        const { shape } = moveOf(event.move)
+        if (shape.kind !== 'circle') return
+        this.shake = Math.max(this.shake, 0.3)
+        return this.trails.ring(event, shape.radius, 0xff6a4a)
+      }
+      case 'crashed':
+        this.shake = Math.max(this.shake, 0.3)
+        return this.sparks.burst(event, 16, 0xb4aea1)
+      case 'enraged':
+        this.shake = 0.6
+        return this.trails.ring(event, 5, 0xff3b52)
+    }
+  }
+
+  private fell({ id, facing, x, y }: Extract<GameEvent, { type: 'enemy-died' }>): void {
+    const fighter = this.fighters.get(id)
+    if (!fighter) return
+    this.fighters.delete(id)
+    fighter.bar.dispose()
+    fighter.bar.group.removeFromParent()
+    this.fallen.push({ figure: fighter.figure, at: { x, y }, facing, age: 0 })
+  }
+
+  // `ahead` is the share of a step gone since the last one, from 0 to 1.
+  render(world: World, ahead: number, step: number, seconds: number, frame: number): void {
+    this.time += seconds
+    const placeOf = (key: string, { x, y }: Point): Point => {
+      const from = this.before.get(key)
+      if (!from) return { x, y }
+      return { x: from.x + (x - from.x) * ahead, y: from.y + (y - from.y) * ahead }
+    }
+    world.heroes.forEach((hero, i) => {
+      const at = placeOf(`hero-${i}`, hero)
+      const figure = this.heroes[i]!
+      figure.pose(at, hero.facing, hero.moving, heroAttitude(hero, statsOf(hero.upgrades).haste), this.time, seconds)
+      // Blinks while nothing can hurt them.
+      figure.fade(hero.safe > 0 && !hero.isDown && Math.floor(this.time * 14) % 2 ? 0.45 : 1)
+    })
+    for (const enemy of world.enemies) this.drawEnemy(enemy, placeOf(`enemy-${enemy.id}`, enemy), seconds)
+    this.drawFallen(seconds)
+    this.warnings.update(world.enemies, (enemy) => placeOf(`enemy-${enemy.id}`, enemy))
+    this.shots.update(world.shots, ahead * step)
+    for (const part of [this.numbers, this.sparks, this.trails]) part.update(seconds)
+    for (const door of this.room?.doors ?? []) door.update(this.time, seconds)
+    this.follow(placeOf('hero-0', world.heroes[0]!), seconds)
+    this.renderer.render(this.scene, this.camera)
+    this.resolution.measure(frame)
+  }
+
+  private drawEnemy(enemy: Enemy, at: Point, seconds: number): void {
+    const { figure, bar } = this.fighters.get(enemy.id) ?? this.addFighter(enemy)
+    const sunk = enemy.state === 'appearing' ? 1.9 * SCALES[enemy.kind] * Math.max(0, 1 - enemy.age / (APPEAR_SECONDS * 0.8)) : 0
+    figure.pose(at, enemy.facing, enemy.moving, enemyAttitude(enemy), this.time, seconds, sunk)
+    if (enemy.kind !== 'boss') bar.update(enemy.health / ENEMIES[enemy.kind].health, this.right)
+  }
+
+  private addFighter({ id, kind, x, y }: Enemy): Fighter {
+    const scale = SCALES[kind]
+    const fighter = {
+      figure: new Figure(kind, { scale, runs: kind === 'rusher' || kind === 'shooter' }),
+      bar: new HealthBar(2 * scale + 0.15),
+    }
+    this.fighters.set(id, fighter)
+    fighter.figure.group.add(fighter.bar.group)
+    this.scene.add(fighter.figure.group)
+    this.trails.ring({ x, y }, 1.1 * scale, 0xff8a5a)
+    return fighter
+  }
+
+  private drawFallen(seconds: number): void {
+    for (const each of this.fallen) {
+      each.age += seconds
+      each.figure.pose(each.at, each.facing, false, { stance: 'down', progress: 0, mirrored: false }, this.time, seconds)
+      each.figure.fade(Math.min(1, (FALLEN_SECONDS - each.age) * 2.5))
+      if (each.age >= FALLEN_SECONDS) each.figure.dispose()
+    }
+    this.fallen = this.fallen.filter(({ age }) => age < FALLEN_SECONDS)
+  }
+
+  private follow({ x, y }: Point, seconds: number): void {
+    this.focus.lerp(new THREE.Vector3(x, 0, y).lerp(this.centre, LEAN), Math.min(1, seconds * 7))
+    this.shake *= Math.exp(-9 * seconds)
+    const span = Math.max(SPAN, LEAST_WIDTH / this.camera.aspect)
+    const distance = span / 2 / Math.tan((FOV / 2) * THREE.MathUtils.DEG2RAD)
+    const back = Math.cos(ELEVATION) * distance
+    const [dx, dy] = [(Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake]
+    this.camera.position.set(
+      this.focus.x + Math.sin(YAW) * back + dx,
+      Math.sin(ELEVATION) * distance + dy,
+      this.focus.z + Math.cos(YAW) * back,
+    )
+    this.camera.lookAt(this.focus.x + dx, 0.6 + dy, this.focus.z)
+    this.camera.updateMatrixWorld()
+  }
+
+  // The place pointed at, at the height blows are struck.
+  groundAt({ x: px, y: py }: Point): Point | null {
+    const { left, top, width, height } = this.canvas.getBoundingClientRect()
+    this.raycaster.setFromCamera(new THREE.Vector2(((px - left) / width) * 2 - 1, 1 - ((py - top) / height) * 2), this.camera)
+    const { origin, direction } = this.raycaster.ray
+    if (direction.y >= 0) return null
+    const reach = (AIM_HEIGHT - origin.y) / direction.y
+    return { x: origin.x + direction.x * reach, y: origin.z + direction.z * reach }
+  }
+
+  private clear(): void {
+    for (const figure of this.heroes.splice(0)) figure.dispose()
+    for (const { figure, bar } of this.fighters.values()) {
+      bar.dispose()
+      figure.dispose()
+    }
+    this.fighters.clear()
+    for (const { figure } of this.fallen) figure.dispose()
+    this.fallen = []
+    this.trails.dispose()
+  }
+
+  dispose(): void {
+    this.resizing.disconnect()
+    this.clear()
+    this.room?.dispose()
+    for (const part of [this.warnings, this.numbers, this.sparks, this.shots]) part.dispose()
+    this.renderer.dispose()
+  }
+}
