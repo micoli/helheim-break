@@ -32,8 +32,8 @@ export const Hud = ({ view, isTrial, onPause }: Props) => {
       </button>
       {boss !== null && (
         <div className="boss" data-keep-clear>
-          <small>{T.boss}</small>
-          <Bar className="boss-health" share={boss} />
+          <small>{T.bosses[boss.name].title}</small>
+          <Bar className="boss-health" share={boss.health} />
         </div>
       )}
     </div>

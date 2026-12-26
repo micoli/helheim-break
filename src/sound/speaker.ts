@@ -1,3 +1,4 @@
+import type { MoveName } from '../shared/world/rules.ts'
 import type { GameEvent } from '../shared/world/state.ts'
 
 const MUTED = 'helheim-break.muted'
@@ -108,6 +109,8 @@ const RECIPES = {
 
 export type SoundName = keyof typeof RECIPES
 
+const STRUCK: Partial<Record<MoveName, SoundName>> = { shot: 'shot', leap: 'boom', howl: 'roar' }
+
 const soundOf = (event: GameEvent): SoundName | null => {
   switch (event.type) {
     case 'swing':
@@ -123,8 +126,7 @@ const soundOf = (event: GameEvent): SoundName | null => {
     case 'hero-revived':
       return 'reward'
     case 'struck':
-      if (event.move === 'shot' || event.move === 'volley' || event.move === 'nova') return 'shot'
-      return event.move === 'stomp' ? 'boom' : 'heavy'
+      return STRUCK[event.move] ?? 'heavy'
     case 'crashed':
       return 'boom'
     case 'enraged':

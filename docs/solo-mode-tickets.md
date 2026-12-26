@@ -95,8 +95,8 @@ _Needs: 1.4_
 
 The current boss becomes Garm, the hound that guards Helheim.
 
-- [ ] He has a model, a name and moves of his own.
-- [ ] Every attack is announced on the ground, and he changes pace below half of his health.
+- [x] He has a model, a name and moves of his own.
+- [x] Every attack is announced on the ground, and he changes pace below half of his health.
 
 ### 1.10 Sum up a run
 

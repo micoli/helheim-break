@@ -1,4 +1,5 @@
 import type { Attribute, Figure } from '../shared/world/attributes.ts'
+import type { BossName } from '../shared/world/bosses.ts'
 import type { UpgradeId } from '../shared/world/upgrades.ts'
 
 interface Texts {
@@ -26,7 +27,6 @@ interface Texts {
   sound: string
   mute: string
   place: (floor: number, room: number, rooms: number) => string
-  bossPlace: (floor: number) => string
   haltPlace: (floor: number) => string
   halt: string
   floorDone: (floor: number) => string
@@ -42,7 +42,9 @@ interface Texts {
   climbTo: (floor: number) => string
   attributes: Record<Attribute, string>
   figures: Record<Figure, string>
-  boss: string
+  bossPlace: (floor: number, boss: string) => string
+  // Their name, and how they are presented.
+  bosses: Record<BossName, { name: string; title: string }>
   wave: (wave: number, waves: number) => string
   doors: string
   attack: string
@@ -76,12 +78,11 @@ const fr: Texts = {
   trialWon: 'Salle terminée',
   again: 'Rejouer',
   title: 'Helheim break',
-  tagline: 'Dix étages, un jarl, une seule vie pour fuir Helheim.',
+  tagline: 'Dix étages, Garm aux aguets, une seule vie pour fuir Helheim.',
   keys: 'WASD (ZQSD) ou flèches : bouger · Clic ou J : attaque · Clic droit ou K : spéciale · Espace : dash · Échap : pause',
   sound: 'Activer le son',
   mute: 'Couper le son',
   place: (floor, room, rooms) => `Étage ${floor} · ${room}/${rooms}`,
-  bossPlace: (floor) => `Étage ${floor} · Boss`,
   haltPlace: (floor) => `halte après l'étage ${floor}`,
   halt: 'Halte',
   floorDone: (floor) => `Étage ${floor} terminé`,
@@ -110,7 +111,8 @@ const fr: Texts = {
     radius: 'Rayon de la spéciale',
     recharge: 'Recharge de la spéciale',
   },
-  boss: 'Le Jarl déchu',
+  bossPlace: (floor, boss) => `Étage ${floor} · ${boss}`,
+  bosses: { garm: { name: 'Garm', title: 'Garm, le chien de Helheim' } },
   wave: (wave, waves) => `Vague ${wave}/${waves}`,
   doors: 'Prenez une porte',
   attack: 'Attaque',
@@ -161,12 +163,11 @@ const en: Texts = {
   trialWon: 'Room cleared',
   again: 'Play again',
   title: 'Helheim break',
-  tagline: 'Ten floors, one jarl, a single life to flee Helheim.',
+  tagline: 'Ten floors, Garm on the watch, a single life to flee Helheim.',
   keys: 'WASD or arrows: move · Click or J: attack · Right click or K: special · Space: dash · Escape: pause',
   sound: 'Turn the sound on',
   mute: 'Turn the sound off',
   place: (floor, room, rooms) => `Floor ${floor} · ${room}/${rooms}`,
-  bossPlace: (floor) => `Floor ${floor} · Boss`,
   haltPlace: (floor) => `halt after floor ${floor}`,
   halt: 'Halt',
   floorDone: (floor) => `Floor ${floor} cleared`,
@@ -195,7 +196,8 @@ const en: Texts = {
     radius: 'Special radius',
     recharge: 'Special recharge',
   },
-  boss: 'The Fallen Jarl',
+  bossPlace: (floor, boss) => `Floor ${floor} · ${boss}`,
+  bosses: { garm: { name: 'Garm', title: 'Garm, hound of Helheim' } },
   wave: (wave, waves) => `Wave ${wave}/${waves}`,
   doors: 'Take a door',
   attack: 'Attack',

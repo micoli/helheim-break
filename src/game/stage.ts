@@ -1,17 +1,19 @@
 import * as THREE from 'three'
 import type { Point } from '../shared/geometry/polygon.ts'
 import type { Room } from '../shared/room/compile.ts'
-import type { EnemyKind } from '../shared/room/schema.ts'
 import { APPEAR_SECONDS, moveOf } from '../shared/world/rules.ts'
 import type { DoorOffer } from '../shared/world/run.ts'
 import type { Enemy, GameEvent, World } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
-import { enemyAttitude, heroAttitude } from './attitudes.ts'
+import { heroAttitude } from './attitudes.ts'
 import type { Projected } from './edge.ts'
 import { Figure } from './figure.ts'
 import { HealthBar } from './healthBar.ts'
+import { lookOf } from './looks.ts'
 import { Marks } from './marks.ts'
+import type { Attitude } from './motion.ts'
 import { type NumberSize, Numbers } from './numbers.ts'
+import { PERSON } from './person.ts'
 import { Resolution } from './resolution.ts'
 import { RoomMesh } from './roomMesh.ts'
 import { Shots } from './shots.ts'
@@ -32,7 +34,7 @@ const THUMBS = 0.07
 const LEAN = 0.22
 const AIM_HEIGHT = 0.9
 const FALLEN_SECONDS = 1.1
-const SCALES: Record<EnemyKind, number> = { rusher: 1, shooter: 1, brute: 1.35, boss: 1.7 }
+const FALLEN: Attitude = { stance: 'down', progress: 0, mirrored: false, gait: 'walk', fierce: false }
 const BACKGROUND = 0x0b0a10
 
 interface Fighter {
@@ -126,7 +128,7 @@ export class Stage {
     this.scene.add(this.room.group)
     this.light(room)
     for (const _ of world.heroes) {
-      const figure = new Figure('hero')
+      const figure = new Figure('hero', PERSON)
       this.heroes.push(figure)
       this.scene.add(figure.group)
     }
@@ -186,9 +188,9 @@ export class Stage {
         return this.trails.ring(event, 3.5, 0x7be08a)
       case 'struck': {
         const { shape } = moveOf(event.move)
-        if (shape.kind !== 'circle') return
+        if (shape.kind !== 'circle' && shape.kind !== 'ring') return
         this.shake = Math.max(this.shake, 0.3)
-        return this.trails.ring(event, shape.radius, 0xff6a4a)
+        return this.trails.ring(event, shape.kind === 'ring' ? shape.outer : shape.radius, 0xff6a4a)
       }
       case 'crashed':
         this.shake = Math.max(this.shake, 0.3)
@@ -239,28 +241,29 @@ export class Stage {
 
   private drawEnemy(enemy: Enemy, at: Point, seconds: number): void {
     const { figure, bar } = this.fighters.get(enemy.id) ?? this.addFighter(enemy)
-    const sunk = enemy.state === 'appearing' ? 1.9 * SCALES[enemy.kind] * Math.max(0, 1 - enemy.age / (APPEAR_SECONDS * 0.8)) : 0
-    figure.pose(at, enemy.facing, enemy.moving, enemyAttitude(enemy), this.time, seconds, sunk)
+    const { height, attitudeOf } = lookOf(enemy)
+    const sunk = enemy.state === 'appearing' ? height * Math.max(0, 1 - enemy.age / (APPEAR_SECONDS * 0.8)) : 0
+    figure.pose(at, enemy.facing, enemy.moving, attitudeOf(enemy), this.time, seconds, sunk)
     if (enemy.kind !== 'boss') bar.update(enemy.health / enemy.maxHealth, this.right)
   }
 
-  private addFighter({ id, kind, x, y }: Enemy): Fighter {
-    const scale = SCALES[kind]
+  private addFighter(enemy: Enemy): Fighter {
+    const { model, anatomy, scale } = lookOf(enemy)
     const fighter = {
-      figure: new Figure(kind, { scale, runs: kind === 'rusher' || kind === 'shooter' }),
+      figure: new Figure(model, anatomy, scale),
       bar: new HealthBar(2 * scale + 0.15),
     }
-    this.fighters.set(id, fighter)
+    this.fighters.set(enemy.id, fighter)
     fighter.figure.group.add(fighter.bar.group)
     this.scene.add(fighter.figure.group)
-    this.trails.ring({ x, y }, 1.1 * scale, 0xff8a5a)
+    this.trails.ring(enemy, 1.1 * scale, 0xff8a5a)
     return fighter
   }
 
   private drawFallen(seconds: number): void {
     for (const each of this.fallen) {
       each.age += seconds
-      each.figure.pose(each.at, each.facing, false, { stance: 'down', progress: 0, mirrored: false }, this.time, seconds)
+      each.figure.pose(each.at, each.facing, false, FALLEN, this.time, seconds)
       each.figure.fade(Math.min(1, (FALLEN_SECONDS - each.age) * 2.5))
       if (each.age >= FALLEN_SECONDS) each.figure.dispose()
     }

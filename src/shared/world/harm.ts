@@ -1,6 +1,7 @@
 import { angleTo } from '../geometry/angle.ts'
 import { draw } from '../random.ts'
-import { ENEMIES, HERO, RAGE, STAGGER_SECONDS } from './rules.ts'
+import { BOSSES, traitsOf } from './bosses.ts'
+import { HERO, RAGE, STAGGER_SECONDS } from './rules.ts'
 import type { Enemy, Hero, World } from './state.ts'
 import { statsOf } from './upgrades.ts'
 
@@ -24,7 +25,7 @@ const kill = (world: World, hero: Hero, { id, kind, facing, x, y }: Enemy): void
 }
 
 export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number, push: number, strong: boolean): void => {
-  const { staggers, pushed } = ENEMIES[enemy.kind]
+  const { staggers, pushed } = traitsOf(enemy)
   const stats = statsOf(hero)
   const critical = draw(world.chance) < stats.critical
   const dealt = damage * (critical ? stats.criticalDamage : 1)
@@ -34,9 +35,12 @@ export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number
   const angle = angleTo(hero, enemy)
   const force = push * stats.push * pushed
   if (force) enemy.push = { x: Math.cos(angle) * force, y: Math.sin(angle) * force }
-  if (enemy.kind === 'boss' && !enemy.enraged && enemy.health < enemy.maxHealth * RAGE.below) {
+  if (enemy.boss && !enemy.enraged && enemy.health < enemy.maxHealth * RAGE.below) {
     enemy.enraged = true
     enemy.move = null
+    enemy.aim = null
+    enemy.next = [...BOSSES[enemy.boss].opening]
+    enemy.cooldown = 0
     enter(enemy, 'raging')
     world.events.push({ type: 'enraged', id: enemy.id, x: enemy.x, y: enemy.y })
     return

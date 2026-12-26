@@ -1,5 +1,6 @@
 import { compileRoom, type Room } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
+import type { BossName } from '../shared/world/bosses.ts'
 import { SPECIAL, STEP } from '../shared/world/rules.ts'
 import { type DoorOffer, enterRoom, giveReward, goThrough, isLastRoom, offersOf, type Run } from '../shared/world/run.ts'
 import type { GameEvent, World } from '../shared/world/state.ts'
@@ -32,7 +33,8 @@ export interface View {
   waves: number
   health: number
   maxHealth: number
-  boss: number | null
+  // How much of its health is left, from 0 to 1.
+  boss: { name: BossName; health: number } | null
   dashes: number
   maxDashes: number
   // How much of the special has recharged, from 0 to 1.
@@ -237,7 +239,7 @@ export class Play {
     const { world, run, phase, isOver, paused } = this
     const hero = world.heroes[0]!
     const stats = statsOf(hero)
-    const boss = world.enemies.find(({ kind }) => kind === 'boss')
+    const boss = world.enemies.find((enemy) => enemy.boss)
     return {
       phase,
       isOver,
@@ -249,7 +251,7 @@ export class Play {
       waves: world.fight.waves.length,
       health: Math.ceil(hero.health),
       maxHealth: stats.maxHealth,
-      boss: boss ? Math.max(0, Math.round((boss.health / boss.maxHealth) * 200) / 200) : null,
+      boss: boss?.boss ? { name: boss.boss, health: Math.max(0, Math.round((boss.health / boss.maxHealth) * 200) / 200) } : null,
       dashes: hero.dashes,
       maxDashes: stats.dashes,
       special: Math.round((1 - hero.specialRecharge / (SPECIAL.recharge * stats.recharge)) * 50) / 50,

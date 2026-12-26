@@ -1,5 +1,6 @@
 import { type Chance, oneOf } from '../random.ts'
 import type { EnemyKind, RoomKind } from '../room/schema.ts'
+import { type BossName, bossOn } from './bosses.ts'
 
 export const FLOORS = 100
 // Where the figures of the boss in the rules are its own.
@@ -9,6 +10,8 @@ export type Wave = Partial<Record<EnemyKind, number>>
 
 export interface Fight {
   waves: Wave[]
+  // Who holds the stretch.
+  boss: BossName
   // What the figures of the enemies are multiplied by.
   health: number
   damage: number
@@ -67,9 +70,11 @@ const wavesOf = (chance: Chance, floor: number): Wave[] => {
 
 export const fightOf = (chance: Chance, floor: number, kind: RoomKind): Fight => {
   const [health, damage] = [grown(floor, GROWTH.health), grown(floor, GROWTH.damage)]
-  if (kind === 'fight') return { waves: wavesOf(chance, floor), health, damage }
+  const boss = bossOn(floor)
+  if (kind === 'fight') return { waves: wavesOf(chance, floor), boss, health, damage }
   return {
     waves: [{ boss: 1 }],
+    boss,
     health: health / grown(BOSS_FLOOR, GROWTH.health),
     damage: damage / grown(BOSS_FLOOR, GROWTH.damage),
   }

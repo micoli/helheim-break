@@ -1,11 +1,6 @@
-import { box, type Color, cyl, oval, spread } from './kit.ts'
+import { box, type Color, oval, spread } from './kit.ts'
 
 // Hats are drawn above 1.42, and everything else on the trunk.
-export const cap = (color: Color, peak: Color = 'black') => [
-  cyl(0, 0, 1.6, 0.15, 0.06, color, 10, 0.18),
-  cyl(0, 0, 1.66, 0.18, 0.04, color, 10),
-  box(0, -0.18, 1.6, 0.22, 0.12, 0.025, peak),
-]
 export const helmet = (color: Color) => [
   oval(0, 0, 1.55, 0.175, 0.19, 0.03, color, 0.92, 12),
   oval(0, 0, 1.58, 0.158, 0.17, 0.08, color, 0.92, 12),

@@ -2,14 +2,14 @@ import * as THREE from 'three'
 import { warningOf } from '../shared/world/enemy.ts'
 import { type MoveName, moveOf } from '../shared/world/rules.ts'
 import type { Enemy } from '../shared/world/state.ts'
-import { borderOf, geometryOf } from './shapes.ts'
+import { borderOf, fillingOf, geometryOf } from './shapes.ts'
 
-const shapes = new Map<MoveName, { fill: THREE.BufferGeometry; border: THREE.BufferGeometry }>()
+const shapes = new Map<MoveName, { ground: THREE.BufferGeometry; filling: THREE.BufferGeometry; border: THREE.BufferGeometry }>()
 const shapeOf = (move: MoveName) => {
   const known = shapes.get(move)
   if (known) return known
   const { shape } = moveOf(move)
-  const made = { fill: geometryOf(shape), border: borderOf(shape) }
+  const made = { ground: geometryOf(shape), filling: fillingOf(shape), border: borderOf(shape) }
   shapes.set(move, made)
   return made
 }
@@ -21,7 +21,10 @@ class Warning {
   readonly group = new THREE.Group()
   private readonly ground = new THREE.Mesh(new THREE.BufferGeometry(), this.material(0.2))
   private readonly filling = new THREE.Mesh(new THREE.BufferGeometry(), this.material(0.42))
-  private readonly border = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff8a70, transparent: true }))
+  private readonly border = new THREE.LineSegments(
+    new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color: 0xff8a70, transparent: true }),
+  )
 
   constructor() {
     this.group.add(this.ground, this.filling, this.border)
@@ -33,13 +36,19 @@ class Warning {
   }
 
   show({ x, y }: { x: number; y: number }, enemy: Enemy): void {
-    const { fill, border } = shapeOf(enemy.move!)
-    this.ground.geometry = fill
-    this.filling.geometry = fill
+    const { ground, filling, border } = shapeOf(enemy.move!)
+    this.ground.geometry = ground
+    if (this.filling.geometry !== filling) {
+      this.filling.geometry = filling
+      this.filling.updateMorphTargets()
+    }
     this.border.geometry = border
     const done = Math.min(1, enemy.age / warningOf(enemy))
-    const isLine = moveOf(enemy.move!).shape.kind === 'line'
-    this.filling.scale.set(done, 1, isLine ? 1 : done)
+    const { kind } = moveOf(enemy.move!).shape
+    if (kind === 'ring') {
+      this.filling.scale.setScalar(1)
+      this.filling.morphTargetInfluences![0] = done
+    } else this.filling.scale.set(done, 1, kind === 'line' ? 1 : done)
     this.group.position.set(x, 0.05, y)
     this.group.rotation.y = -enemy.facing
   }
@@ -64,7 +73,7 @@ export class Warnings {
     this.shown.forEach((each, i) => {
       const enemy = warning[i]
       each.group.visible = !!enemy
-      if (enemy) each.show(placeOf(enemy), enemy)
+      if (enemy) each.show(enemy.aim ?? placeOf(enemy), enemy)
     })
   }
 

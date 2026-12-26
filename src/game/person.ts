@@ -1,6 +1,7 @@
 import * as THREE from 'three'
+import type { Anatomy, Motion, Pose } from './motion.ts'
 
-export type Stance =
+export type PersonStance =
   | 'stand'
   // At rest or walking, the weapon ready.
   | 'fight'
@@ -11,48 +12,21 @@ export type Stance =
   | 'slash'
   | 'smash'
   | 'spin'
-  | 'cast'
   | 'dash'
   | 'charge'
   | 'stagger'
-  | 'roar'
   | 'down'
 
-export type Gait = 'still' | 'walk' | 'run'
-
 type Side = 'left' | 'right'
-export type Joint = 'torso' | 'head' | `${'arm' | 'forearm' | 'leg' | 'shin' | 'foot'}-${Side}`
+type Joint = 'torso' | 'head' | `${'arm' | 'forearm' | 'leg' | 'shin' | 'foot'}-${Side}`
 
 type Angles = readonly [number, number, number]
 
-export interface Pose {
-  joints: Record<Joint, THREE.Quaternion>
-  // Of the hips above the ground.
-  height: number
-  // Turns the whole body, from upright to lying on its front.
-  pitch: number
-  // Turns the hips around the length of the body, belly to the left.
-  roll: number
-  rifle: { grip: THREE.Vector3; turn: THREE.Quaternion }
-}
-
-export interface Motion {
-  stance: Stance
-  gait: Gait
-  // Of the step, in radians, two steps to a turn.
-  phase: number
-  time: number
-  armed: 'rifle' | 'blade'
-  // Some tread softly, others walk upright.
-  soft: boolean
-  // How far into its gesture the stance is, from 0 to 1.
-  progress: number
-  // A slash from left to right.
-  mirrored: boolean
-}
+type PersonMotion = Motion<PersonStance>
+type PersonPose = Pose<Joint>
 
 // Lengths of `tools/props/person.ts`.
-export const HIP = 0.86
+const HIP = 0.86
 const THIGH = 0.39
 const SHIN = 0.38
 const SOLE = 0.09
@@ -60,7 +34,7 @@ const UPPER_ARM = 0.28
 const FOREARM = 0.31
 const SHOULDER = { x: 0.222, y: 0.46 }
 
-export const JOINTS: Joint[] = [
+const JOINTS: Joint[] = [
   'torso',
   'head',
   ...(['left', 'right'] as const).flatMap((side) =>
@@ -88,11 +62,11 @@ const reach = (side: Side, point: THREE.Vector3, out = 0.4) => {
   return { arm, forearm: turned([-bend, 0, 0]) }
 }
 
-class Draft implements Pose {
-  joints = Object.fromEntries(JOINTS.map((joint) => [joint, new THREE.Quaternion()])) as Pose['joints']
+class Draft implements PersonPose {
+  joints = Object.fromEntries(JOINTS.map((joint) => [joint, new THREE.Quaternion()])) as PersonPose['joints']
   height = HIP
   pitch = 0
-  roll = 0
+  ahead = 0
   rifle = { grip: at(0, 0, 0), turn: new THREE.Quaternion() }
   private readonly bends = { left: [0, 0], right: [0, 0] }
 
@@ -147,7 +121,7 @@ const GAITS = {
 const WEIGHT_BLUR = 0.03
 const SOFT = { crouch: 0.32, lean: 0.17 }
 
-const step = (draft: Draft, { gait, phase, time, soft }: Motion): Draft => {
+const step = (draft: Draft, { gait, phase, time, soft }: PersonMotion): Draft => {
   const crouch = soft ? SOFT.crouch : 0
   if (gait === 'still') {
     const breath = sin(time * 1.7) * 0.014
@@ -178,7 +152,7 @@ const step = (draft: Draft, { gait, phase, time, soft }: Motion): Draft => {
     .settle(gait === 'run' ? cos(phase) ** 2 * 0.07 : 0, WEIGHT_BLUR)
 }
 
-const swingArms = (draft: Draft, { gait, phase, time, soft }: Motion): Draft => {
+const swingArms = (draft: Draft, { gait, phase, time, soft }: PersonMotion): Draft => {
   if (gait === 'still') {
     const sway = sin(time * 1.7) * 0.02
     const bend = soft ? 0.55 : 0.18
@@ -204,7 +178,7 @@ const whip = (progress: number) => {
   return smoothstep(progress, DRAWN, THROUGH)
 }
 
-const slash = (draft: Draft, { progress, mirrored }: Motion): Draft => {
+const slash = (draft: Draft, { progress, mirrored }: PersonMotion): Draft => {
   const swing = whip(progress)
   const turn = lerp(-1.75, 1.35, mirrored ? 1 - swing : swing)
   const height = lerp(0.42, 0.28, swing)
@@ -215,7 +189,7 @@ const slash = (draft: Draft, { progress, mirrored }: Motion): Draft => {
     .hand('left', 0.24, 0.25, 0.2 - swing * 0.25)
 }
 
-const smash = (draft: Draft, { progress }: Motion): Draft => {
+const smash = (draft: Draft, { progress }: PersonMotion): Draft => {
   const swing = whip(progress)
   return lunge(draft, 0.3 + swing)
     .turn('torso', lerp(-0.25, 0.5, swing), lerp(-0.3, 0.15, swing))
@@ -224,7 +198,7 @@ const smash = (draft: Draft, { progress }: Motion): Draft => {
     .hand('left', lerp(0, 0.06, swing), lerp(0.88, 0.12, swing), lerp(-0.05, 0.46, swing), 0.6)
 }
 
-const POSES: Record<Stance, (draft: Draft, motion: Motion) => Draft> = {
+const POSES: Record<PersonStance, (draft: Draft, motion: PersonMotion) => Draft> = {
   stand: (draft, motion) => {
     step(draft, motion)
     return motion.armed === 'rifle' ? draft.hold([-0.13, 0.17, 0.2], [0.7, 0.5, 0.22]) : swingArms(draft, motion)
@@ -250,14 +224,6 @@ const POSES: Record<Stance, (draft: Draft, motion: Motion) => Draft> = {
   slash,
   smash,
   spin: (draft) => lunge(draft, 0.8).turn('torso', 0.12).hand('right', -0.62, 0.36, 0.16, 0.2).hand('left', 0.5, 0.4, 0.1),
-  cast: (draft, { time }) => {
-    const shiver = sin(time * 40) * 0.01
-    return lunge(draft, 0.2)
-      .turn('torso', -0.12)
-      .turn('head', -0.15)
-      .hand('right', -0.2 + shiver, 0.98, 0.08, 0.5)
-      .hand('left', 0.32, 0.3, 0.3)
-  },
   dash: (draft) =>
     draft
       .leg('left', 1.1, 0.7)
@@ -282,14 +248,6 @@ const POSES: Record<Stance, (draft: Draft, motion: Motion) => Draft> = {
       .turn('head', -0.3, 0, sin(time * 5) * 0.2)
       .hand('right', -0.5, 0.3, 0.1)
       .hand('left', 0.48, 0.42, 0.12),
-  roar: (draft, { time }) => {
-    const shiver = sin(time * 50) * 0.012
-    return lunge(draft, 0.3)
-      .turn('torso', -0.3)
-      .turn('head', -0.4)
-      .hand('right', -0.6, 0.55 + shiver, 0.1)
-      .hand('left', 0.6, 0.55 - shiver, 0.1)
-  },
   down: (draft) => {
     draft.height = 0.13
     draft.pitch = -PI / 2
@@ -305,17 +263,10 @@ const POSES: Record<Stance, (draft: Draft, motion: Motion) => Draft> = {
   },
 }
 
-// Moves a pose towards another, from 0 to 1.
-export const mix = (pose: Pose, other: Pose, t: number): void => {
-  for (const joint of JOINTS) pose.joints[joint].slerp(other.joints[joint], t)
-  pose.height = lerp(pose.height, other.height, t)
-  pose.pitch = lerp(pose.pitch, other.pitch, t)
-  pose.roll = lerp(pose.roll, other.roll, t)
-  pose.rifle.grip.lerp(other.rifle.grip, t)
-  pose.rifle.turn.slerp(other.rifle.turn, t)
+export const PERSON: Anatomy = {
+  joints: JOINTS,
+  hip: HIP,
+  pace: { still: 0, walk: 4.9, run: 2.7 },
+  shadow: { width: 0.55, length: 0.55 },
+  poseOf: (motion: Motion) => POSES[motion.stance as PersonStance](new Draft(), motion as PersonMotion),
 }
-
-export const poseOf = (motion: Motion): Pose => POSES[motion.stance](new Draft(), motion)
-
-// How much of a turn of the steps a cell walked takes, so that feet do not slide.
-export const PACE: Record<Gait, number> = { still: 0, walk: 4.9, run: 2.7 }

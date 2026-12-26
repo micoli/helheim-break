@@ -2,6 +2,7 @@ import type { Point } from '../geometry/polygon.ts'
 import type { Chance } from '../random.ts'
 import type { EnemyKind } from '../room/schema.ts'
 import type { Attributes } from './attributes.ts'
+import type { BossName } from './bosses.ts'
 import type { Fight } from './fight.ts'
 import type { MoveName } from './rules.ts'
 import type { UpgradeId } from './upgrades.ts'
@@ -46,6 +47,7 @@ export type EnemyState = 'appearing' | 'moving' | 'warning' | 'striking' | 'reco
 export interface Enemy extends Body {
   id: number
   kind: EnemyKind
+  boss: BossName | null
   health: number
   maxHealth: number
   state: EnemyState
@@ -54,6 +56,10 @@ export interface Enemy extends Body {
   // How long a stun lasts.
   stun: number
   move: MoveName | null
+  // Those that follow at once.
+  next: MoveName[]
+  // Where a leap comes down.
+  aim: Point | null
   cooldown: number
   // Heroes the current move already hit.
   struck: number[]

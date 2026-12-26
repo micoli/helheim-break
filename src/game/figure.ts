@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { angleGap } from '../shared/geometry/angle.ts'
 import type { Point } from '../shared/geometry/polygon.ts'
 import { loadModel, meshesOf } from './models.ts'
-import { HIP, JOINTS, type Joint, type Motion, mix, PACE, type Pose, poseOf, type Stance } from './pose.ts'
+import { type Anatomy, type Attitude, type Motion, mix, type Pose, type Stance } from './motion.ts'
 import { createBlob } from './shapes.ts'
 
 const BLEND_SECONDS = 0.09
@@ -15,12 +15,6 @@ const JUMP = 1.5
 const TURN_RATE = 26
 const FLASH_SECONDS = 0.12
 
-export interface Attitude {
-  stance: Stance
-  progress: number
-  mirrored: boolean
-}
-
 const smooth = (t: number) => t * t * (3 - 2 * t)
 const approach = (from: number, to: number, step: number) => from + THREE.MathUtils.clamp(to - from, -step, step)
 
@@ -28,9 +22,9 @@ export class Figure {
   readonly group = new THREE.Group()
   private readonly posture = new THREE.Group()
   private readonly blob: THREE.Mesh
-  private readonly joints = new Map<Joint, THREE.Object3D>()
+  private readonly joints = new Map<string, THREE.Object3D>()
   private readonly scale: number
-  private readonly runs: boolean
+  private readonly anatomy: Anatomy
   private readonly seed = Math.random() * 100
   private material: THREE.MeshLambertMaterial | null = null
   private rifle: THREE.Object3D | undefined
@@ -44,11 +38,11 @@ export class Figure {
   private flash = 0
   private isDisposed = false
 
-  constructor(model: string, { scale = 1, runs = true } = {}) {
+  constructor(model: string, anatomy: Anatomy, scale = 1) {
     this.scale = scale
-    this.runs = runs
+    this.anatomy = anatomy
     this.posture.scale.setScalar(scale)
-    this.blob = createBlob(0.55 * scale)
+    this.blob = createBlob(anatomy.shadow.width * scale, anatomy.shadow.length * scale)
     this.group.add(this.posture, this.blob)
     void loadModel(model).then((shared) => {
       if (!this.isDisposed) this.dress(shared.clone())
@@ -60,7 +54,7 @@ export class Figure {
       this.material ??= (mesh.material as THREE.MeshLambertMaterial).clone()
       mesh.material = this.material
     }
-    for (const joint of JOINTS) this.joints.set(joint, model.getObjectByName(joint)!)
+    for (const joint of this.anatomy.joints) this.joints.set(joint, model.getObjectByName(joint)!)
     this.rifle = model.getObjectByName('rifle')
     this.posture.add(model)
   }
@@ -70,38 +64,29 @@ export class Figure {
   }
 
   // `sunk` is how deep in the ground they still are.
-  pose(
-    { x, y }: Point,
-    facing: number,
-    moving: boolean,
-    { stance, progress, mirrored }: Attitude,
-    time: number,
-    seconds: number,
-    sunk = 0,
-  ): void {
+  pose({ x, y }: Point, facing: number, moving: boolean, { gait, ...attitude }: Attitude, time: number, seconds: number, sunk = 0): void {
     const gap = Math.hypot(x - this.group.position.x, y - this.group.position.z)
     this.walking = approach(this.walking, moving ? 1 : 0, seconds / GAIT_SECONDS)
-    const gait = this.runs ? 'run' : 'walk'
-    if (gap < JUMP) this.phase += (gap * PACE[gait]) / this.scale
+    const { stance, progress } = attitude
+    if (gap < JUMP) this.phase += (gap * this.anatomy.pace[gait]) / this.scale
     this.facing = this.facing === null ? facing : this.facing + angleGap(facing, this.facing) * Math.min(1, seconds * TURN_RATE)
     this.group.position.set(x, 0, y)
     const spin = stance === 'spin' ? smooth(Math.min(1, progress)) * Math.PI * 2 : 0
     this.posture.rotation.set(0, Math.PI / 2 - this.facing + spin, 0)
+    this.blob.rotation.y = this.posture.rotation.y
 
     if (stance !== this.stance && this.shown) this.left = { pose: this.shown, age: 0 }
     this.stance = stance
     const motion: Motion = {
-      stance,
+      ...attitude,
       gait: 'still',
       phase: this.phase,
       time: time + this.seed,
       armed: this.rifle ? 'rifle' : 'blade',
       soft: true,
-      progress,
-      mirrored,
     }
-    const pose = poseOf(this.walking > 0 ? { ...motion, gait } : motion)
-    if (this.walking > 0 && this.walking < 1) mix(pose, poseOf(motion), 1 - smooth(this.walking))
+    const pose = this.anatomy.poseOf(this.walking > 0 ? { ...motion, gait } : motion)
+    if (this.walking > 0 && this.walking < 1) mix(pose, this.anatomy.poseOf(motion), 1 - smooth(this.walking))
     this.shown = pose
     if (this.left) this.blend(this.left, pose, seconds)
     this.show(pose, sunk)
@@ -118,14 +103,17 @@ export class Figure {
     mix(pose, left.pose, 1 - smooth(done))
   }
 
-  private show({ joints, height, pitch, roll, rifle }: Pose, sunk: number): void {
-    for (const [joint, object] of this.joints) object.quaternion.copy(joints[joint])
-    this.rifle?.position.copy(rifle.grip)
-    this.rifle?.quaternion.copy(rifle.turn)
+  private show({ joints, height, pitch, ahead, rifle }: Pose, sunk: number): void {
+    for (const [joint, object] of this.joints) object.quaternion.copy(joints[joint]!)
+    if (rifle) {
+      this.rifle?.position.copy(rifle.grip)
+      this.rifle?.quaternion.copy(rifle.turn)
+    }
     // Turned around the hips, and centred on where they lie.
+    const { hip } = this.anatomy
     const [body] = this.posture.children
-    body?.rotation.set(pitch, roll, 0)
-    body?.position.set(0, height - HIP * Math.cos(pitch), -HIP * Math.sin(pitch))
+    body?.rotation.set(pitch, 0, 0)
+    body?.position.set(0, height - hip * Math.cos(pitch), ahead - hip * Math.sin(pitch))
     this.posture.position.y = -sunk
     this.blob.visible = sunk < 0.5
   }

@@ -103,7 +103,7 @@ const CardsPage = () => {
         <Stack gap={4} style={{ maxWidth: 420 }}>
           <Meter label="Santé" value={72} detailed tone="health" />
           <Meter label="Spéciale" value={45} detailed tone="special" />
-          <Meter label="Le Jarl déchu" value={830} max={1200} detailed tone="boss" />
+          <Meter label="Garm, le chien de Helheim" value={830} max={1200} detailed tone="boss" />
         </Stack>
       </Section>
     </Page>

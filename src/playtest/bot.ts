@@ -7,7 +7,7 @@ import { warningOf } from '../shared/world/enemy.ts'
 import { IDLE, type Intent } from '../shared/world/intent.ts'
 import { BLOWS, DASH, HERO, moveOf, SPECIAL } from '../shared/world/rules.ts'
 import type { Enemy, Hero, World } from '../shared/world/state.ts'
-import { isWithin } from '../shared/world/threat.ts'
+import { isWithin, originOf } from '../shared/world/threat.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
 import { stepWorld } from '../shared/world/world.ts'
 
@@ -25,7 +25,7 @@ const threatens = (enemy: Enemy, hero: Hero): boolean => {
   const { shape, charge } = moveOf(enemy.move)
   if (enemy.state === 'striking') return !!charge && isWithin(enemy, shape, hero, hero.radius)
   if (!isNoticed(enemy)) return false
-  return warningOf(enemy) - enemy.age < DODGE_SECONDS && isWithin(enemy, shape, hero, hero.radius + 0.1)
+  return warningOf(enemy) - enemy.age < DODGE_SECONDS && isWithin(originOf(enemy), shape, hero, hero.radius + 0.1)
 }
 
 const dangersOf = (world: World, hero: Hero): Point[] => {
@@ -46,7 +46,7 @@ const escape = (world: World, room: Room, hero: Hero): Point | null => {
     const end = { x: hero.x + x * length, y: hero.y + y * length }
     if (!isFree(room, end, hero.radius) || !isClear(room, hero, end, 0.1, true)) continue
     const caught = world.enemies.filter(
-      (enemy) => enemy.move && enemy.state !== 'recovering' && isWithin(enemy, moveOf(enemy.move).shape, end, hero.radius),
+      (enemy) => enemy.move && enemy.state !== 'recovering' && isWithin(originOf(enemy), moveOf(enemy.move).shape, end, hero.radius),
     )
     const gap = Math.min(...world.enemies.map((enemy) => distance(enemy, end)), 6)
     const score = gap - caught.length * 10
@@ -62,7 +62,8 @@ const isForbidden = (world: World, hero: Hero, move: Point): boolean => {
   return world.enemies.some((enemy) => {
     if (!enemy.move || (enemy.state !== 'striking' && !isNoticed(enemy))) return false
     const { shape } = moveOf(enemy.move)
-    return isWithin(enemy, shape, ahead, hero.radius) && !isWithin(enemy, shape, hero, hero.radius)
+    const origin = originOf(enemy)
+    return isWithin(origin, shape, ahead, hero.radius) && !isWithin(origin, shape, hero, hero.radius)
   })
 }
 

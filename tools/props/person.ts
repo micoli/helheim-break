@@ -15,15 +15,13 @@ export interface Outfit {
   gear?: Part[]
   // Carried across the chest.
   rifle?: Part[]
-  long?: boolean
-  moustache?: boolean
   // In the right hand, drawn around the origin, hanging down.
   weapon?: Part[]
   // A narrow waist, thinner arms, painted lips and hair down to the shoulders.
   woman?: boolean
 }
 
-// Pivots of the joints, which `src/game/pose.ts` knows as well.
+// Pivots of the joints, which `src/game/person.ts` knows as well.
 const HIP = 0.86
 const KNEE = 0.47
 const ANKLE = 0.09
@@ -42,14 +40,13 @@ const longHair = (hair: Color) => [
   ...spread([-0.118, 0.118], (x) => box(x, -0.02, 1.4, 0.045, 0.12, 0.24, hair)),
 ]
 
-const headOf = ({ skin = 'skin', hair, hat, moustache, woman }: Outfit) => [
+const headOf = ({ skin = 'skin', hair, hat, woman }: Outfit) => [
   oval(0, -0.01, 1.44, 0.085, 0.095, 0.09, skin, 1.3),
   oval(0, 0, 1.53, 0.112, 0.124, 0.11, skin, 1),
   oval(0, 0, 1.64, 0.112, 0.124, 0.06, skin, 0.55),
   box(0, -0.13, 1.53, 0.035, 0.05, 0.06, skin, [0.7, 0.5]),
   ...spread([-0.045, 0.045], (x) => box(x, -0.118, 1.575, 0.028, 0.02, 0.028, 'black')),
   ...spread([-0.115, 0.115], (x) => box(x, 0.01, 1.53, 0.03, 0.05, 0.06, skin)),
-  ...(moustache ? [box(0, -0.125, 1.505, 0.1, 0.03, 0.022, 'wood_dark')] : []),
   ...(hair ? [oval(0, 0.025, 1.5, 0.122, 0.118, 0.13, hair), oval(0, 0.012, 1.63, 0.122, 0.13, 0.075, hair, 0.6)] : []),
   ...(woman ? [box(0, -0.115, 1.492, 0.055, 0.03, 0.02, 'red')] : []),
   ...(woman && hair ? longHair(hair) : []),
@@ -108,14 +105,11 @@ const armOf = ({ coat, skin = 'skin', hands = skin, weapon, woman }: Outfit, sid
   ]
 }
 
-const legOf = ({ coat, trousers, boots = 'black', kneePads, long }: Outfit, side: -1 | 1, name: string) => {
+const legOf = ({ trousers, boots = 'black', kneePads }: Outfit, side: -1 | 1, name: string) => {
   const x = side * 0.092
   const at = (z: number): Vec3 => [x, 0, z]
   return [
-    ...jointed(`leg-${name}`, at(HIP), [
-      oval(x, 0, KNEE, 0.066, 0.072, HIP - KNEE + 0.03, trousers, 1.32, 8),
-      ...(long ? [oval(side * 0.085, 0, 0.5, 0.135, 0.165, 0.42, coat, 0.78, 8)] : []),
-    ]),
+    ...jointed(`leg-${name}`, at(HIP), [oval(x, 0, KNEE, 0.066, 0.072, HIP - KNEE + 0.03, trousers, 1.32, 8)]),
     ...jointed(
       `shin-${name}`,
       at(KNEE),
