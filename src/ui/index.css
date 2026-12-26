@@ -27,7 +27,15 @@ body,
   text-align: center;
 }
 .title {
-  background: radial-gradient(circle at 50% 35%, #1f3f52, var(--surface-page) 70%);
+  background:
+    linear-gradient(#0b0a1066, #0b0a1066),
+    url("/splash-landscape.jpeg") center / cover var(--surface-page);
+  text-shadow: 0 2px 8px #000;
+}
+@media (orientation: portrait) {
+  .title {
+    background-image: linear-gradient(#0b0a1066, #0b0a1066), url("/splash-portrait.jpeg");
+  }
 }
 .game {
   position: absolute;
