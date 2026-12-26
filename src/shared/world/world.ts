@@ -67,7 +67,7 @@ const stepShots = (world: World, { solids, floors }: Room): void => {
     if (solids.some((solid) => solid.kind !== 'pit' && distanceToSegment(solid, shot) < SHOT_RADIUS)) return false
     const hit = world.heroes.findIndex((hero) => !isUntouchable(hero) && distance(hero, shot) < HERO.radius + SHOT_RADIUS)
     if (hit < 0) return true
-    hurtHero(world, hit, shot.damage)
+    hurtHero(world, hit, shot.damage, shot.by)
     return false
   })
 }

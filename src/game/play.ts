@@ -1,10 +1,12 @@
 import { compileRoom, type Room } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
+import type { Attributes } from '../shared/world/attributes.ts'
 import type { BossName } from '../shared/world/bosses.ts'
 import { SPECIAL, STEP } from '../shared/world/rules.ts'
 import { type DoorOffer, enterRoom, giveReward, goThrough, heldIn, isLastRoom, offersOf, type Run } from '../shared/world/run.ts'
-import type { GameEvent, World } from '../shared/world/state.ts'
+import type { Foe, GameEvent, World } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
+import type { WeaponName } from '../shared/world/weapons.ts'
 import { doorReached, stepWorld } from '../shared/world/world.ts'
 import type { Speaker } from '../sound/speaker.ts'
 import { Controls } from './controls.ts'
@@ -17,13 +19,12 @@ const LEAVE_SECONDS = 0.35
 const REWARD_SECONDS = 0.9
 const OVER_SECONDS = 1.8
 
-type Ending = 'won' | 'lost' | 'abandoned'
+export type Ending = 'won' | 'lost' | 'abandoned'
 export type Phase = 'fight' | 'doors' | 'leaving' | 'left' | Ending
 
 // All the interface shows, renewed only when something in it changes.
 export interface View {
   phase: Phase
-  isOver: boolean
   paused: boolean
   floor: number
   // From 1, on this floor.
@@ -40,8 +41,12 @@ export interface View {
   // How much of the special has recharged, from 0 to 1.
   special: number
   hacksilver: number
+  attributes: Attributes
+  weapon: WeaponName
+  // Those of the whole run.
   time: number
   kills: number
+  slainBy: Foe | null
 }
 
 export interface PlayOptions {
@@ -70,6 +75,8 @@ export class Play {
   private offer: DoorOffer | null = null
   // When the fight ended, during the pause that follows.
   private endedAt: number | null = null
+  // The time of the world when the last blow of the run was struck.
+  private decidedAt: number | null = null
   private paused = false
   private late = 0
   private frozen = 0
@@ -171,6 +178,7 @@ export class Play {
     const { world } = this
     const intent = this.controls.intent(world.heroes[0]!, (pointer) => this.stage.groundAt(pointer))
     stepWorld(world, this.room, [intent])
+    if (this.isDecided) this.decidedAt ??= world.time
     this.stage.tell(world.events)
     this.options.speaker.tell(world.events)
     for (const event of world.events) this.frozen = Math.max(this.frozen, freezeOf(event))
@@ -223,10 +231,13 @@ export class Play {
   }
 
   private leave(): void {
-    this.run = goThrough(this.run, this.world, this.offer!, this.options.rooms)
-    if (!this.run.halt) return this.enter()
-    this.go('left')
-    this.options.onHalt(this.run)
+    const next = goThrough(this.run, this.world, this.offer!, this.options.rooms)
+    if (next.halt) {
+      this.go('left')
+      return this.options.onHalt(next)
+    }
+    this.run = next
+    this.enter()
   }
 
   private publish(): void {
@@ -237,13 +248,12 @@ export class Play {
   }
 
   private look(): View {
-    const { world, run, phase, isOver, paused } = this
+    const { world, run, phase, paused } = this
     const hero = world.heroes[0]!
     const stats = statsOf(hero)
     const boss = world.enemies.find((enemy) => enemy.boss)
     return {
       phase,
-      isOver,
       paused,
       floor: run.floor,
       room: run.rooms.length,
@@ -257,8 +267,11 @@ export class Play {
       maxDashes: stats.dashes,
       special: Math.round((1 - hero.specialRecharge / (SPECIAL.recharge * stats.recharge)) * 50) / 50,
       hacksilver: heldIn(run, world),
-      time: Math.floor(run.time + world.time),
+      attributes: hero.attributes,
+      weapon: hero.weapon,
+      time: Math.floor(run.time + (this.decidedAt ?? world.time)),
       kills: run.kills + world.kills,
+      slainBy: hero.slainBy,
     }
   }
 

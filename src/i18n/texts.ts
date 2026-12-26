@@ -1,6 +1,7 @@
 import type { Attribute, Figure } from '../shared/world/attributes.ts'
 import type { BossName } from '../shared/world/bosses.ts'
 import type { ClassName } from '../shared/world/classes.ts'
+import type { Foe } from '../shared/world/state.ts'
 import type { UpgradeId } from '../shared/world/upgrades.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
 
@@ -43,6 +44,9 @@ interface Texts {
   lost: string
   abandoned: string
   trialWon: string
+  bossBeaten: (boss: string) => string
+  gaveUp: string
+  slainBy: Record<Foe, string>
   again: string
   title: string
   tagline: string
@@ -84,7 +88,8 @@ interface Texts {
   pause: string
   time: string
   kills: string
-  reached: string
+  hero: string
+  weapon: string
   noDraft: string
   upgrades: Record<UpgradeId, { name: string; effect: string }>
 }
@@ -130,6 +135,14 @@ const fr: Texts = {
   lost: 'Vous êtes mort',
   abandoned: 'Run abandonnée',
   trialWon: 'Salle terminée',
+  bossBeaten: (boss) => `${boss} est tombé : la voie est libre.`,
+  gaveUp: 'Helheim garde ses morts, cette fois encore.',
+  slainBy: {
+    rusher: 'Un assaillant vous a achevé.',
+    shooter: 'Un tireur vous a achevé.',
+    brute: 'Une brute vous a achevé.',
+    garm: 'Garm vous a achevé.',
+  },
   again: 'Rejouer',
   title: 'Helheim break',
   tagline: 'Dix étages, Garm aux aguets, une seule vie pour fuir Helheim.',
@@ -183,7 +196,8 @@ const fr: Texts = {
   pause: 'Pause',
   time: 'Temps',
   kills: 'Ennemis vaincus',
-  reached: 'Atteint',
+  hero: 'Votre héros',
+  weapon: 'Arme',
   noDraft: "Aucune salle à essayer : lancez l'essai depuis l'éditeur.",
   upgrades: {
     sharp: { name: 'Lame affûtée', effect: "+25 % de dégâts d'attaque" },
@@ -246,6 +260,14 @@ const en: Texts = {
   lost: 'You died',
   abandoned: 'Run given up',
   trialWon: 'Room cleared',
+  bossBeaten: (boss) => `${boss} has fallen: the way is clear.`,
+  gaveUp: 'Helheim keeps its dead, once more.',
+  slainBy: {
+    rusher: 'A rusher finished you off.',
+    shooter: 'A shooter finished you off.',
+    brute: 'A brute finished you off.',
+    garm: 'Garm finished you off.',
+  },
   again: 'Play again',
   title: 'Helheim break',
   tagline: 'Ten floors, Garm on the watch, a single life to flee Helheim.',
@@ -299,7 +321,8 @@ const en: Texts = {
   pause: 'Pause',
   time: 'Time',
   kills: 'Enemies beaten',
-  reached: 'Reached',
+  hero: 'Your hero',
+  weapon: 'Weapon',
   noDraft: 'No room to try: start the trial from the editor.',
   upgrades: {
     sharp: { name: 'Sharp blade', effect: '+25% attack damage' },

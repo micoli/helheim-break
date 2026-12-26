@@ -1,5 +1,5 @@
 import { ENEMIES, type EnemyRules, type MoveName } from './rules.ts'
-import type { Enemy } from './state.ts'
+import type { Enemy, Foe } from './state.ts'
 
 export const BOSS_NAMES = ['garm'] as const
 export type BossName = (typeof BOSS_NAMES)[number]
@@ -45,6 +45,8 @@ const STRETCH = 10
 export const bossOn = (floor: number): BossName => BOSS_NAMES[Math.min(Math.ceil(floor / STRETCH), BOSS_NAMES.length) - 1]!
 
 export const temperOf = ({ boss, enraged }: Enemy): Temper => BOSSES[boss!][enraged ? 'enraged' : 'calm']
+
+export const foeOf = ({ kind, boss }: Pick<Enemy, 'kind' | 'boss'>): Foe => (kind === 'boss' ? boss! : kind)
 
 export const traitsOf = ({ kind, boss }: Pick<Enemy, 'kind' | 'boss'>): EnemyRules => (kind === 'boss' ? BOSSES[boss!] : ENEMIES[kind])
 

@@ -276,6 +276,25 @@ describe('enemies', () => {
     expect(blowOn(100)).toBe(blowOn(1))
   })
 
+  it('are known as the one who dealt the last blow', () => {
+    const slainBy = (kind: EnemyKind, x: number) => {
+      const world = setUp()
+      const hero = world.heroes[0]!
+      const enemy = enemyAt(world, kind, x, 0)
+      enemy.cooldown = 0
+      play(world, STEP)
+      expect(hero.slainBy).toBeNull()
+      hero.health = 1
+      play(world, 6)
+      expect(world.phase).toBe('lost')
+      return hero.slainBy
+    }
+    expect(slainBy('rusher', 1.2)).toBe('rusher')
+    expect(slainBy('shooter', -6)).toBe('shooter')
+    expect(slainBy('brute', -4)).toBe('brute')
+    expect(slainBy('boss', 1.8)).toBe('garm')
+  })
+
   it('make the boss rage at half health', () => {
     const world = setUp()
     const boss = enemyAt(world, 'boss', 1.6, 0)

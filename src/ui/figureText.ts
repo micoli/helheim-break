@@ -13,6 +13,12 @@ const points = formatOf({ maximumFractionDigits: 1 })
 export const seconds = formatOf({ style: 'unit', unit: 'second', maximumFractionDigits: 2 })
 export const metres = formatOf({ style: 'unit', unit: 'meter', maximumFractionDigits: 1 })
 
+export const clock = (time: number): string => {
+  const [hours, minutes, left] = [Math.floor(time / 3600), Math.floor(time / 60) % 60, time % 60]
+  const twoDigits = (value: number) => String(value).padStart(2, '0')
+  return hours ? `${hours}:${twoDigits(minutes)}:${twoDigits(left)}` : `${minutes}:${twoDigits(left)}`
+}
+
 const TEXTS: Record<Figure, (value: number, weapon: WeaponName) => string> = {
   damage: (value, weapon) => points(value * WEAPONS[weapon].blows[0]!.damage),
   maxHealth: points,

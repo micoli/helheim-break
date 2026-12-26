@@ -14,6 +14,9 @@ export interface Body extends Point {
   facing: number
 }
 
+// Whoever may beat a hero: a boss goes by its name.
+export type Foe = Exclude<EnemyKind, 'boss'> | BossName
+
 export type HeroAction =
   | { kind: 'attack'; blow: number; age: number; landed: boolean; riposte: boolean }
   | { kind: 'special'; age: number; landed: boolean }
@@ -42,6 +45,8 @@ export interface Hero extends Body, HeroSheet {
   sinceDash: number
   moving: boolean
   isDown: boolean
+  // Who dealt the last blow.
+  slainBy: Foe | null
 }
 
 export type EnemyState = 'appearing' | 'moving' | 'warning' | 'striking' | 'recovering' | 'stunned' | 'raging'
@@ -78,6 +83,7 @@ export interface Shot extends Point {
   vy: number
   damage: number
   left: number
+  by: Foe
 }
 
 // What happened during a step, for the drawing and the sounds.

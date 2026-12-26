@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { compileRoom } from '../shared/room/compile.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
-import { startRun } from '../shared/world/run.ts'
+import { NO_POINTS } from '../shared/world/attributes.ts'
+import { climb, enterRoom, goThrough, offersOf, placePoints, ROOMS_PER_FLOOR, startRun } from '../shared/world/run.ts'
 import type { HeroSheet } from '../shared/world/state.ts'
 import { readRun } from './save.ts'
 
@@ -17,6 +19,17 @@ describe('a saved run', () => {
     expect(readRun(JSON.stringify({ ...run, rooms: ['gone'] }), ROOMS)).toBeNull()
     expect(readRun(JSON.stringify({ ...run, floor: undefined }), ROOMS)).toBeNull()
     expect(readRun(JSON.stringify({ ...run, floor: 11 }), ROOMS)).toBeNull()
+  })
+
+  it('adds up the time and kills of every room, across halts, however often it is resumed', () => {
+    let later = run
+    for (let i = 0; i < ROOMS_PER_FLOOR + 1; i++) {
+      const world = enterRoom(later, compileRoom(ROOMS.find(({ id }) => id === later.rooms.at(-1))!))
+      const left = goThrough(later, Object.assign(world, { time: 10, kills: 3 }), offersOf(later)[0]!, ROOMS)
+      later = readRun(JSON.stringify(left), ROOMS)!
+      if (later.halt) later = climb(placePoints(later, { ...NO_POINTS, magic: 2 }), ROOMS)
+    }
+    expect(later).toMatchObject({ floor: 2, time: 60, kills: 18 })
   })
 
   it('is kept when only a room already left is gone', () => {

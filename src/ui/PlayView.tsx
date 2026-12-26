@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { Play } from '../game/play.ts'
+import type { Ending, Phase, Play } from '../game/play.ts'
 import type { Speaker } from '../sound/speaker.ts'
 import { EnemyMarks } from './EnemyMarks.tsx'
 import { Hud } from './Hud.tsx'
@@ -15,19 +15,22 @@ interface Props {
   onQuit: () => void
 }
 
+const endingOf = (phase: Phase): Ending | null => (phase === 'won' || phase === 'lost' || phase === 'abandoned' ? phase : null)
+
 export const PlayView = ({ play, speaker, isTrial, onAgain, onQuit }: Props) => {
   const view = useSyncExternalStore(play.subscribe, play.view)
-  const { phase, isOver, paused } = view
+  const { phase, paused } = view
+  const ending = endingOf(phase)
   return (
     <>
       <div className={`curtain ${phase === 'leaving' || phase === 'left' ? 'drawn' : ''}`} />
-      <EnemyMarks play={play} />
-      <Hud view={view} isTrial={isTrial} onPause={() => play.pause(true)} />
-      {!isOver && !paused && <TouchControls controls={play.controls} view={view} />}
+      {!ending && <EnemyMarks play={play} />}
+      {!ending && <Hud view={view} isTrial={isTrial} onPause={() => play.pause(true)} />}
+      {!ending && !paused && <TouchControls controls={play.controls} view={view} />}
       {paused && (
         <PauseMenu speaker={speaker} isTrial={isTrial} onResume={() => play.pause(false)} onGiveUp={() => play.giveUp()} onQuit={onQuit} />
       )}
-      {isOver && <Summary view={view} isTrial={isTrial} onAgain={onAgain} onQuit={onQuit} />}
+      {ending && <Summary view={view} ending={ending} isTrial={isTrial} onAgain={onAgain} onQuit={onQuit} />}
     </>
   )
 }

@@ -3,7 +3,7 @@ import { draw } from '../random.ts'
 import { BOSSES, traitsOf } from './bosses.ts'
 import { dropOf } from './hacksilver.ts'
 import { HERO, RAGE, STAGGER_SECONDS } from './rules.ts'
-import type { Enemy, Hero, World } from './state.ts'
+import type { Enemy, Foe, Hero, World } from './state.ts'
 import { statsOf } from './upgrades.ts'
 
 export const enter = (enemy: Enemy, state: Enemy['state']): void => {
@@ -63,7 +63,7 @@ export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, { damage, push
 
 export const isUntouchable = ({ action, safe, isDown }: Hero): boolean => isDown || safe > 0 || action?.kind === 'dash'
 
-export const hurtHero = (world: World, index: number, damage: number): void => {
+export const hurtHero = (world: World, index: number, damage: number, by: Foe): void => {
   const hero = world.heroes[index]!
   if (isUntouchable(hero) || world.phase !== 'fight') return
   const stats = statsOf(hero)
@@ -81,6 +81,7 @@ export const hurtHero = (world: World, index: number, damage: number): void => {
     return
   }
   hero.isDown = true
+  hero.slainBy = by
   hero.action = null
   hero.moving = false
   world.events.push({ type: 'hero-died', hero: index, x, y })

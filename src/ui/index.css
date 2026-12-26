@@ -269,11 +269,62 @@ body,
   content: "!";
 }
 
-.summary.won h2 {
-  color: var(--warning);
+.summary {
+  --ending: var(--text-soft);
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--ending) 22%, transparent), transparent 65%), #0b0a10d9;
+  animation: summed 0.5s;
 }
-.summary.lost h2 {
-  color: var(--error);
+.summary.won {
+  --ending: var(--warning);
+}
+.summary.lost {
+  --ending: var(--error);
+}
+@keyframes summed {
+  from {
+    opacity: 0;
+  }
+}
+.summary-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: var(--page-top) var(--page-right) var(--space-4) var(--page-left);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.summary-sections {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 460px;
+  margin: auto;
+}
+.summary-ending {
+  align-items: center;
+  text-align: center;
+}
+.summary-ending svg,
+.summary-ending h1 {
+  color: var(--ending);
+}
+.summary-actions {
+  justify-content: center;
+  padding: var(--space-2) var(--page-right) max(var(--space-2), env(safe-area-inset-bottom)) var(--page-left);
+  background: var(--surface-sunken);
+  border-top: 1px solid var(--line);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .summary:not(.trial) .summary-sections {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    max-width: 780px;
+  }
 }
 .halt {
   position: absolute;

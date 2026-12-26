@@ -4,7 +4,7 @@ import { draw, oneOf } from '../random.ts'
 import { isClear, isFree, type Room } from '../room/compile.ts'
 import { nextOnTheWay } from '../room/grid.ts'
 import type { EnemyKind } from '../room/schema.ts'
-import { BOSSES, speedOf, temperOf, traitsOf } from './bosses.ts'
+import { BOSSES, foeOf, speedOf, temperOf, traitsOf } from './bosses.ts'
 import { enter, hurtHero } from './harm.ts'
 import { slide } from './motion.ts'
 import { APPEAR_SECONDS, ATTACKERS, type MoveName, moveOf, RAGE, SHOOTER_RANGE, STEP, STUNNED_SECONDS, TRACKING } from './rules.ts'
@@ -123,7 +123,7 @@ const MINDS: Record<EnemyKind, typeof rush> = { rusher: rush, shooter: shoot, br
 const fire = (world: World, enemy: Enemy, speed: number, damage: number): void => {
   const [cos, sin] = [Math.cos(enemy.facing), Math.sin(enemy.facing)]
   const from = { x: enemy.x + cos * enemy.radius, y: enemy.y + sin * enemy.radius }
-  world.shots.push({ id: world.nextId++, ...from, vx: cos * speed, vy: sin * speed, damage, left: SHOT_SECONDS })
+  world.shots.push({ id: world.nextId++, ...from, vx: cos * speed, vy: sin * speed, damage, left: SHOT_SECONDS, by: foeOf(enemy) })
 }
 
 const summon = (world: World, room: Room, enemy: Enemy, count: number): void => {
@@ -145,7 +145,7 @@ const hitHeroes = (world: World, enemy: Enemy, touches: (hero: Hero) => boolean)
   world.heroes.forEach((hero, index) => {
     if (enemy.struck.includes(index) || hero.isDown || !touches(hero)) return
     enemy.struck.push(index)
-    hurtHero(world, index, damage * world.fight.damage)
+    hurtHero(world, index, damage * world.fight.damage, foeOf(enemy))
   })
 }
 

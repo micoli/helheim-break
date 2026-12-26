@@ -31,6 +31,7 @@ export const createHero = (at: Point, { health, attributes, weapon }: HeroSheet,
   sinceDash: Infinity,
   moving: false,
   isDown: false,
+  slainBy: null,
 })
 
 const isHittable = ({ state }: Enemy) => state !== 'appearing' && state !== 'raging'
