@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { compileRoom } from '../room/compile.ts'
 import { ROOMS } from '../room/rooms.ts'
-import { enterRoom, goThrough, isLastRoom, type Run, spoilsOf, startRun, TIERS_OF_RUN, takeUpgrade } from './run.ts'
+import { enterRoom, FLOORS_OF_RUN, goThrough, isLastRoom, type Run, spoilsOf, startRun, takeUpgrade } from './run.ts'
 import { UPGRADES } from './upgrades.ts'
 
 const roomOf = (run: Run) => compileRoom(ROOMS.find(({ id }) => id === run.rooms.at(-1))!)
 
 describe('a run', () => {
-  it('goes through different rooms of rising tiers up to the boss', () => {
+  it('goes through different rooms on rising floors up to the boss', () => {
     let run = startRun(7, ROOMS)
+    const floors = [run.floor]
     while (!isLastRoom(run)) {
       const world = enterRoom(run, roomOf(run))
       const { offers } = spoilsOf(run, world)
       run = goThrough(run, world, offers[0]!, ROOMS)
+      floors.push(run.floor)
     }
-    expect(new Set(run.rooms).size).toBe(TIERS_OF_RUN.length)
-    expect(run.rooms.map((id) => ROOMS.find((room) => room.id === id)!.tier)).toEqual(TIERS_OF_RUN)
+    expect(new Set(run.rooms).size).toBe(FLOORS_OF_RUN.length)
+    expect(floors).toEqual(FLOORS_OF_RUN)
+    expect(run.rooms.map((id) => ROOMS.find((room) => room.id === id)!.kind)).toEqual([...Array(5).fill('fight'), 'boss'])
     expect(run.reward).toBeNull()
   })
 
@@ -44,6 +47,12 @@ describe('a run', () => {
     expect(world.heroes[0]!.health).toBe(70)
     spoilsOf(run, world)
     expect(world.heroes[0]!.health).toBe(100)
+  })
+
+  it('gives the same fight to whoever enters the room again', () => {
+    const run = startRun(11, ROOMS)
+    const again: Run = JSON.parse(JSON.stringify(run))
+    expect(enterRoom(again, roomOf(again))).toEqual(enterRoom(run, roomOf(run)))
   })
 
   it('is the same once saved and loaded', () => {

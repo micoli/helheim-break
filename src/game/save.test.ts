@@ -14,6 +14,7 @@ describe('a saved run', () => {
     expect(readRun(null, ROOMS)).toBeNull()
     expect(readRun('{', ROOMS)).toBeNull()
     expect(readRun(JSON.stringify({ ...run, rooms: ['gone'] }), ROOMS)).toBeNull()
+    expect(readRun(JSON.stringify({ ...run, floor: undefined }), ROOMS)).toBeNull()
     expect(readRun(JSON.stringify({ ...run, heroes: [{ health: 50, upgrades: ['gone'], revivesUsed: 0 }] }), ROOMS)).toBeNull()
   })
 })

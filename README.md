@@ -19,8 +19,8 @@ A rogue-lite in a Norse setting. This is a proof of concept: five rooms, a boss,
 ## Rooms
 
 - http://localhost:5280/editor.html, on the computer that runs the server. It is not part of the build.
-- *Try* plays the room as it is, saved or not. *Save* writes `src/shared/room/rooms/<name>.json`, to commit.
-- `npm run rooms:make -- <base seed> [tier]` generates the rooms again, except those saved from the editor.
+- *Try* plays the room as it is, saved or not, on the floor of your choice. *Save* writes `src/shared/room/rooms/<name>.json`, to commit.
+- `npm run rooms:make -- <base seed> [size, from 1 to 3]` generates the rooms again, except those saved from the editor.
 
 ## Design system
 
@@ -31,9 +31,9 @@ A rogue-lite in a Norse setting. This is a proof of concept: five rooms, a boss,
 
 ## Code
 
-- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts` and `upgrades.ts`.
+- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `upgrades.ts` and `fight.ts`, which sets the fight of a room from its floor.
 - `src/shared/room`: the format, checks and generator of rooms.
-- `src/playtest`: a simulated player that has to win every room.
+- `src/playtest`: a simulated player that has to win every room, on several floors.
 - `src/game`: drawing and controls; `src/sound`: synthesized sounds; `src/ui`: screens; `src/i18n`: French and English.
 - `src/editor`: the room editor.
 - `tools/props`: makes the GLB models of `public/models`, with `npm run models`.

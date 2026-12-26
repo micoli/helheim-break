@@ -7,17 +7,16 @@ export type EnemyKind = (typeof ENEMY_KINDS)[number]
 export const GROUNDS = ['concrete', 'tile', 'dirt', 'grass'] as const
 export type Ground = (typeof GROUNDS)[number]
 
-export const TIERS = ['1', '2', '3', 'boss'] as const
-export type Tier = (typeof TIERS)[number]
+export const ROOM_KINDS = ['fight', 'boss'] as const
+export type RoomKind = (typeof ROOM_KINDS)[number]
 
 const place = z.tuple([z.number(), z.number()])
 const polygon = z.array(place).min(3)
-const count = z.number().int().min(0).max(20)
 
 export const roomSchema = z.strictObject({
   version: z.literal(1),
   id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  tier: z.enum(TIERS),
+  kind: z.enum(ROOM_KINDS),
   // What it was generated from, null when drawn by hand.
   seed: z.number().int().nullable(),
   // The generator never overwrites an edited room.
@@ -32,9 +31,7 @@ export const roomSchema = z.strictObject({
   // Each runs along the border of the ground.
   doors: z.array(z.strictObject({ from: place, to: place })),
   spawns: z.array(place).min(1),
-  waves: z.array(z.partialRecord(z.enum(ENEMY_KINDS), count)).min(1),
 })
 
 export type RoomJson = z.infer<typeof roomSchema>
 export type Place = z.infer<typeof place>
-export type WaveJson = RoomJson['waves'][number]

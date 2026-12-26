@@ -1,3 +1,3 @@
 import { provesRooms } from './rooms.fixture.ts'
 
-provesRooms('3')
+provesRooms('fight', 10)

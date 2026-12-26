@@ -1,6 +1,6 @@
 import { compileRoom, type Room } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
-import { ENEMIES, SPECIAL, STEP } from '../shared/world/rules.ts'
+import { SPECIAL, STEP } from '../shared/world/rules.ts'
 import { type DoorOffer, enterRoom, goThrough, isLastRoom, type Run, type Spoils, spoilsOf, takeUpgrade } from '../shared/world/run.ts'
 import type { GameEvent, World } from '../shared/world/state.ts'
 import { type RewardKind, statsOf, type UpgradeId } from '../shared/world/upgrades.ts'
@@ -209,7 +209,7 @@ export class Play {
   }
 
   private look(): View {
-    const { world, run, room, phase, paused, spoils } = this
+    const { world, run, phase, paused, spoils } = this
     const hero = world.heroes[0]!
     const stats = statsOf(hero.upgrades)
     const boss = world.enemies.find(({ kind }) => kind === 'boss')
@@ -218,10 +218,10 @@ export class Play {
       paused,
       depth: run.depth,
       wave: world.waves,
-      waves: room.json.waves.length,
+      waves: world.fight.waves.length,
       health: Math.ceil(hero.health),
       maxHealth: stats.maxHealth,
-      boss: boss ? Math.max(0, Math.round((boss.health / ENEMIES.boss.health) * 200) / 200) : null,
+      boss: boss ? Math.max(0, Math.round((boss.health / boss.maxHealth) * 200) / 200) : null,
       dashes: hero.dashes,
       maxDashes: stats.dashes,
       special: Math.round((1 - hero.specialRecharge / (SPECIAL.recharge * stats.recharge)) * 50) / 50,

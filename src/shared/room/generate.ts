@@ -4,37 +4,23 @@ import { between, type Chance, chanceOf, draw, oneOf, shuffled, whole } from '..
 import type { PropName } from './catalog.ts'
 import { roomProblems } from './check.ts'
 import { inwardsOf, isFree, isGround, placeOf, type Space, spaceOf } from './compile.ts'
-import type { Ground, Place, RoomJson, Tier, WaveJson } from './schema.ts'
+import type { Ground, Place, RoomJson } from './schema.ts'
 
-type FightTier = Exclude<Tier, 'boss'>
+export const ROOM_SIZES = ['1', '2', '3'] as const
+export type RoomSize = (typeof ROOM_SIZES)[number]
 
 const TRIES = 400
 const DOOR_WIDTH = 2.4
 const SPAWNS = 9
 const SIZES: Record<
-  FightTier,
+  RoomSize,
   { width: [number, number]; height: [number, number]; lobes: [number, number]; blocks: [number, number]; pits: [number, number] }
 > = {
   1: { width: [14, 17], height: [12, 15], lobes: [1, 2], blocks: [2, 3], pits: [0, 1] },
   2: { width: [15, 19], height: [14, 17], lobes: [1, 3], blocks: [3, 5], pits: [1, 2] },
   3: { width: [17, 21], height: [15, 19], lobes: [2, 3], blocks: [4, 6], pits: [1, 3] },
 }
-const COSTS = { rusher: 1, shooter: 2, brute: 3 }
-const BUDGETS: Record<FightTier, number[][]> = {
-  1: [
-    [5, 7, 8],
-    [4, 6, 9],
-  ],
-  2: [
-    [8, 11, 12],
-    [7, 10, 13],
-  ],
-  3: [
-    [10, 13, 14],
-    [9, 12, 14, 10],
-  ],
-}
-const GROUND: Record<FightTier, readonly Ground[]> = { 1: ['grass', 'dirt'], 2: ['dirt', 'concrete'], 3: ['concrete', 'tile'] }
+const GROUND: Record<RoomSize, readonly Ground[]> = { 1: ['grass', 'dirt'], 2: ['dirt', 'concrete'], 3: ['concrete', 'tile'] }
 const WALLSIDE: readonly PropName[] = ['crate', 'crate-long', 'crate-stack', 'barrel', 'barrels', 'sacks', 'rock', 'logs', 'lamppost']
 const STANDING: readonly PropName[] = ['big-rock', 'well', 'statue', 'crate-long', 'lamppost']
 
@@ -85,8 +71,8 @@ const bar = (centre: Point, length: number, thickness: number, turn: number): Pl
 
 const isSound = (places: Place[]) => polygonProblem(places.map(([x, y]) => ({ x, y }))) === null
 
-const floorsOf = (chance: Chance, tier: FightTier): Place[][] => {
-  const { width, height, lobes } = SIZES[tier]
+const floorsOf = (chance: Chance, size: RoomSize): Place[][] => {
+  const { width, height, lobes } = SIZES[size]
   const [w, h] = [between(chance, ...width), between(chance, ...height)]
   const sides = shuffled(chance, [0, 1, 2, 3, 4, 5, 6, 7]).slice(0, whole(chance, ...lobes))
   const around = sides.map((side) => {
@@ -127,9 +113,9 @@ const entryOf = (chance: Chance, space: Space): Point | null => {
 const wallGap = ({ solids }: Space, point: Point) => Math.min(...solids.map((solid) => distanceToSegment(solid, point)))
 
 // Adds what fits, one at a time, away from the doors and the entry.
-const furnish = (chance: Chance, json: RoomJson, tier: FightTier): RoomJson => {
+const furnish = (chance: Chance, json: RoomJson, size: RoomSize): RoomJson => {
   let current = json
-  const { blocks, pits } = SIZES[tier]
+  const { blocks, pits } = SIZES[size]
   const kept = [json.entry, ...spaceOf(json).doors.map(({ centre }) => placeOf(centre))]
   const isAway = ({ x, y }: Point, gap: number) => kept.every(([kx, ky]) => Math.hypot(kx - x, ky - y) >= gap)
   const add = (gap: (space: Space, at: Point) => boolean, away: number, make: (at: Point) => Partial<RoomJson>) => {
@@ -180,30 +166,16 @@ const spawnsOf = (chance: Chance, json: RoomJson): Place[] => {
   return kept.map(placeOf)
 }
 
-const wavesOf = (chance: Chance, tier: FightTier): WaveJson[] =>
-  oneOf(chance, BUDGETS[tier]).map((budget, i) => {
-    const wave = { rusher: 0, shooter: 0, brute: 0 }
-    const most = { rusher: 8, shooter: Number(tier) + 1, brute: tier === '1' ? 0 : i === 0 ? 1 : Number(tier) - 1 }
-    for (let left = budget; left > 0; ) {
-      const kinds = (['rusher', 'shooter', 'brute'] as const).filter((kind) => COSTS[kind] <= left && wave[kind] < most[kind])
-      if (!kinds.length) break
-      const kind = oneOf(chance, kinds)
-      wave[kind]++
-      left -= COSTS[kind]
-    }
-    return Object.fromEntries(Object.entries(wave).filter(([, count]) => count > 0))
-  })
-
-const attempt = (chance: Chance, id: string, tier: FightTier, seed: number): RoomJson | null => {
-  const floors = floorsOf(chance, tier)
+const attempt = (chance: Chance, id: string, size: RoomSize, seed: number): RoomJson | null => {
+  const floors = floorsOf(chance, size)
   if (!floors.every(isSound)) return null
   const bare: RoomJson = {
     version: 1,
     id,
-    tier,
+    kind: 'fight',
     seed,
     edited: false,
-    ground: oneOf(chance, GROUND[tier]),
+    ground: oneOf(chance, GROUND[size]),
     floors,
     pits: [],
     blocks: [],
@@ -211,22 +183,21 @@ const attempt = (chance: Chance, id: string, tier: FightTier, seed: number): Roo
     entry: [0, 0],
     doors: [],
     spawns: [],
-    waves: wavesOf(chance, tier),
   }
   const space = spaceOf(bare)
   const doors = doorsOf(chance, space)
   const entry = entryOf(chance, space)
   if (!doors.length || !entry) return null
-  const furnished = furnish(chance, { ...bare, doors, entry: placeOf(entry) }, tier)
+  const furnished = furnish(chance, { ...bare, doors, entry: placeOf(entry) }, size)
   const room = { ...furnished, spawns: spawnsOf(chance, furnished) }
   return room.spawns.length >= 6 && !roomProblems(room).length ? room : null
 }
 
 // The same seed always gives the same room.
-export const generateRoom = (id: string, tier: FightTier, seed: number): RoomJson => {
+export const generateRoom = (id: string, size: RoomSize, seed: number): RoomJson => {
   const chance = chanceOf(seed)
   for (let i = 0; i < 60; i++) {
-    const room = attempt(chance, id, tier, seed)
+    const room = attempt(chance, id, size, seed)
     if (room) return room
   }
   throw new Error(`No sound room from seed ${seed}`)

@@ -23,13 +23,13 @@ const kill = (world: World, hero: Hero, { id, kind, facing, x, y }: Enemy): void
 }
 
 export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number, push: number, strong: boolean): void => {
-  const { staggers, pushed, health } = ENEMIES[enemy.kind]
+  const { staggers, pushed } = ENEMIES[enemy.kind]
   enemy.health -= damage
   world.events.push({ type: 'enemy-hit', id: enemy.id, damage, strong, x: enemy.x, y: enemy.y })
   if (enemy.health <= 0) return kill(world, hero, enemy)
   const angle = angleTo(hero, enemy)
   enemy.push = { x: Math.cos(angle) * push * pushed, y: Math.sin(angle) * push * pushed }
-  if (enemy.kind === 'boss' && !enemy.enraged && enemy.health < health * RAGE.below) {
+  if (enemy.kind === 'boss' && !enemy.enraged && enemy.health < enemy.maxHealth * RAGE.below) {
     enemy.enraged = true
     enemy.move = null
     enter(enemy, 'raging')

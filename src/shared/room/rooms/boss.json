@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "boss",
-  "tier": "boss",
+  "kind": "boss",
   "seed": null,
   "edited": true,
   "ground": "tile",
@@ -21,6 +21,5 @@
   ],
   "entry": [7, 7],
   "doors": [],
-  "spawns": [[-3, -3], [0, -8], [-8, 0], [3, -7], [-7, 3]],
-  "waves": [{ "boss": 1 }]
+  "spawns": [[-3, -3], [0, -8], [-8, 0], [3, -7], [-7, 3]]
 }

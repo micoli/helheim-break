@@ -22,7 +22,8 @@ export const createEnemy = (world: World, kind: EnemyKind, at: Point, facing: nu
   y: at.y,
   facing,
   radius: ENEMIES[kind].radius,
-  health: ENEMIES[kind].health,
+  health: ENEMIES[kind].health * world.fight.health,
+  maxHealth: ENEMIES[kind].health * world.fight.health,
   state: 'appearing',
   age: 0,
   stun: 0,
@@ -133,7 +134,7 @@ const strike = (world: World, room: Room, enemy: Enemy): void => {
   const move = moveOf(enemy.move!)
   enter(enemy, 'striking')
   world.events.push({ type: 'struck', id: enemy.id, move: enemy.move!, x: enemy.x, y: enemy.y })
-  if (move.shots) fire(world, enemy, move.shots, move.damage)
+  if (move.shots) fire(world, enemy, move.shots, move.damage * world.fight.damage)
   if (move.summons) summon(world, room, enemy, move.summons)
 }
 
@@ -142,7 +143,7 @@ const hitHeroes = (world: World, enemy: Enemy, touches: (hero: Hero) => boolean)
   world.heroes.forEach((hero, index) => {
     if (enemy.struck.includes(index) || hero.isDown || !touches(hero)) return
     enemy.struck.push(index)
-    hurtHero(world, index, damage)
+    hurtHero(world, index, damage * world.fight.damage)
   })
 }
 

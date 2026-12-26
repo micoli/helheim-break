@@ -2,7 +2,7 @@ import { distance, insidePolygon, type Point, polygonProblem } from '../geometry
 import { runsAlong } from '../geometry/segment.ts'
 import { compileRoom, isFree, type Room } from './compile.ts'
 import { CELL, cellAt, centreOf } from './grid.ts'
-import { ENEMY_KINDS, type RoomJson } from './schema.ts'
+import type { RoomJson } from './schema.ts'
 
 const DOOR = { narrowest: 1.6, clear: 1 }
 const HERO_ROOM = 0.6
@@ -26,7 +26,7 @@ const shapeProblems = ({ floors, pits, blocks }: RoomJson): string[] =>
 
 const doorProblems = (room: Room): string[] => {
   const { doors, outline, json } = room
-  const wanted = json.tier === 'boss' ? 0 : 2
+  const wanted = json.kind === 'boss' ? 0 : 2
   const problems = doors.length === wanted ? [] : [`needs ${wanted} doors, has ${doors.length}`]
   doors.forEach((door, i) => {
     const name = `door ${i + 1}`
@@ -38,19 +38,11 @@ const doorProblems = (room: Room): string[] => {
   return problems
 }
 
-const waveProblems = ({ waves, tier }: RoomJson): string[] => {
-  const problems = waves.flatMap((wave, i) => (ENEMY_KINDS.some((kind) => wave[kind]) ? [] : [`wave ${i + 1} is empty`]))
-  const bosses = waves.reduce((sum, { boss = 0 }) => sum + boss, 0)
-  if (tier === 'boss' && bosses !== 1) problems.push('needs exactly one boss')
-  if (tier !== 'boss' && bosses) problems.push('only a room of the boss tier has a boss')
-  return problems
-}
-
 export const roomProblems = (json: RoomJson): string[] => {
   const shapes = shapeProblems(json)
   if (shapes.length) return shapes
   const room = compileRoom(json)
-  const problems = [...doorProblems(room), ...waveProblems(json)]
+  const problems = doorProblems(room)
   if (!isFree(room, room.entry, HERO_ROOM)) problems.push('the entry is not on free ground')
   room.spawns.forEach((spawn, i) => {
     if (!isFree(room, spawn, SPAWN_ROOM) || !isReached(room, spawn)) problems.push(`spawn ${i + 1} is not on ground in reach`)

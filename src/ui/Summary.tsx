@@ -1,6 +1,6 @@
 import type { View } from '../game/play.ts'
 import { T } from '../i18n/texts.ts'
-import { TIERS_OF_RUN } from '../shared/world/run.ts'
+import { FLOORS_OF_RUN } from '../shared/world/run.ts'
 import { UpgradeList } from './UpgradeList.tsx'
 
 interface Props {
@@ -24,7 +24,7 @@ export const Summary = ({ view: { phase, time, kills, depth, upgrades }, isTrial
         <>
           <dt>{T.reached}</dt>
           <dd>
-            {depth + 1}/{TIERS_OF_RUN.length}
+            {depth + 1}/{FLOORS_OF_RUN.length}
           </dd>
         </>
       )}

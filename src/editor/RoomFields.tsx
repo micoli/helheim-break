@@ -1,4 +1,4 @@
-import { GROUNDS, type RoomJson, TIERS } from '../shared/room/schema.ts'
+import { GROUNDS, ROOM_KINDS, type RoomJson } from '../shared/room/schema.ts'
 
 interface Props {
   json: RoomJson
@@ -16,10 +16,10 @@ export const RoomFields = ({ json, onChange }: Props) => (
       />
     </label>
     <label>
-      Tier
-      <select value={json.tier} onChange={(event) => onChange({ ...json, tier: event.target.value as RoomJson['tier'] })}>
-        {TIERS.map((tier) => (
-          <option key={tier}>{tier}</option>
+      Kind
+      <select value={json.kind} onChange={(event) => onChange({ ...json, kind: event.target.value as RoomJson['kind'] })}>
+        {ROOM_KINDS.map((kind) => (
+          <option key={kind}>{kind}</option>
         ))}
       </select>
     </label>

@@ -1,18 +1,15 @@
 import { useState } from 'react'
-import type { Tier } from '../shared/room/schema.ts'
-
-type FightTier = Exclude<Tier, 'boss'>
+import { ROOM_SIZES, type RoomSize } from '../shared/room/generate.ts'
 
 interface Props {
-  tier: Tier
-  onGenerate: (tier: FightTier, seed: number) => void
+  onGenerate: (size: RoomSize, seed: number) => void
 }
 
 const newSeed = () => Math.floor(Math.random() * 1_000_000)
 
-export const GenerateFields = ({ tier, onGenerate }: Props) => {
+export const GenerateFields = ({ onGenerate }: Props) => {
   const [seed, setSeed] = useState(newSeed)
-  const [wanted, setWanted] = useState<FightTier>(tier === 'boss' ? '3' : tier)
+  const [wanted, setWanted] = useState<RoomSize>('1')
   const generateNext = () => {
     const next = newSeed()
     setSeed(next)
@@ -22,9 +19,9 @@ export const GenerateFields = ({ tier, onGenerate }: Props) => {
     <section>
       <h3>Generate</h3>
       <label>
-        Tier
-        <select value={wanted} onChange={(event) => setWanted(event.target.value as FightTier)}>
-          {['1', '2', '3'].map((each) => (
+        Size
+        <select value={wanted} onChange={(event) => setWanted(event.target.value as RoomSize)}>
+          {ROOM_SIZES.map((each) => (
             <option key={each}>{each}</option>
           ))}
         </select>

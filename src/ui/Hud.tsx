@@ -1,6 +1,6 @@
 import type { View } from '../game/play.ts'
 import { T } from '../i18n/texts.ts'
-import { TIERS_OF_RUN } from '../shared/world/run.ts'
+import { FLOORS_OF_RUN } from '../shared/world/run.ts'
 import { Bar } from './Bar.tsx'
 import { UpgradeList } from './UpgradeList.tsx'
 
@@ -10,7 +10,7 @@ interface Props {
   onPause: () => void
 }
 
-const LAST = TIERS_OF_RUN.length - 1
+const LAST = FLOORS_OF_RUN.length - 1
 
 export const Hud = ({ view, isTrial, onPause }: Props) => {
   const { health, maxHealth, depth, wave, waves, boss, phase, upgrades, dashes, maxDashes, special } = view

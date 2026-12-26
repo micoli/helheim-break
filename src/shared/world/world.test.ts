@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { compileRoom, type Room } from '../room/compile.ts'
 import type { EnemyKind, RoomJson } from '../room/schema.ts'
 import { createEnemy } from './enemy.ts'
+import { type Fight, fightOf } from './fight.ts'
 import { createHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
-import { DASH, HERO, SPECIAL, STEP } from './rules.ts'
+import { DASH, ENEMIES, HERO, MOVES, SPECIAL, STEP } from './rules.ts'
 import type { GameEvent, World } from './state.ts'
 import type { UpgradeId } from './upgrades.ts'
 import { createWorld, doorReached, stepWorld } from './world.ts'
@@ -12,7 +13,7 @@ import { createWorld, doorReached, stepWorld } from './world.ts'
 const JSON_ROOM: RoomJson = {
   version: 1,
   id: 'test',
-  tier: '1',
+  kind: 'fight',
   seed: null,
   edited: false,
   ground: 'dirt',
@@ -40,12 +41,12 @@ const JSON_ROOM: RoomJson = {
     { from: [4, -10], to: [6, -10] },
   ],
   spawns: [[-8, 8]],
-  waves: [{ rusher: 1 }, { rusher: 1 }],
 }
 const ROOM = compileRoom(JSON_ROOM)
+const FIGHT: Fight = { waves: [{ rusher: 1 }, { rusher: 1 }], health: 1, damage: 1 }
 
-const setUp = (upgrades: UpgradeId[] = []) => {
-  const world = createWorld([createHero(ROOM.entry, HERO.health, upgrades, 0)], { state: 1 })
+const setUp = (upgrades: UpgradeId[] = [], fight = FIGHT) => {
+  const world = createWorld([createHero(ROOM.entry, HERO.health, upgrades, 0)], fight, { state: 1 })
   // No wave comes unless asked for.
   world.untilWave = Infinity
   return world
@@ -165,6 +166,22 @@ describe('enemies', () => {
     const seen = play(world, 0.7)
     world.heroes[0]!.y = 5
     expect([...seen, ...play(world, 1)].some(({ type }) => type === 'crashed')).toBe(true)
+  })
+
+  it('have the health and damage of the floor, and warnings as long as anywhere', () => {
+    const blowOn = (floor: number) => {
+      const fight = fightOf({ state: 1 }, floor, 'fight')
+      const world = setUp([], fight)
+      const rusher = enemyAt(world, 'rusher', 1.2, 0)
+      rusher.cooldown = 0
+      expect(rusher.health).toBeCloseTo(ENEMIES.rusher.health * fight.health)
+      const steps: GameEvent[][] = Array.from({ length: 60 }, () => play(world, STEP))
+      const stepOf = (type: GameEvent['type']) => steps.findIndex((events) => events.some((event) => event.type === type))
+      expect(HERO.health - world.heroes[0]!.health).toBeCloseTo(MOVES.slash.damage * fight.damage)
+      return stepOf('struck') - stepOf('warning')
+    }
+    expect(blowOn(1)).toBeGreaterThanOrEqual(MOVES.slash.warning / STEP)
+    expect(blowOn(100)).toBe(blowOn(1))
   })
 
   it('make the boss rage at half health', () => {

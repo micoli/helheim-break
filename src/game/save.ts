@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { RoomJson } from '../shared/room/schema.ts'
-import { type Run, TIERS_OF_RUN } from '../shared/world/run.ts'
+import { FLOORS } from '../shared/world/fight.ts'
+import { FLOORS_OF_RUN, type Run } from '../shared/world/run.ts'
 import { UPGRADE_IDS, UPGRADE_KINDS } from '../shared/world/upgrades.ts'
 
 const KEY = 'helheim-break.run'
@@ -12,7 +13,8 @@ const runSchema: z.ZodType<Run> = z.object({
     .number()
     .int()
     .min(0)
-    .max(TIERS_OF_RUN.length - 1),
+    .max(FLOORS_OF_RUN.length - 1),
+  floor: z.number().int().min(1).max(FLOORS),
   rooms: z.array(z.string()).min(1),
   reward: z.enum([...UPGRADE_KINDS, 'heal']).nullable(),
   heroes: z.array(z.object({ health: z.number().positive(), upgrades: z.array(z.enum(UPGRADE_IDS)), revivesUsed: z.number() })).min(1),

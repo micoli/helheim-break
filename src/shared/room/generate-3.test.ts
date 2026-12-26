@@ -1,3 +1,3 @@
-import { provesTier } from './generate.fixture.ts'
+import { provesSize } from './generate.fixture.ts'
 
-provesTier('3')
+provesSize('3')

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Point } from '../shared/geometry/polygon.ts'
 import type { Room } from '../shared/room/compile.ts'
 import type { EnemyKind } from '../shared/room/schema.ts'
-import { APPEAR_SECONDS, ENEMIES, moveOf } from '../shared/world/rules.ts'
+import { APPEAR_SECONDS, moveOf } from '../shared/world/rules.ts'
 import type { DoorOffer } from '../shared/world/run.ts'
 import type { Enemy, GameEvent, World } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
@@ -224,7 +224,7 @@ export class Stage {
     const { figure, bar } = this.fighters.get(enemy.id) ?? this.addFighter(enemy)
     const sunk = enemy.state === 'appearing' ? 1.9 * SCALES[enemy.kind] * Math.max(0, 1 - enemy.age / (APPEAR_SECONDS * 0.8)) : 0
     figure.pose(at, enemy.facing, enemy.moving, enemyAttitude(enemy), this.time, seconds, sunk)
-    if (enemy.kind !== 'boss') bar.update(enemy.health / ENEMIES[enemy.kind].health, this.right)
+    if (enemy.kind !== 'boss') bar.update(enemy.health / enemy.maxHealth, this.right)
   }
 
   private addFighter({ id, kind, x, y }: Enemy): Fighter {

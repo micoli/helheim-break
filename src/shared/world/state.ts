@@ -1,6 +1,7 @@
 import type { Point } from '../geometry/polygon.ts'
 import type { Chance } from '../random.ts'
 import type { EnemyKind } from '../room/schema.ts'
+import type { Fight } from './fight.ts'
 import type { MoveName } from './rules.ts'
 import type { UpgradeId } from './upgrades.ts'
 
@@ -40,6 +41,7 @@ export interface Enemy extends Body {
   id: number
   kind: EnemyKind
   health: number
+  maxHealth: number
   state: EnemyState
   // Seconds since the state began.
   age: number
@@ -79,6 +81,7 @@ export type GameEvent =
 export interface World {
   time: number
   chance: Chance
+  fight: Fight
   heroes: Hero[]
   enemies: Enemy[]
   shots: Shot[]

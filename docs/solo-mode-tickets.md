@@ -12,11 +12,11 @@ _Needs: nothing_
 
 Waves and tiers leave the JSON of rooms. A pure function gives the waves, health and damage of enemies for a floor, from the generator of chance of the run.
 
-- [ ] The schema of rooms only describes a place, boss rooms aside, and the committed rooms are converted.
-- [ ] Health and damage rise with each floor; waves grow and mix until about floor 30.
-- [ ] Warnings keep their length on every floor.
-- [ ] The editor tries a room on a floor of choice.
-- [ ] The current run still works, each of its rooms standing for a floor.
+- [x] The schema of rooms only describes a place, boss rooms aside, and the committed rooms are converted.
+- [x] Health and damage rise with each floor; waves grow and mix until about floor 30.
+- [x] Warnings keep their length on every floor.
+- [x] The editor tries a room on a floor of choice.
+- [x] The current run still works, each of its rooms standing for a floor.
 
 ### 1.2 Generate rooms of random size
 

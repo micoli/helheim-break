@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 import { formatRoom } from '../../src/shared/room/format.ts'
 import { roomSchema } from '../../src/shared/room/schema.ts'
+import { draftSchema } from '../../src/shared/world/draft.ts'
 
 const DIR = resolve(import.meta.dirname, '../../src/shared/room/rooms')
 const VALID_ID = /^[a-z0-9-]{1,40}$/
@@ -36,7 +37,7 @@ export const roomServer = (): Plugin => {
         if (request.method === 'GET') return answer(response, draft ? 200 : 404, draft)
         if (request.method !== 'PUT' || !mayWrite(request)) return answer(response, 403, { error: 'Not allowed' })
         try {
-          draft = roomSchema.parse(await bodyOf(request))
+          draft = draftSchema.parse(await bodyOf(request))
           answer(response, 200, {})
         } catch (error) {
           answer(response, 400, { error: String(error) })
