@@ -1,6 +1,7 @@
 import { compileRoom } from '../shared/room/compile.ts'
-import { ROOMS } from '../shared/room/rooms.ts'
+import type { RoomJson } from '../shared/room/schema.ts'
 import { ATTRIBUTES, type Attributes, figuresOf } from '../shared/world/attributes.ts'
+import { healPriceOn } from '../shared/world/hacksilver.ts'
 import {
   buyHeal,
   climb,
@@ -24,12 +25,13 @@ import { typicalAttributes } from './typical.ts'
 const HURT = { door: 0.7, halt: 0.85 }
 
 export interface Climb {
+  weapon: WeaponName
   // As it was on entering the last room played.
   run: Run
   won: boolean
   // The share of doors that offered hacksilver, among those taken.
   silverDoors: number
-  halts: { floor: number; held: number; canAfford: boolean; bought: boolean }[]
+  halts: { floor: number; held: number; canAfford: boolean; bought: boolean; price: number }[]
 }
 
 const shareOf = ({ health, attributes, weapon }: HeroSheet): number => health / figuresOf(attributes, WEAPONS[weapon].attribute).maxHealth
@@ -45,31 +47,32 @@ const choose = (offers: (DoorOffer | null)[], share: number): DoorOffer => {
 }
 
 // A whole run of the simulated player, through the very steps of the game.
-export const playRun = (seed: number, weapon: WeaponName = 'sword'): Climb => {
-  let run = startRun(seed, ROOMS, { weapon })
+export const playRun = (seed: number, weapon: WeaponName, stock: readonly RoomJson[]): Climb => {
+  let run = startRun(seed, stock, { weapon })
   const taken: DoorOffer[] = []
   const halts: Climb['halts'] = []
   const end = (won: boolean): Climb => ({
+    weapon,
     run,
     won,
     silverDoors: taken.filter((offer) => offer === 'hacksilver').length / Math.max(1, taken.length),
     halts,
   })
   while (true) {
-    const room = compileRoom(ROOMS.find(({ id }) => id === run.rooms.at(-1))!)
+    const room = compileRoom(stock.find(({ id }) => id === run.rooms.at(-1))!)
     const world = enterRoom(run, room)
     if (!playRoom(world, room).won) return end(false)
     if (isLastRoom(run)) return end(true)
     giveReward(run, world)
     const offer = choose(offersOf(run), shareOf(world.heroes[0]!))
     taken.push(offer)
-    run = goThrough(run, world, offer, ROOMS)
+    run = goThrough(run, world, offer, stock)
     if (!run.halt) continue
     run = placePoints(run, pointsAfter(run.floor))
     const refusal = healRefusalOf(run)
     const bought = !refusal && shareOf(run.heroes[0]!) < HURT.halt
-    halts.push({ floor: run.floor, held: run.hacksilver, canAfford: refusal !== 'poor', bought })
+    halts.push({ floor: run.floor, held: run.hacksilver, canAfford: refusal !== 'poor', bought, price: healPriceOn(run.floor) })
     if (bought) run = buyHeal(run)
-    run = climb(run, ROOMS)
+    run = climb(run, stock)
   }
 }

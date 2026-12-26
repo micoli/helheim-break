@@ -41,8 +41,8 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
   axe: {
     attribute: 'strength',
     blows: [
-      { lands: 0.28, ends: 0.68, reach: 2.4, half: degrees(100), damage: 24, push: 5, weight: 1, lunge: 3 },
-      { lands: 0.36, ends: 1, reach: 2.8, half: degrees(40), damage: 34, push: 11, weight: 2, lunge: 4.5 },
+      { lands: 0.28, ends: 0.68, reach: 2.2, half: degrees(100), damage: 24, push: 5, weight: 1, lunge: 3 },
+      { lands: 0.36, ends: 1, reach: 2.5, half: degrees(40), damage: 34, push: 11, weight: 2, lunge: 4.5 },
     ],
   },
 }

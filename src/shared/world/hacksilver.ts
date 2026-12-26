@@ -1,13 +1,13 @@
 import type { EnemyKind } from '../room/schema.ts'
 import type { WeaponName } from './weapons.ts'
 
-const DROPS: Record<EnemyKind, number> = { rusher: 0.5, shooter: 1, brute: 1.5, boss: 60 }
+const DROPS: Record<EnemyKind, number> = { rusher: 0.25, shooter: 0.5, brute: 0.75, boss: 60 }
 
 // What it is on the first floor, and what each floor adds to it, as a share of that.
 const FIGURES = {
   drop: { first: DROPS, growth: 0.03 },
-  reward: { first: 24, growth: 0.08 },
-  heal: { first: 140, growth: 0.1 },
+  reward: { first: 12, growth: 0.08 },
+  heal: { first: 100, growth: 0.085 },
 }
 
 export const STARTING_HACKSILVER = 100

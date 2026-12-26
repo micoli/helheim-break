@@ -117,8 +117,8 @@ _Needs: 1.2, 1.8, 1.9_
 The simulated player tries pairs of a room and a floor, with typical attributes and weapon.
 
 - [ ] On each pull request and on `main`: floors 1, 5 and 10. Each night: every floor and room, in a workflow of its own.
-- [ ] It checks that rooms can be won and last 30 to 90 seconds.
-- [ ] Figures are tuned until it passes, and the first job stays within the 15 minutes of the CI.
+- [x] It checks that rooms can be won and last 30 to 90 seconds.
+- [x] Figures are tuned until it passes, and the first job stays within the 15 minutes of the CI.
 
 ## 2. Classes
 

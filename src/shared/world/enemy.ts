@@ -13,7 +13,7 @@ import { isWithin } from './threat.ts'
 
 const TURN = 9
 const CHAIN_PAUSE = 0.2
-const SHOT_SECONDS = 4
+export const SHOT_LIFE = 4
 const LANDING_STEP = 0.1
 
 export const createEnemy = (world: World, kind: EnemyKind, at: Point, facing: number, isSummoned = false): Enemy => {
@@ -123,7 +123,7 @@ const MINDS: Record<EnemyKind, typeof rush> = { rusher: rush, shooter: shoot, br
 const fire = (world: World, enemy: Enemy, speed: number, damage: number): void => {
   const [cos, sin] = [Math.cos(enemy.facing), Math.sin(enemy.facing)]
   const from = { x: enemy.x + cos * enemy.radius, y: enemy.y + sin * enemy.radius }
-  world.shots.push({ id: world.nextId++, ...from, vx: cos * speed, vy: sin * speed, damage, left: SHOT_SECONDS, by: foeOf(enemy) })
+  world.shots.push({ id: world.nextId++, ...from, vx: cos * speed, vy: sin * speed, damage, left: SHOT_LIFE, by: foeOf(enemy) })
 }
 
 const summon = (world: World, room: Room, enemy: Enemy, count: number): void => {

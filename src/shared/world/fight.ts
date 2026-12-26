@@ -18,9 +18,9 @@ export interface Fight {
   damage: number
 }
 
-const GROWTH = { health: 0.04, damage: 0.03 }
+const GROWTH = { health: 0.04, damage: 0.1 }
 const COSTS = { rusher: 1, shooter: 2, brute: 3 }
-const BUDGET = { first: 20, most: 60, until: 30 }
+const BUDGET = { first: 26, most: 60, until: 30 }
 const MOST_RUSHERS = 8
 
 interface Mix {
@@ -32,18 +32,24 @@ interface Mix {
   splits: readonly (readonly number[])[]
 }
 
-const THREE_WAVES = [
-  [0.25, 0.35, 0.4],
-  [0.25, 0.3, 0.45],
+// More waves rather than larger ones, so that a fight lasts without a crowd.
+const FOUR_WAVES = [
+  [0.19, 0.23, 0.27, 0.31],
+  [0.19, 0.27, 0.23, 0.31],
 ]
-const FOUR_WAVES = [0.2, 0.27, 0.31, 0.22]
+const FIVE_WAVES = [
+  [0.14, 0.18, 0.21, 0.25, 0.22],
+  [0.14, 0.21, 0.18, 0.22, 0.25],
+]
 
 const MIXES: readonly Mix[] = [
-  { from: 30, shooters: 6, brutes: 4, splits: [FOUR_WAVES] },
-  { from: 20, shooters: 5, brutes: 3, splits: [FOUR_WAVES] },
-  { from: 8, shooters: 4, brutes: 2, splits: [...THREE_WAVES, FOUR_WAVES] },
-  { from: 4, shooters: 3, brutes: 1, splits: THREE_WAVES },
-  { from: 1, shooters: 2, brutes: 0, splits: THREE_WAVES },
+  { from: 30, shooters: 6, brutes: 4, splits: FIVE_WAVES },
+  { from: 20, shooters: 5, brutes: 3, splits: FIVE_WAVES },
+  { from: 10, shooters: 4, brutes: 3, splits: FIVE_WAVES },
+  { from: 8, shooters: 4, brutes: 2, splits: FIVE_WAVES },
+  { from: 6, shooters: 4, brutes: 2, splits: FOUR_WAVES },
+  { from: 4, shooters: 3, brutes: 1, splits: FOUR_WAVES },
+  { from: 1, shooters: 2, brutes: 0, splits: FOUR_WAVES },
 ]
 
 const grown = (floor: number, rate: number) => 1 + (floor - 1) * rate

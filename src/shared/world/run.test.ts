@@ -106,7 +106,8 @@ describe('a run', () => {
     const world = enterRoom(run, roomOf(run))
     world.heroes[0]!.health = 30
     giveReward(run, world)
-    expect(world.heroes[0]!.health).toBe(70)
+    expect(world.heroes[0]!.health).toBe(50)
+    world.heroes[0]!.health = 90
     giveReward(run, world)
     expect(world.heroes[0]!.health).toBe(100)
     expect(world.hacksilver).toBe(0)

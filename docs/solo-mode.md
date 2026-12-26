@@ -177,8 +177,12 @@ All gifts together at most double the power of a hero. The first stretch can be 
 ## Playtest
 
 - At each commit, a fixed sample: each delivered class with typical equipment, on floors 1, 5 and 10 of each delivered stretch.
-- Each night, a full trial.
+- Each night, a full trial: every floor and room with each weapon, and many whole runs. It fails when a goal is missed.
 - The simulated player checks that rooms can be won, that they last 30 to 90 seconds, and that classes stay within 25 % of each other.
+- The 30 to 90 seconds are the average over the rooms of a floor, for each weapon. A single room, larger or smaller than others, may go from 18 to 110.
+- Whole runs: 35 to 60 % are won, nearly none is lost on the first two floors, and most of the others end on floor 5 or later.
+- Hacksilver: half of the runs won end with 400 to 1000 left, and a full heal cannot be bought at every halt.
+- The simulated player is no human. It never tires and sees the whole room, but notices warnings late, and later still when several come at once. It uses its dash only to dodge and never retreats to rest. Its figures compare floors and weapons; how hard the game feels is told by people playing it.
 
 ## Deliveries
 

@@ -35,7 +35,7 @@ A room tried from the editor skips the preparation of a run and is fought with t
 
 - `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `weapons.ts`, `attributes.ts`, which says what a point is worth, `upgrades.ts`, `hacksilver.ts`, which holds the money and the prices, `purchase.ts`, which says what may be bought before a run, and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room, and from floor to floor through a halt.
 - `src/shared/room`: the format, checks and generator of rooms.
-- `src/playtest`: a simulated player that has to win every room, on several floors.
+- `src/playtest`: a simulated player that has to win every room, on several floors, within the goals of `goals.ts`. `npm test` tries floors 1, 5 and 10 and a few whole runs. `npm run playtest -- [runs with each weapon] [threads]` is the full trial: every room on every floor, and many whole runs. It takes a few minutes, and is done each night on GitHub.
 - `src/game`: drawing and controls; `src/sound`: synthesized sounds; `src/ui`: screens; `src/i18n`: French and English.
 - `src/editor`: the room editor.
 - `tools/props`: makes the GLB models of `public/models`, with `npm run models`. The clips of enemies and bosses are in `tools/props/clips`; the game does not play them yet.

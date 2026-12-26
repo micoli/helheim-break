@@ -1,0 +1,139 @@
+import { WEAPON_NAMES, type WeaponName } from '../shared/world/weapons.ts'
+import type { Climb } from './climber.ts'
+import type { Trial } from './trial.ts'
+
+type Bounds = readonly [least: number, most: number]
+
+export const GOALS = {
+  // Seconds a won fight lasts, on average over the rooms of a floor, for each weapon.
+  floor: [30, 90],
+  // The same in one room, whose size and waves make it shorter or longer than others.
+  room: [18, 110],
+  // How far the average of a weapon may be above that of another, on the same floor.
+  weapons: 1.25,
+  // How much longer fights may be on a floor than on the one before.
+  step: 1.2,
+  // The share of whole runs that are won.
+  won: [0.35, 0.6],
+  // Between the shares of two weapons.
+  wonGap: 0.2,
+  // The share of runs lost on the first two floors, then that of lost runs that end on floor 5 or later.
+  early: 0.02,
+  late: 0.8,
+  // Hacksilver left at the end of a won run, for half of them.
+  left: [400, 1000],
+  // The share of halts where someone who buys a full heal each time could still pay for one.
+  heals: [0.3, 0.75],
+} as const satisfies Record<string, number | Bounds>
+
+export const average = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
+
+export const middleOf = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0
+
+const isOut = (value: number, [least, most]: Bounds): boolean => !(value >= least && value <= most)
+
+export interface FloorFigures {
+  floor: number
+  weapon: WeaponName
+  fights: number
+  // Shares, then seconds.
+  won: number
+  lost: number
+  seconds: number
+  shortest: number
+  longest: number
+}
+
+export const figuresOfFloors = (trials: Trial[]): FloorFigures[] =>
+  [...new Set(trials.map(({ floor }) => floor))]
+    .sort((a, b) => a - b)
+    .flatMap((floor) =>
+      WEAPON_NAMES.map((weapon) => {
+        const own = trials.filter((trial) => trial.floor === floor && trial.weapon === weapon)
+        const seconds = own.filter(({ won }) => won).map((trial) => trial.seconds)
+        return {
+          floor,
+          weapon,
+          fights: own.length,
+          won: seconds.length / own.length,
+          lost: average(own.map(({ lost }) => lost)),
+          seconds: average(seconds),
+          shortest: Math.min(...seconds),
+          longest: Math.max(...seconds),
+        }
+      }),
+    )
+
+export const problemsOfFights = (trials: Trial[]): string[] => {
+  const floors = figuresOfFloors(trials)
+  const problems = floors
+    .filter(({ seconds }) => isOut(seconds, GOALS.floor))
+    .map(({ floor, weapon, seconds }) => `floor ${floor}, ${weapon}: fights last ${seconds.toFixed(1)} s on average`)
+  for (const { floor, weapon, seconds } of floors) {
+    const others = floors.filter((other) => other.floor === floor && other.seconds * GOALS.weapons < seconds)
+    for (const other of others) problems.push(`floor ${floor}: fights last much longer with the ${weapon} than with the ${other.weapon}`)
+    const before = floors.find((other) => other.floor === floor - 1 && other.weapon === weapon)
+    if (before && seconds > before.seconds * GOALS.step) problems.push(`floor ${floor}, ${weapon}: fights suddenly last longer`)
+  }
+  const places = Map.groupBy(trials, ({ room, floor, weapon }) => `${room} on floor ${floor}, ${weapon}`)
+  for (const [place, tried] of places) {
+    const won = tried.filter((trial) => trial.won).map(({ seconds }) => seconds)
+    if (!won.length) problems.push(`${place}: never won`)
+    else if (isOut(average(won), GOALS.room)) problems.push(`${place}: lasts ${average(won).toFixed(0)} s`)
+  }
+  return problems
+}
+
+// Whether each halt of a run could still pay for a full heal, had one been bought at every halt before.
+const healsPaid = ({ halts }: Climb): boolean[] => {
+  let [spent, spentAlways] = [0, 0]
+  return halts.map(({ held, price, bought }) => {
+    const canPay = held + spent - spentAlways >= price
+    if (bought) spent += price
+    if (canPay) spentAlways += price
+    return canPay
+  })
+}
+
+export interface RunFigures {
+  runs: number
+  won: number
+  // How many runs were lost on each floor, the first one first.
+  ends: number[]
+  minutes: number
+  left: number
+  heals: number
+  bought: number
+}
+
+const shareOf = (values: boolean[]): number => values.filter(Boolean).length / Math.max(1, values.length)
+
+export const figuresOfRuns = (climbs: Climb[]): RunFigures => {
+  const won = climbs.filter((climb) => climb.won)
+  return {
+    runs: climbs.length,
+    won: won.length / climbs.length,
+    ends: Array.from({ length: 10 }, (_, i) => climbs.filter((climb) => !climb.won && climb.run.floor === i + 1).length),
+    minutes: average(won.map(({ run }) => run.time / 60)),
+    left: middleOf(won.map(({ run }) => run.hacksilver)),
+    heals: shareOf(climbs.flatMap(healsPaid)),
+    bought: shareOf(climbs.flatMap(({ halts }) => halts.map(({ bought }) => bought))),
+  }
+}
+
+const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0)
+
+export const problemsOfRuns = (climbs: Climb[]): string[] => {
+  const { runs, won, ends, left, heals } = figuresOfRuns(climbs)
+  const shares = WEAPON_NAMES.map((weapon) => figuresOfRuns(climbs.filter((climb) => climb.weapon === weapon)).won)
+  const [early, late] = [sum(ends.slice(0, 2)) / runs, sum(ends.slice(4)) / Math.max(1, sum(ends))]
+  const percent = (share: number) => `${(share * 100).toFixed(0)} %`
+  return [
+    isOut(won, GOALS.won) && `${percent(won)} of runs are won`,
+    Math.max(...shares) - Math.min(...shares) > GOALS.wonGap && `runs are won much more often with one weapon: ${shares.map(percent)}`,
+    early > GOALS.early && `${percent(early)} of runs are lost on the first two floors`,
+    late < GOALS.late && `only ${percent(late)} of lost runs reach floor 5`,
+    isOut(left, GOALS.left) && `${left} hacksilver are left at the end of a won run`,
+    isOut(heals, GOALS.heals) && `a full heal can be paid at ${percent(heals)} of halts`,
+  ].filter((problem) => problem !== false)
+}

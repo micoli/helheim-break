@@ -24,7 +24,7 @@ interface BossRules extends EnemyRules {
 
 export const BOSSES: Record<BossName, BossRules> = {
   garm: {
-    health: 1800,
+    health: 2100,
     radius: 0.95,
     pushed: 0,
     poise: Infinity,
