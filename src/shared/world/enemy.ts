@@ -16,13 +16,14 @@ const CHAIN_PAUSE = 0.2
 const SHOT_SECONDS = 4
 const LANDING_STEP = 0.1
 
-export const createEnemy = (world: World, kind: EnemyKind, at: Point, facing: number): Enemy => {
+export const createEnemy = (world: World, kind: EnemyKind, at: Point, facing: number, isSummoned = false): Enemy => {
   const boss = kind === 'boss' ? world.fight.boss : null
   const { radius, health } = traitsOf({ kind, boss })
   return {
     id: world.nextId++,
     kind,
     boss,
+    isSummoned,
     x: at.x,
     y: at.y,
     facing,
@@ -127,7 +128,7 @@ const fire = (world: World, enemy: Enemy, speed: number, damage: number): void =
 
 const summon = (world: World, room: Room, enemy: Enemy, count: number): void => {
   const free = room.spawns.filter((spawn) => world.heroes.every((hero) => distance(hero, spawn) > 3) && isFree(room, spawn, 0.5))
-  for (const spawn of free.slice(0, count)) world.enemies.push(createEnemy(world, 'rusher', spawn, angleTo(spawn, enemy)))
+  for (const spawn of free.slice(0, count)) world.enemies.push(createEnemy(world, 'rusher', spawn, angleTo(spawn, enemy), true))
 }
 
 const strike = (world: World, room: Room, enemy: Enemy): void => {

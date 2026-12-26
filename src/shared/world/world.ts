@@ -26,6 +26,7 @@ export const createWorld = (heroes: Hero[], fight: Fight, chance: Chance): World
   untilWave: FIRST_WAVE,
   phase: 'fight',
   kills: 0,
+  hacksilver: 0,
   nextId: 1,
   events: [],
 })

@@ -48,6 +48,8 @@ export interface Enemy extends Body {
   id: number
   kind: EnemyKind
   boss: BossName | null
+  // Called by a boss, and thus worth no hacksilver.
+  isSummoned: boolean
   health: number
   maxHealth: number
   state: EnemyState
@@ -102,6 +104,8 @@ export interface World {
   untilWave: number
   phase: 'fight' | 'cleared' | 'lost'
   kills: number
+  // Won in this room so far.
+  hacksilver: number
   nextId: number
   events: GameEvent[]
 }

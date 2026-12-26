@@ -4,7 +4,7 @@ import { T } from '../i18n/texts.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { type Draft, draftSchema } from '../shared/world/draft.ts'
-import { climb, placePoints, type Run, startRun } from '../shared/world/run.ts'
+import { buyHeal, climb, placePoints, type Run, startRun } from '../shared/world/run.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
 import { GameScreen } from './GameScreen.tsx'
@@ -74,6 +74,10 @@ export const App = () => {
         onPlace={(points) => {
           speaker.play('reward')
           goOn(placePoints(run, points))
+        }}
+        onHeal={() => {
+          speaker.play('reward')
+          goOn(buyHeal(run))
         }}
         onClimb={() => {
           speaker.play('door')

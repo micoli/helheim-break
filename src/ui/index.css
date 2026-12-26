@@ -121,6 +121,34 @@ body,
 .charges em.full {
   background: #5fc8ff;
 }
+.purse {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-top: 5px;
+  color: #d3deea;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.purse svg {
+  filter: drop-shadow(0 1px 2px #000);
+}
+.purse em {
+  color: #ffd166;
+  font-size: 13px;
+  font-style: normal;
+  animation: won 1.4s forwards;
+}
+@keyframes won {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 .bar.special {
   flex: 1;
   height: 9px;
@@ -268,6 +296,17 @@ body,
 }
 .halt-heading strong {
   color: var(--warning);
+}
+.halt-held {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.offer {
+  padding: var(--space-3) var(--space-4);
+}
+.offer > div:last-child {
+  justify-content: space-between;
 }
 .halt-actions {
   justify-content: center;

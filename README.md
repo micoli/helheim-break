@@ -31,7 +31,7 @@ A rogue-lite in a Norse setting. For now, ten floors of five rooms, a boss, a si
 
 ## Code
 
-- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `attributes.ts`, which says what a point is worth, `upgrades.ts` and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room, and from floor to floor through a halt.
+- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `attributes.ts`, which says what a point is worth, `upgrades.ts`, `hacksilver.ts`, which holds the money and the prices, and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room, and from floor to floor through a halt.
 - `src/shared/room`: the format, checks and generator of rooms.
 - `src/playtest`: a simulated player that has to win every room, on several floors.
 - `src/game`: drawing and controls; `src/sound`: synthesized sounds; `src/ui`: screens; `src/i18n`: French and English.

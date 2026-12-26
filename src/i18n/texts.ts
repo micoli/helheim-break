@@ -40,6 +40,14 @@ interface Texts {
   takePoint: (attribute: string) => string
   confirmPoints: string
   climbTo: (floor: number) => string
+  hacksilver: string
+  held: (amount: string) => string
+  fullHeal: string
+  price: (price: string) => string
+  priceAndLeft: (price: string, left: string) => string
+  buy: string
+  alreadyHealthy: string
+  missing: (amount: string) => string
   attributes: Record<Attribute, string>
   figures: Record<Figure, string>
   bossPlace: (floor: number, boss: string) => string
@@ -96,6 +104,14 @@ const fr: Texts = {
   takePoint: (attribute) => `Reprendre un point : ${attribute}`,
   confirmPoints: 'Confirmer',
   climbTo: (floor) => `Monter à l'étage ${floor}`,
+  hacksilver: 'Argent haché',
+  held: (amount) => `${amount} en réserve`,
+  fullHeal: 'Soin complet',
+  price: (price) => `Prix : ${price}`,
+  priceAndLeft: (price, left) => `Prix : ${price} · il vous restera ${left}`,
+  buy: 'Acheter',
+  alreadyHealthy: 'Santé déjà au maximum',
+  missing: (amount) => `Il vous manque ${amount}`,
   attributes: { strength: 'Force', speed: 'Vitesse', dexterity: 'Dextérité', magic: 'Magie' },
   figures: {
     damage: "Dégâts de l'attaque",
@@ -181,6 +197,14 @@ const en: Texts = {
   takePoint: (attribute) => `Take a point back: ${attribute}`,
   confirmPoints: 'Confirm',
   climbTo: (floor) => `Climb to floor ${floor}`,
+  hacksilver: 'Hacksilver',
+  held: (amount) => `${amount} held`,
+  fullHeal: 'Full heal',
+  price: (price) => `Price: ${price}`,
+  priceAndLeft: (price, left) => `Price: ${price} · ${left} will be left`,
+  buy: 'Buy',
+  alreadyHealthy: 'Already at full health',
+  missing: (amount) => `You are ${amount} short`,
   attributes: { strength: 'Strength', speed: 'Speed', dexterity: 'Dexterity', magic: 'Magic' },
   figures: {
     damage: 'Attack damage',

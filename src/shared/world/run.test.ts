@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { compileRoom } from '../room/compile.ts'
 import { ROOMS } from '../room/rooms.ts'
 import { BERSERKER, NO_POINTS } from './attributes.ts'
+import { healPriceOn, rewardOn, STARTING_HACKSILVER } from './hacksilver.ts'
 import {
+  buyHeal,
   climb,
   enterRoom,
   giveReward,
   goThrough,
+  healRefusalOf,
+  heldIn,
   isLastRoom,
   LAST_FLOOR,
   offersOf,
@@ -73,14 +77,36 @@ describe('a run', () => {
     expect(enterRoom(next, roomOf(next)).heroes[0]!.health).toBe(40)
   })
 
-  it('heals once a room is won, never above the most', () => {
-    const run = startRun(5, ROOMS)
+  it('heals once a room that offers it is won, never above the most', () => {
+    const run: Run = { ...startRun(5, ROOMS), reward: 'heal' }
     const world = enterRoom(run, roomOf(run))
     world.heroes[0]!.health = 30
     giveReward(run, world)
     expect(world.heroes[0]!.health).toBe(70)
     giveReward(run, world)
     expect(world.heroes[0]!.health).toBe(100)
+    expect(world.hacksilver).toBe(0)
+  })
+
+  it('starts with some hacksilver, and pays that of a room only once it is left', () => {
+    const run = startRun(5, ROOMS)
+    const world = enterRoom(run, roomOf(run))
+    world.heroes[0]!.health = 30
+    world.hacksilver = 7.5
+    giveReward(run, world)
+    expect(world.heroes[0]!.health).toBe(30)
+    const held = STARTING_HACKSILVER + 7 + rewardOn(1)
+    expect(heldIn(run, world)).toBe(held)
+    expect(run.hacksilver).toBe(STARTING_HACKSILVER)
+    expect(heldIn(run, enterRoom(run, roomOf(run)))).toBe(STARTING_HACKSILVER)
+    expect(goThrough(run, world, 'heal', ROOMS).hacksilver).toBe(held)
+  })
+
+  it('always offers both hacksilver and a heal, on either side, the same once loaded', () => {
+    const offers = steps.slice(0, -2).map(offersOf)
+    for (const offer of offers) expect([...offer].sort()).toEqual(['hacksilver', 'heal'])
+    expect(new Set(offers.map(([left]) => left)).size).toBe(2)
+    expect(steps.slice(0, -2).map((run) => offersOf(JSON.parse(JSON.stringify(run))))).toEqual(offers)
   })
 
   it('gives the same fight to whoever enters the room again', () => {
@@ -137,6 +163,23 @@ describe('a halt', () => {
     expect(() => placePoints(reach(50), { ...NO_POINTS, speed: 3 })).toThrow()
     expect(() => placePoints(reach(50), { ...NO_POINTS, speed: 3, strength: -1 })).toThrow()
     expect(() => placePoints(startRun(5, ROOMS), NO_POINTS)).toThrow()
+  })
+
+  it('sells a full heal, once', () => {
+    const run = { ...reach(50), hacksilver: 200 }
+    const healed = buyHeal(run)
+    expect(healed).toMatchObject({ hacksilver: 200 - healPriceOn(1), heroes: [{ health: 100 }], halt: { points: 2 } })
+    expect(healRefusalOf(healed)).toBe('healthy')
+    expect(() => buyHeal(healed)).toThrow()
+  })
+
+  it('refuses a heal that is useless or too dear', () => {
+    const price = healPriceOn(1)
+    expect(healRefusalOf({ ...reach(50), hacksilver: price })).toBeNull()
+    expect(healRefusalOf({ ...reach(50), hacksilver: price - 1 })).toBe('poor')
+    expect(healRefusalOf({ ...reach(90), hacksilver: price })).toBe('healthy')
+    expect(() => buyHeal({ ...reach(50), hacksilver: price - 1 })).toThrow()
+    expect(() => buyHeal({ ...startRun(5, ROOMS), hacksilver: price, heroes: [{ health: 1, attributes: BERSERKER }] })).toThrow()
   })
 
   it('leads to the next floor once every point is placed', () => {

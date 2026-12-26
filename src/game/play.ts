@@ -2,7 +2,7 @@ import { compileRoom, type Room } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import type { BossName } from '../shared/world/bosses.ts'
 import { SPECIAL, STEP } from '../shared/world/rules.ts'
-import { type DoorOffer, enterRoom, giveReward, goThrough, isLastRoom, offersOf, type Run } from '../shared/world/run.ts'
+import { type DoorOffer, enterRoom, giveReward, goThrough, heldIn, isLastRoom, offersOf, type Run } from '../shared/world/run.ts'
 import type { GameEvent, World } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
 import { doorReached, stepWorld } from '../shared/world/world.ts'
@@ -39,6 +39,7 @@ export interface View {
   maxDashes: number
   // How much of the special has recharged, from 0 to 1.
   special: number
+  hacksilver: number
   time: number
   kills: number
 }
@@ -255,6 +256,7 @@ export class Play {
       dashes: hero.dashes,
       maxDashes: stats.dashes,
       special: Math.round((1 - hero.specialRecharge / (SPECIAL.recharge * stats.recharge)) * 50) / 50,
+      hacksilver: heldIn(run, world),
       time: Math.floor(run.time + world.time),
       kills: run.kills + world.kills,
     }

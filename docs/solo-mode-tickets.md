@@ -67,9 +67,9 @@ _Needs: 1.5_
 
 Enemies and rooms give hacksilver, which is spent at the halt.
 
-- [ ] Doors offer hacksilver or a heal.
-- [ ] The halt sells a full heal, at a price that rises with the floor.
-- [ ] The amount held is shown during fights and at the halt, and is lost with the run.
+- [x] Doors offer hacksilver or a heal.
+- [x] The halt sells a full heal, at a price that rises with the floor.
+- [x] The amount held is shown during fights and at the halt, and is lost with the run.
 
 ### 1.7 Fight with a sword or a two-handed axe
 

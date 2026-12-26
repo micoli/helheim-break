@@ -1,6 +1,7 @@
 import type { View } from '../game/play.ts'
 import { T } from '../i18n/texts.ts'
 import { Bar } from './Bar.tsx'
+import { Purse } from './Purse.tsx'
 import { placeText } from './placeText.ts'
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
 }
 
 export const Hud = ({ view, isTrial, onPause }: Props) => {
-  const { health, maxHealth, floor, room, isBossRoom, wave, waves, boss, phase, dashes, maxDashes, special } = view
+  const { health, maxHealth, floor, room, isBossRoom, wave, waves, boss, phase, dashes, maxDashes, special, hacksilver } = view
   return (
     <div className="hud">
       <div className="hero" data-keep-clear>
@@ -21,6 +22,7 @@ export const Hud = ({ view, isTrial, onPause }: Props) => {
           ))}
           <Bar className={`special ${special >= 1 ? 'ready' : ''}`} share={special} />
         </div>
+        {!isTrial && <Purse held={hacksilver} />}
       </div>
       <div className="place" data-keep-clear>
         {!isTrial && <strong>{placeText(floor, room, isBossRoom)}</strong>}

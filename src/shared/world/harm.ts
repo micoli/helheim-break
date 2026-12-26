@@ -1,6 +1,7 @@
 import { angleTo } from '../geometry/angle.ts'
 import { draw } from '../random.ts'
 import { BOSSES, traitsOf } from './bosses.ts'
+import { dropOf } from './hacksilver.ts'
 import { HERO, RAGE, STAGGER_SECONDS } from './rules.ts'
 import type { Enemy, Hero, World } from './state.ts'
 import { statsOf } from './upgrades.ts'
@@ -10,10 +11,11 @@ export const enter = (enemy: Enemy, state: Enemy['state']): void => {
   enemy.age = 0
 }
 
-const kill = (world: World, hero: Hero, { id, kind, facing, x, y }: Enemy): void => {
+const kill = (world: World, hero: Hero, { id, kind, isSummoned, facing, x, y }: Enemy): void => {
   const { perKill, maxHealth } = statsOf(hero)
   world.enemies = world.enemies.filter((each) => each.id !== id)
   world.kills++
+  if (!isSummoned) world.hacksilver += dropOf(kind, world.fight.floor)
   world.events.push({ type: 'enemy-died', id, kind, facing, x, y })
   hero.health = Math.min(maxHealth, hero.health + perKill)
   // Those it called leave with it.

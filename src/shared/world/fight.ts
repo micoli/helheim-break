@@ -9,6 +9,7 @@ export const BOSS_FLOOR = 10
 export type Wave = Partial<Record<EnemyKind, number>>
 
 export interface Fight {
+  floor: number
   waves: Wave[]
   // Who holds the stretch.
   boss: BossName
@@ -71,8 +72,9 @@ const wavesOf = (chance: Chance, floor: number): Wave[] => {
 export const fightOf = (chance: Chance, floor: number, kind: RoomKind): Fight => {
   const [health, damage] = [grown(floor, GROWTH.health), grown(floor, GROWTH.damage)]
   const boss = bossOn(floor)
-  if (kind === 'fight') return { waves: wavesOf(chance, floor), boss, health, damage }
+  if (kind === 'fight') return { floor, waves: wavesOf(chance, floor), boss, health, damage }
   return {
+    floor,
     waves: [{ boss: 1 }],
     boss,
     health: health / grown(BOSS_FLOOR, GROWTH.health),

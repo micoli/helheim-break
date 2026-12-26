@@ -1,8 +1,9 @@
-import { type Chance, chanceOf, oneOf } from '../random.ts'
+import { type Chance, chanceOf, oneOf, shuffled } from '../random.ts'
 import type { Room } from '../room/compile.ts'
 import type { RoomJson } from '../room/schema.ts'
 import { ATTRIBUTES, type Attributes, BERSERKER, pointsIn, withPoints } from './attributes.ts'
 import { BOSS_FLOOR, fightOf } from './fight.ts'
+import { healPriceOn, rewardOn, STARTING_HACKSILVER, wholeOf } from './hacksilver.ts'
 import { createHero } from './hero.ts'
 import { HALT, HEAL_SHARE } from './rules.ts'
 import type { Hero, HeroSheet, World } from './state.ts'
@@ -12,7 +13,8 @@ import { createWorld } from './world.ts'
 export const LAST_FLOOR = BOSS_FLOOR
 export const ROOMS_PER_FLOOR = 5
 
-export type Reward = 'heal'
+export const REWARDS = ['hacksilver', 'heal'] as const
+export type Reward = (typeof REWARDS)[number]
 
 export interface Halt {
   // Points still to place.
@@ -21,7 +23,7 @@ export interface Halt {
 
 // A run as it was on entering its current room, or as it is at a halt: all there is to save.
 export interface Run {
-  version: 3
+  version: 4
   chance: Chance
   floor: number
   // Those entered on this floor, the current one last.
@@ -33,6 +35,7 @@ export interface Run {
   // After the last room of the floor, before the next floor.
   halt: Halt | null
   heroes: HeroSheet[]
+  hacksilver: number
   time: number
   kills: number
 }
@@ -56,12 +59,13 @@ const maxHealthOf = (attributes: Attributes): number => statsOf({ attributes, up
 export const startRun = (seed: number, stock: readonly RoomJson[]): Run => {
   const chance = chanceOf(seed)
   return {
-    version: 3,
+    version: 4,
     chance,
     ...withNextRoom(chance, { floor: 1, rooms: [], before: [] }, stock),
-    reward: 'heal',
+    reward: 'hacksilver',
     halt: null,
     heroes: [{ health: maxHealthOf(BERSERKER), attributes: BERSERKER }],
+    hacksilver: STARTING_HACKSILVER,
     time: 0,
     kills: 0,
   }
@@ -78,14 +82,20 @@ const healed = ({ health }: HeroSheet, maxHealth: number, share: number): number
 
 export type DoorOffer = Reward | 'boss'
 
-export const giveReward = ({ reward }: Run, { heroes }: World): void => {
+// What the room gives is only part of the run once left, so that closing the game never pays twice.
+export const heldIn = (run: Run, world: World): number => run.hacksilver + wholeOf(world.hacksilver)
+
+export const giveReward = ({ reward, floor }: Run, world: World): void => {
+  if (reward === 'hacksilver') world.hacksilver += rewardOn(floor)
   if (reward !== 'heal') return
-  for (const hero of heroes) hero.health = healed(hero, statsOf(hero).maxHealth, HEAL_SHARE)
+  for (const hero of world.heroes) hero.health = healed(hero, statsOf(hero).maxHealth, HEAL_SHARE)
 }
 
-// One for each door, null for one that stays shut.
-export const offersOf = ({ floor, rooms }: Run): (DoorOffer | null)[] =>
-  floor === LAST_FLOOR && rooms.length === ROOMS_PER_FLOOR - 1 ? ['boss', null] : ['heal', 'heal']
+// One for each door, null for one that stays shut. A heal is always among them, for whoever needs it.
+export const offersOf = ({ floor, rooms, chance }: Run): (DoorOffer | null)[] => {
+  if (floor === LAST_FLOOR && rooms.length === ROOMS_PER_FLOOR - 1) return ['boss', null]
+  return shuffled({ state: (chance.state ^ 0x51ed270b) >>> 0 }, REWARDS)
+}
 
 const sheetOf = ({ health, attributes }: Hero): HeroSheet => ({ health, attributes })
 
@@ -99,6 +109,7 @@ export const goThrough = (run: Run, world: World, offer: DoorOffer, stock: reado
     ...run,
     chance,
     reward: offer === 'boss' ? null : offer,
+    hacksilver: heldIn(run, world),
     time: run.time + world.time,
     kills: run.kills + world.kills,
   }
@@ -116,6 +127,24 @@ export const placePoints = (run: Run, points: Attributes): Run => {
   const left = run.halt ? run.halt.points - pointsIn(points) : -1
   if (left < 0 || ATTRIBUTES.some((attribute) => points[attribute] < 0)) throw new Error('These points cannot be placed')
   return { ...run, halt: { points: left }, heroes: run.heroes.map((sheet) => strengthened(sheet, points)) }
+}
+
+export type HealRefusal = 'healthy' | 'poor'
+
+// Null when a full heal can be bought.
+export const healRefusalOf = ({ floor, heroes, hacksilver }: Run): HealRefusal | null => {
+  // As shown, where health is rounded up.
+  if (heroes.every(({ health, attributes }) => Math.ceil(health) >= maxHealthOf(attributes))) return 'healthy'
+  return hacksilver < healPriceOn(floor) ? 'poor' : null
+}
+
+export const buyHeal = (run: Run): Run => {
+  if (!run.halt || healRefusalOf(run)) throw new Error('A full heal cannot be bought')
+  return {
+    ...run,
+    hacksilver: run.hacksilver - healPriceOn(run.floor),
+    heroes: run.heroes.map((sheet) => ({ ...sheet, health: maxHealthOf(sheet.attributes) })),
+  }
 }
 
 // The only way from a floor to the next.

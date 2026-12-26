@@ -46,7 +46,13 @@ describe('the fight of a floor', () => {
   })
 
   it('is the boss alone in the boss room, with its own figures on its first floor', () => {
-    expect(fightOf(chanceOf(1), BOSS_FLOOR, 'boss')).toEqual({ waves: [{ boss: 1 }], boss: 'garm', health: 1, damage: 1 })
+    expect(fightOf(chanceOf(1), BOSS_FLOOR, 'boss')).toEqual({
+      floor: BOSS_FLOOR,
+      waves: [{ boss: 1 }],
+      boss: 'garm',
+      health: 1,
+      damage: 1,
+    })
   })
 
   it('depends on nothing but the floor and chance', () => {

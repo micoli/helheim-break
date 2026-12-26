@@ -7,6 +7,7 @@ const formatOf = (options: Intl.NumberFormatOptions) => {
   return (value: number): string => format(value)
 }
 export const percent = formatOf({ style: 'percent', maximumFractionDigits: 1 })
+export const amount = formatOf({ maximumFractionDigits: 0 })
 const points = formatOf({ maximumFractionDigits: 1 })
 const seconds = formatOf({ style: 'unit', unit: 'second', maximumFractionDigits: 2 })
 

@@ -44,7 +44,7 @@ const JSON_ROOM: RoomJson = {
   spawns: [[-8, 8]],
 }
 const ROOM = compileRoom(JSON_ROOM)
-const FIGHT: Fight = { waves: [{ rusher: 1 }, { rusher: 1 }], boss: 'garm', health: 1, damage: 1 }
+const FIGHT: Fight = { floor: 1, waves: [{ rusher: 1 }, { rusher: 1 }], boss: 'garm', health: 1, damage: 1 }
 
 const setUp = (upgrades: UpgradeId[] = [], fight = FIGHT, attributes = BERSERKER) => {
   const world = createWorld([createHero(ROOM.entry, { health: HERO.health, attributes }, upgrades)], fight, { state: 2 })

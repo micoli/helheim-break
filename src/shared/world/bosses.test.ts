@@ -6,6 +6,8 @@ import { BERSERKER } from './attributes.ts'
 import { BOSSES, bossOn } from './bosses.ts'
 import { createEnemy } from './enemy.ts'
 import { BOSS_FLOOR, FLOORS, fightOf } from './fight.ts'
+import { dropOf } from './hacksilver.ts'
+import { hurtEnemy } from './harm.ts'
 import { createHero } from './hero.ts'
 import { IDLE } from './intent.ts'
 import { HERO, type MoveName, moveOf, RAGE, STEP } from './rules.ts'
@@ -93,6 +95,18 @@ describe('Garm', () => {
     const moves = play(world, 3).flatMap((event) => (event.type === 'warning' && event.id === garm.id ? [event.move] : []))
     expect([garm.enraged, moves[0]]).toEqual([true, 'howl'])
     expect(world.enemies.filter(({ kind }) => kind === 'rusher')).toHaveLength(3)
+  })
+
+  it('gives hacksilver, unlike those he calls', () => {
+    const { world, garm } = meet({ x: 1.6, y: 0 }, 'howl')
+    play(world, 1.3)
+    const called = world.enemies.filter(({ kind }) => kind === 'rusher')
+    expect(called).toHaveLength(3)
+    hurtEnemy(world, world.heroes[0]!, called[0]!, 999, 0, false)
+    expect([world.kills, world.hacksilver]).toEqual([1, 0])
+    hurtEnemy(world, world.heroes[0]!, garm, 9999, 0, false)
+    expect(world.enemies).toEqual([])
+    expect(world.hacksilver).toBe(dropOf('boss', BOSS_FLOOR))
   })
 
   it('chains his moves without a rest once enraged, and never when calm', () => {

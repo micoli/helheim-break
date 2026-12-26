@@ -1,0 +1,24 @@
+import type { EnemyKind } from '../room/schema.ts'
+
+const DROPS: Record<EnemyKind, number> = { rusher: 0.5, shooter: 1, brute: 1.5, boss: 60 }
+
+// What it is on the first floor, and what each floor adds to it, as a share of that.
+const FIGURES = {
+  drop: { first: DROPS, growth: 0.03 },
+  reward: { first: 24, growth: 0.08 },
+  heal: { first: 140, growth: 0.1 },
+}
+
+export const STARTING_HACKSILVER = 100
+
+const on = (floor: number, first: number, growth: number): number => first * (1 + (floor - 1) * growth)
+
+// Weighed rather than counted: small enemies give less than one, which adds up over a room.
+export const dropOf = (kind: EnemyKind, floor: number): number => on(floor, FIGURES.drop.first[kind], FIGURES.drop.growth)
+
+export const rewardOn = (floor: number): number => Math.round(on(floor, FIGURES.reward.first, FIGURES.reward.growth))
+
+export const healPriceOn = (floor: number): number => Math.round(on(floor, FIGURES.heal.first, FIGURES.heal.growth))
+
+// Only whole pieces are shown and kept. Adding up shares may fall just short of one.
+export const wholeOf = (hacksilver: number): number => Math.floor(hacksilver + 1e-6)

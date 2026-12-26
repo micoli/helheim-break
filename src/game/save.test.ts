@@ -33,6 +33,11 @@ describe('a saved run', () => {
     expect(readRun(JSON.stringify({ ...rest, version: 2, heroes: [{ health: 80 }] }), ROOMS)).toBeNull()
   })
 
+  it('is dropped when it dates from before hacksilver', () => {
+    const { hacksilver: _, ...rest } = run
+    expect(readRun(JSON.stringify({ ...rest, version: 3, reward: 'heal' }), ROOMS)).toBeNull()
+  })
+
   it('is dropped when it comes from the run of six rooms', () => {
     const old = {
       version: 1,

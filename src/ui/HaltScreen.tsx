@@ -6,16 +6,19 @@ import { HALT } from '../shared/world/rules.ts'
 import type { Run } from '../shared/world/run.ts'
 import { AttributePicker } from './AttributePicker.tsx'
 import { percent } from './figureText.ts'
+import { HaltShop } from './HaltShop.tsx'
 
 interface Props {
   run: Run
   onPlace: (points: Attributes) => void
+  onHeal: () => void
   onClimb: () => void
   onQuit: () => void
 }
 
 // Its body is a list of sections that scrolls above the way on.
-export const HaltScreen = ({ run: { floor, halt, heroes }, onPlace, onClimb, onQuit }: Props) => {
+export const HaltScreen = ({ run, onPlace, onHeal, onClimb, onQuit }: Props) => {
+  const { floor, halt, heroes } = run
   const { health, attributes } = heroes[0]!
   const held = halt?.points ?? 0
   const [points, setPoints] = useState(NO_POINTS)
@@ -41,6 +44,7 @@ export const HaltScreen = ({ run: { floor, halt, heroes }, onPlace, onClimb, onQ
             </Text>
           </Stack>
           <AttributePicker attributes={attributes} points={points} left={left} isOpen={held > 0} onChange={setPoints} />
+          <HaltShop run={run} onHeal={onHeal} />
           <Button look="tertiary" onClick={onQuit}>
             {T.saveAndQuit}
           </Button>

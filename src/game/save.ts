@@ -1,19 +1,20 @@
 import { z } from 'zod'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { ATTRIBUTES } from '../shared/world/attributes.ts'
-import { LAST_FLOOR, ROOMS_PER_FLOOR, type Run } from '../shared/world/run.ts'
+import { LAST_FLOOR, REWARDS, ROOMS_PER_FLOOR, type Run } from '../shared/world/run.ts'
 
 const KEY = 'helheim-break.run'
 
 const runSchema: z.ZodType<Run> = z.object({
-  version: z.literal(3),
+  version: z.literal(4),
   chance: z.object({ state: z.number() }),
   floor: z.number().int().min(1).max(LAST_FLOOR),
   rooms: z.array(z.string()).min(1).max(ROOMS_PER_FLOOR),
   before: z.array(z.string()).max(ROOMS_PER_FLOOR),
-  reward: z.literal('heal').nullable(),
+  reward: z.enum(REWARDS).nullable(),
   halt: z.object({ points: z.number().int().min(0) }).nullable(),
   heroes: z.array(z.object({ health: z.number().positive(), attributes: z.record(z.enum(ATTRIBUTES), z.number().int().min(0)) })).min(1),
+  hacksilver: z.number().int().min(0),
   time: z.number(),
   kills: z.number(),
 })
