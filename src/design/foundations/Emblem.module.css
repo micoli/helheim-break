@@ -1,0 +1,17 @@
+.m,
+.l {
+  flex: none;
+  width: var(--emblem);
+  height: var(--emblem);
+  color: var(--text-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.m {
+  --emblem: 56px;
+}
+.l {
+  --emblem: 96px;
+}

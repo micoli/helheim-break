@@ -4,35 +4,45 @@ import { draw, oneOf } from '../random.ts'
 import { isClear, isFree, type Room } from '../room/compile.ts'
 import { nextOnTheWay } from '../room/grid.ts'
 import type { EnemyKind } from '../room/schema.ts'
+import { BOSSES, foeOf, speedOf, temperOf, traitsOf } from './bosses.ts'
 import { enter, hurtHero } from './harm.ts'
 import { slide } from './motion.ts'
-import { APPEAR_SECONDS, ATTACKERS, ENEMIES, type MoveName, moveOf, RAGE, SHOOTER_RANGE, STEP, STUNNED_SECONDS } from './rules.ts'
+import { APPEAR_SECONDS, ATTACKERS, type MoveName, moveOf, RAGE, SHOOTER_RANGE, STEP, STUNNED_SECONDS, TRACKING } from './rules.ts'
 import type { Enemy, Hero, World } from './state.ts'
 import { isWithin } from './threat.ts'
 
 const TURN = 9
-// The share of a warning during which it still follows its target.
-const TRACKING = 0.55
-const SHOT_SECONDS = 4
+const CHAIN_PAUSE = 0.2
+export const SHOT_LIFE = 4
+const LANDING_STEP = 0.1
 
-export const createEnemy = (world: World, kind: EnemyKind, at: Point, facing: number): Enemy => ({
-  id: world.nextId++,
-  kind,
-  x: at.x,
-  y: at.y,
-  facing,
-  radius: ENEMIES[kind].radius,
-  health: ENEMIES[kind].health,
-  state: 'appearing',
-  age: 0,
-  stun: 0,
-  move: null,
-  cooldown: 0.3 + draw(world.chance) * 0.9,
-  struck: [],
-  push: { x: 0, y: 0 },
-  moving: false,
-  enraged: false,
-})
+export const createEnemy = (world: World, kind: EnemyKind, at: Point, facing: number, isSummoned = false): Enemy => {
+  const boss = kind === 'boss' ? world.fight.boss : null
+  const { radius, health } = traitsOf({ kind, boss })
+  return {
+    id: world.nextId++,
+    kind,
+    boss,
+    isSummoned,
+    x: at.x,
+    y: at.y,
+    facing,
+    radius,
+    health: health * world.fight.health,
+    maxHealth: health * world.fight.health,
+    state: 'appearing',
+    age: 0,
+    stun: 0,
+    move: null,
+    next: [],
+    aim: null,
+    cooldown: 0.3 + draw(world.chance) * 0.9,
+    struck: [],
+    push: { x: 0, y: 0 },
+    moving: false,
+    enraged: false,
+  }
+}
 
 const hasteOf = ({ enraged }: Enemy) => (enraged ? RAGE.haste : 1)
 
@@ -43,7 +53,7 @@ const turnTo = (enemy: Enemy, angle: number): void => {
 }
 
 const advance = (room: Room, enemy: Enemy, angle: number, share = 1): void => {
-  const pace = ENEMIES[enemy.kind].speed * share * STEP
+  const pace = speedOf(enemy) * share * STEP
   enemy.moving = true
   slide(room, enemy, enemy.radius, Math.cos(angle) * pace, Math.sin(angle) * pace)
 }
@@ -99,41 +109,34 @@ const reign = (world: World, room: Room, enemy: Enemy, target: Hero): void => {
     else turnTo(enemy, angleTo(enemy, target))
     return
   }
-  const near: MoveName[] = enemy.enraged ? ['sweep', 'stomp', 'nova'] : ['sweep', 'sweep', 'stomp']
-  const far: MoveName[] = enemy.enraged ? ['rush', 'volley', 'nova'] : ['rush', 'volley']
-  const alone = world.enemies.length === 1
-  const moves = enemy.enraged && alone && draw(world.chance) < 0.3 ? (['summon'] as const) : gap < 3.4 ? near : far
-  prepare(world, enemy, oneOf(world.chance, moves))
+  if (!enemy.next.length) {
+    const { near, far } = temperOf(enemy)
+    const isAlone = world.enemies.length === 1
+    const chains = (gap < BOSSES[enemy.boss!].reach ? near : far).filter((chain) => isAlone || !chain.some((move) => moveOf(move).summons))
+    enemy.next = [...oneOf(world.chance, chains)]
+  }
+  prepare(world, enemy, enemy.next.shift()!)
 }
 
 const MINDS: Record<EnemyKind, typeof rush> = { rusher: rush, shooter: shoot, brute: loom, boss: reign }
 
-const fire = (
-  world: World,
-  enemy: Enemy,
-  { count, spread, speed }: { count: number; spread: number; speed: number },
-  damage: number,
-): void => {
-  const isRound = spread >= Math.PI * 2
-  for (let i = 0; i < count; i++) {
-    const share = isRound ? i / count : count === 1 ? 0 : i / (count - 1) - 0.5
-    const angle = enemy.facing + share * spread
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
-    const from = { x: enemy.x + cos * enemy.radius, y: enemy.y + sin * enemy.radius }
-    world.shots.push({ id: world.nextId++, ...from, vx: cos * speed, vy: sin * speed, damage, left: SHOT_SECONDS })
-  }
+const fire = (world: World, enemy: Enemy, speed: number, damage: number): void => {
+  const [cos, sin] = [Math.cos(enemy.facing), Math.sin(enemy.facing)]
+  const from = { x: enemy.x + cos * enemy.radius, y: enemy.y + sin * enemy.radius }
+  world.shots.push({ id: world.nextId++, ...from, vx: cos * speed, vy: sin * speed, damage, left: SHOT_LIFE, by: foeOf(enemy) })
 }
 
 const summon = (world: World, room: Room, enemy: Enemy, count: number): void => {
   const free = room.spawns.filter((spawn) => world.heroes.every((hero) => distance(hero, spawn) > 3) && isFree(room, spawn, 0.5))
-  for (const spawn of free.slice(0, count)) world.enemies.push(createEnemy(world, 'rusher', spawn, angleTo(spawn, enemy)))
+  for (const spawn of free.slice(0, count)) world.enemies.push(createEnemy(world, 'rusher', spawn, angleTo(spawn, enemy), true))
 }
 
 const strike = (world: World, room: Room, enemy: Enemy): void => {
   const move = moveOf(enemy.move!)
+  enemy.aim = null
   enter(enemy, 'striking')
   world.events.push({ type: 'struck', id: enemy.id, move: enemy.move!, x: enemy.x, y: enemy.y })
-  if (move.shots) fire(world, enemy, move.shots, move.damage)
+  if (move.shotSpeed) fire(world, enemy, move.shotSpeed, move.damage * world.fight.damage)
   if (move.summons) summon(world, room, enemy, move.summons)
 }
 
@@ -142,7 +145,7 @@ const hitHeroes = (world: World, enemy: Enemy, touches: (hero: Hero) => boolean)
   world.heroes.forEach((hero, index) => {
     if (enemy.struck.includes(index) || hero.isDown || !touches(hero)) return
     enemy.struck.push(index)
-    hurtHero(world, index, damage)
+    hurtHero(world, index, damage * world.fight.damage, foeOf(enemy))
   })
 }
 
@@ -157,16 +160,18 @@ const goOn = (world: World, room: Room, enemy: Enemy): void => {
     // Stopped by a wall, rather than sliding along one.
     if (distance(from, enemy) < pace * 0.6) {
       enemy.move = null
+      enemy.next = []
       enemy.stun = STUNNED_SECONDS
       enter(enemy, 'stunned')
       world.events.push({ type: 'crashed', id: enemy.id, x: enemy.x, y: enemy.y })
       return
     }
-  } else if (!move.shots && !move.summons) hitHeroes(world, enemy, (hero) => isWithin(enemy, move.shape, hero, hero.radius * 0.6))
+  } else if (!move.shotSpeed) hitHeroes(world, enemy, (hero) => isWithin(enemy, move.shape, hero, hero.radius * 0.6))
   if (enemy.age >= move.lasts) enter(enemy, 'recovering')
 }
 
-const rest = (enemy: Enemy): void => {
+const rest = (world: World, enemy: Enemy): void => {
+  if (enemy.next.length) return enemy.age >= CHAIN_PAUSE ? prepare(world, enemy, enemy.next.shift()!) : undefined
   const { recovery, cooldown } = moveOf(enemy.move!)
   if (enemy.age < recovery * hasteOf(enemy)) return
   enemy.cooldown = cooldown * hasteOf(enemy)
@@ -176,6 +181,37 @@ const rest = (enemy: Enemy): void => {
 
 export const nearestHero = (world: World, from: Point): Hero | null =>
   world.heroes.filter(({ isDown }) => !isDown).sort((a, b) => distance(a, from) - distance(b, from))[0] ?? null
+
+// The furthest place on the way to the target where it can stand, so that nothing is in its way.
+const landingOf = (room: Room, enemy: Enemy, target: Point, furthest: number): Point => {
+  const angle = angleTo(enemy, target)
+  const wanted = Math.min(furthest, distance(enemy, target))
+  let landing: Point = { x: enemy.x, y: enemy.y }
+  for (let gap = LANDING_STEP; gap <= wanted; gap += LANDING_STEP) {
+    const next = { x: enemy.x + Math.cos(angle) * gap, y: enemy.y + Math.sin(angle) * gap }
+    if (!isFree(room, next, enemy.radius)) break
+    landing = next
+  }
+  return landing
+}
+
+// Gets there right when the warning ends.
+const fly = (enemy: Enemy, { x, y }: Point): void => {
+  const share = Math.min(1, STEP / Math.max(STEP, warningOf(enemy) - enemy.age + STEP))
+  enemy.x += (x - enemy.x) * share
+  enemy.y += (y - enemy.y) * share
+}
+
+const announce = (world: World, room: Room, enemy: Enemy, target: Hero | null): void => {
+  const { leap } = moveOf(enemy.move!)
+  const isTracking = enemy.age < warningOf(enemy) * TRACKING
+  if (target && isTracking) {
+    turnTo(enemy, angleTo(enemy, target))
+    if (leap) enemy.aim = landingOf(room, enemy, target, leap)
+  }
+  if (enemy.aim && !isTracking) fly(enemy, enemy.aim)
+  if (enemy.age >= warningOf(enemy)) strike(world, room, enemy)
+}
 
 const act = (world: World, room: Room, enemy: Enemy): void => {
   const target = nearestHero(world, enemy)
@@ -187,12 +223,11 @@ const act = (world: World, room: Room, enemy: Enemy): void => {
     case 'stunned':
       return enemy.age >= enemy.stun ? enter(enemy, 'moving') : undefined
     case 'warning':
-      if (target && enemy.age < warningOf(enemy) * TRACKING) turnTo(enemy, angleTo(enemy, target))
-      return enemy.age >= warningOf(enemy) ? strike(world, room, enemy) : undefined
+      return announce(world, room, enemy, target)
     case 'striking':
       return goOn(world, room, enemy)
     case 'recovering':
-      return rest(enemy)
+      return rest(world, enemy)
     case 'moving':
       enemy.cooldown -= STEP
       if (target) MINDS[enemy.kind](world, room, enemy, target)

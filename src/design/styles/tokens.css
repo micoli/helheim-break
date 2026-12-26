@@ -1,0 +1,103 @@
+:root {
+  /* Palette */
+  --night-950: #08090b;
+  --night-900: #0f1013;
+  --night-800: #17191d;
+  --night-700: #23262b;
+  --night-600: #343940;
+  --gold-300: #ebcb94;
+  --gold-400: #cfa568;
+  --gold-500: #a67c48;
+  --gold-600: #7a5a36;
+  --gold-700: #463522;
+  --bone-100: #f2ecdf;
+  --bone-300: #cdc3b2;
+  --bone-500: #a0978a;
+  --ice-300: #8fe3f0;
+  --ice-500: #3aa9bf;
+  --ember-400: #ff9d4a;
+  --moss-400: #93c47d;
+  --blood-400: #f08070;
+  --blood-700: #6e1f1a;
+  --amber-400: #f0bd55;
+  --parchment-200: #dcc6a4;
+  --ink-900: #2b2018;
+  --ink-700: #5a3d22;
+
+  /* Meaning */
+  --surface-page: var(--night-900);
+  --surface-sunken: var(--night-950);
+  --surface-raised: var(--night-800);
+  --surface-stone: var(--night-700);
+  --surface-parchment: var(--parchment-200);
+  --text: var(--bone-100);
+  --text-soft: var(--bone-300);
+  --text-muted: var(--bone-500);
+  --text-accent: var(--gold-400);
+  --text-on-gold: var(--night-950);
+  --text-on-parchment: var(--ink-900);
+  --text-on-parchment-accent: var(--ink-700);
+  --line: var(--gold-700);
+  --line-strong: var(--gold-500);
+  --focus: var(--ice-300);
+  --success: var(--moss-400);
+  --warning: var(--amber-400);
+  --error: var(--blood-400);
+  --info: var(--ice-300);
+
+  /* Typography */
+  --font-title: "Caesar Dressing", "Skranji", serif;
+  --font-body: "Skranji", "Trebuchet MS", sans-serif;
+  --size-display: clamp(2.5rem, min(12vw, 16vh), 5rem);
+  --size-title: clamp(1.75rem, min(7vw, 11vh), 2.75rem);
+  --size-heading: clamp(1.25rem, 5vw, 1.5rem);
+  --size-body: 1.0625rem;
+  --size-small: 0.9375rem;
+  --leading-tight: 1.1;
+  --leading-body: 1.5;
+  --weight-regular: 400;
+  --weight-bold: 700;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --gutter: clamp(12px, 3vw, 24px);
+  --touch: 48px;
+  --page-top: max(var(--space-4), env(safe-area-inset-top));
+  --page-right: max(var(--space-4), env(safe-area-inset-right));
+  --page-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  --page-left: max(var(--space-4), env(safe-area-inset-left));
+
+  /* Shape */
+  --stroke: 1.5px;
+  --radius-s: 2px;
+  --radius-m: 6px;
+  --radius-pill: 999px;
+  --elevation-1: 0 2px 6px #0009;
+  --elevation-2: 0 8px 24px #000b;
+  --elevation-3: 0 20px 60px #000e;
+  --glow-ember: 0 0 18px #ff9d4a59;
+  --glow-ice: 0 0 10px #8fe3f0b3;
+
+  /* Matter */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --matter-stone: var(--grain), radial-gradient(120% 140% at 25% 0%, #3b3e44, #23262b 45%, #17191d);
+  --matter-night: var(--grain), linear-gradient(#111216, #08090b);
+  --matter-gold: var(--grain), linear-gradient(100deg, #a67c48, #cfa568 45%, #a67c48);
+  --matter-parchment: var(--grain), radial-gradient(90% 90% at 50% 45%, #eddcc0, #dcc6a4 65%, #c29a69);
+
+  /* Motion */
+  --quick: 0.15s ease-out;
+  --slow: 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --layer-bar: 10;
+  --layer-overlay: 100;
+  --layer-popup: 110;
+  --layer-toast: 120;
+}

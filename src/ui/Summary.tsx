@@ -1,40 +1,74 @@
-import type { View } from '../game/play.ts'
+import { Button, Frame, Heading, Icon, type IconName, Stack, StatList, Text } from '../design/index.ts'
+import type { Ending, View } from '../game/play.ts'
 import { T } from '../i18n/texts.ts'
-import { TIERS_OF_RUN } from '../shared/world/run.ts'
-import { UpgradeList } from './UpgradeList.tsx'
+import { ATTRIBUTES } from '../shared/world/attributes.ts'
+import { bossOn } from '../shared/world/bosses.ts'
+import { amount, clock } from './figureText.ts'
+import { placeText } from './placeText.ts'
 
 interface Props {
   view: View
+  ending: Ending
   isTrial: boolean
   onAgain: () => void
   onQuit: () => void
 }
 
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+const ICONS: Record<Ending, IconName> = { won: 'crown', lost: 'skull', abandoned: 'boot' }
 
-export const Summary = ({ view: { phase, time, kills, depth, upgrades }, isTrial, onAgain, onQuit }: Props) => (
-  <div className={`overlay summary ${phase}`}>
-    <h2>{phase === 'lost' ? T.lost : isTrial ? T.trialWon : T.won}</h2>
-    <dl>
-      <dt>{T.time}</dt>
-      <dd>{clock(time)}</dd>
-      <dt>{T.kills}</dt>
-      <dd>{kills}</dd>
-      {!isTrial && (
-        <>
-          <dt>{T.reached}</dt>
-          <dd>
-            {depth + 1}/{TIERS_OF_RUN.length}
-          </dd>
-        </>
-      )}
-    </dl>
-    <UpgradeList upgrades={upgrades} />
-    <div className="buttons">
-      <button className="main" onClick={onAgain}>
-        {T.again}
-      </button>
-      <button onClick={onQuit}>{T.quit}</button>
-    </div>
-  </div>
-)
+const titleOf = (ending: Ending, isTrial: boolean): string => (isTrial && ending === 'won' ? T.trialWon : T[ending])
+
+const storyOf = ({ floor, slainBy }: View, ending: Ending, isTrial: boolean): string | null => {
+  if (ending === 'lost') return slainBy && T.slainBy[slainBy]
+  if (isTrial) return null
+  return ending === 'won' ? T.bossBeaten(T.bosses[bossOn(floor)].name) : T.gaveUp
+}
+
+// Its body is a list of sections that scrolls above the way on.
+export const Summary = ({ view, ending, isTrial, onAgain, onQuit }: Props) => {
+  const { floor, room, isBossRoom, time, kills, attributes, weapon } = view
+  const story = storyOf(view, ending, isTrial)
+  return (
+    <main className={`summary ${ending} ${isTrial ? 'trial' : ''}`}>
+      <div className="summary-body">
+        <div className="summary-sections">
+          <Stack className="summary-ending" gap={2}>
+            <Icon name={ICONS[ending]} size="xl" />
+            <Heading level={1}>{titleOf(ending, isTrial)}</Heading>
+            {!isTrial && (
+              <Heading level={2} look="heading">
+                {placeText(floor, room, isBossRoom)}
+              </Heading>
+            )}
+            {story && <Text tone="soft">{story}</Text>}
+          </Stack>
+          <Stack gap={4}>
+            <StatList
+              stats={[
+                { label: T.time, value: clock(time) },
+                { label: T.kills, value: amount(kills) },
+              ]}
+            />
+            {!isTrial && (
+              <Frame frame="double" size="s">
+                <Stack gap={3}>
+                  <Heading level={2} look="label">
+                    {T.hero}
+                  </Heading>
+                  <StatList stats={[{ label: T.weapon, value: T.weapons[weapon].name }]} />
+                  <StatList stats={ATTRIBUTES.map((attribute) => ({ label: T.attributes[attribute], value: attributes[attribute] }))} />
+                </Stack>
+              </Frame>
+            )}
+          </Stack>
+        </div>
+      </div>
+      <Stack className="summary-actions" row gap={3}>
+        <Button look="primary" onClick={onAgain}>
+          {T.again}
+        </Button>
+        <Button onClick={onQuit}>{T.quit}</Button>
+      </Stack>
+    </main>
+  )
+}

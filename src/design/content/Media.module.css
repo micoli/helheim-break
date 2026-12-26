@@ -1,0 +1,38 @@
+.media {
+  width: 100%;
+  margin: 0;
+}
+.frame {
+  position: relative;
+  border: var(--stroke) solid var(--line-strong);
+}
+.frame :is(img, video, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.frame::after {
+  --square: linear-gradient(var(--gold-400), var(--gold-400));
+  position: absolute;
+  inset: 0;
+  content: "";
+  background:
+    var(--square) 0 14px / 15px 1.5px,
+    var(--square) 14px 0 / 1.5px 15px,
+    var(--square) 100% 14px / 15px 1.5px,
+    var(--square) calc(100% - 14px) 0 / 1.5px 15px,
+    var(--square) 0 calc(100% - 14px) / 15px 1.5px,
+    var(--square) 14px 100% / 1.5px 15px,
+    var(--square) 100% calc(100% - 14px) / 15px 1.5px,
+    var(--square) calc(100% - 14px) 100% / 1.5px 15px;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 28px #000c;
+  pointer-events: none;
+}
+.media figcaption {
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--size-small);
+  text-align: center;
+}

@@ -1,6 +1,9 @@
 import { angleTo } from '../geometry/angle.ts'
-import { ENEMIES, HERO, RAGE, STAGGER_SECONDS } from './rules.ts'
-import type { Enemy, Hero, World } from './state.ts'
+import { draw } from '../random.ts'
+import { BOSSES, traitsOf } from './bosses.ts'
+import { dropOf } from './hacksilver.ts'
+import { HERO, RAGE, STAGGER_SECONDS } from './rules.ts'
+import type { Enemy, Foe, Hero, World } from './state.ts'
 import { statsOf } from './upgrades.ts'
 
 export const enter = (enemy: Enemy, state: Enemy['state']): void => {
@@ -8,10 +11,11 @@ export const enter = (enemy: Enemy, state: Enemy['state']): void => {
   enemy.age = 0
 }
 
-const kill = (world: World, hero: Hero, { id, kind, facing, x, y }: Enemy): void => {
-  const { perKill, maxHealth } = statsOf(hero.upgrades)
+const kill = (world: World, hero: Hero, { id, kind, isSummoned, facing, x, y }: Enemy): void => {
+  const { perKill, maxHealth } = statsOf(hero)
   world.enemies = world.enemies.filter((each) => each.id !== id)
   world.kills++
+  if (!isSummoned) world.hacksilver += dropOf(kind, world.fight.floor)
   world.events.push({ type: 'enemy-died', id, kind, facing, x, y })
   hero.health = Math.min(maxHealth, hero.health + perKill)
   // Those it called leave with it.
@@ -22,21 +26,36 @@ const kill = (world: World, hero: Hero, { id, kind, facing, x, y }: Enemy): void
   world.shots = []
 }
 
-export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number, push: number, strong: boolean): void => {
-  const { staggers, pushed, health } = ENEMIES[enemy.kind]
-  enemy.health -= damage
-  world.events.push({ type: 'enemy-hit', id: enemy.id, damage, strong, x: enemy.x, y: enemy.y })
+interface Strike {
+  damage: number
+  push: number
+  // Nothing for a graze, which interrupts no one.
+  weight: number
+  strong: boolean
+}
+
+export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, { damage, push, weight, strong }: Strike): void => {
+  const { poise, pushed } = traitsOf(enemy)
+  const stats = statsOf(hero)
+  const critical = draw(world.chance) < stats.critical
+  const dealt = damage * (critical ? stats.criticalDamage : 1)
+  enemy.health -= dealt
+  world.events.push({ type: 'enemy-hit', id: enemy.id, damage: dealt, strong, critical, x: enemy.x, y: enemy.y })
   if (enemy.health <= 0) return kill(world, hero, enemy)
   const angle = angleTo(hero, enemy)
-  enemy.push = { x: Math.cos(angle) * push * pushed, y: Math.sin(angle) * push * pushed }
-  if (enemy.kind === 'boss' && !enemy.enraged && enemy.health < health * RAGE.below) {
+  const force = push * stats.push * pushed
+  if (force) enemy.push = { x: Math.cos(angle) * force, y: Math.sin(angle) * force }
+  if (enemy.boss && !enemy.enraged && enemy.health < enemy.maxHealth * RAGE.below) {
     enemy.enraged = true
     enemy.move = null
+    enemy.aim = null
+    enemy.next = [...BOSSES[enemy.boss].opening]
+    enemy.cooldown = 0
     enter(enemy, 'raging')
     world.events.push({ type: 'enraged', id: enemy.id, x: enemy.x, y: enemy.y })
     return
   }
-  if (!staggers) return
+  if (weight < poise) return
   enemy.move = null
   enemy.stun = STAGGER_SECONDS
   enter(enemy, 'stunned')
@@ -44,10 +63,10 @@ export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number
 
 export const isUntouchable = ({ action, safe, isDown }: Hero): boolean => isDown || safe > 0 || action?.kind === 'dash'
 
-export const hurtHero = (world: World, index: number, damage: number): void => {
+export const hurtHero = (world: World, index: number, damage: number, by: Foe): void => {
   const hero = world.heroes[index]!
   if (isUntouchable(hero) || world.phase !== 'fight') return
-  const stats = statsOf(hero.upgrades)
+  const stats = statsOf(hero)
   const taken = damage * stats.taken
   const { x, y } = hero
   hero.health = Math.max(0, hero.health - taken)
@@ -62,6 +81,7 @@ export const hurtHero = (world: World, index: number, damage: number): void => {
     return
   }
   hero.isDown = true
+  hero.slainBy = by
   hero.action = null
   hero.moving = false
   world.events.push({ type: 'hero-died', hero: index, x, y })

@@ -1,0 +1,17 @@
+.alert {
+  --frame-color: color-mix(in srgb, var(--tone) 75%, var(--night-900));
+  --frame-fill: linear-gradient(90deg, color-mix(in srgb, var(--tone) 16%, var(--night-900)), var(--night-900));
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.alert > svg {
+  margin-top: 1px;
+  color: var(--tone);
+}
+.alert strong {
+  color: var(--tone);
+}
+.body {
+  color: var(--text-soft);
+}

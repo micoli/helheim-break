@@ -1,30 +1,110 @@
 # Helheim break
 
-A fast action game in which a player fights through a succession of rooms, and starts over at each death. Its setting is Norse: the player breaks out of Helheim, the realm of the dead.
+A fast action game in which a player climbs a hundred floors, one fight after another. A death ends the climb, but not everything is lost: the player starts over stronger. Its setting is Norse: the player breaks out of Helheim, the realm of the dead.
 
 ## Language
 
 ### Run
 
 **Run**:
-One attempt, from the first room to victory or death.
+One climb by one hero, from an open gate to victory or death.
 _Avoid_: Game, session, mission
 
+**Floor**:
+Five rooms fought in a row, all of the same difficulty. Each floor is harder than the one before.
+_Avoid_: Level, stage, storey
+
+**Stretch**:
+Ten floors in a row that share a scenery and end with a boss. There are ten of them.
+_Avoid_: Zone, biome, chapter
+
+**Gate**:
+The start of a stretch, from which a run may begin. Beating the boss of a stretch opens the gate of the next one for good.
+_Avoid_: Checkpoint, shortcut, portal
+
+**Halt**:
+The pause between two floors, without any fight, where the hero grows stronger and hacksilver is spent.
+_Avoid_: Shop, camp, hub
+
 **Room**:
-One closed place of a run, with its fight and its doors. Every room exists before the run, which only chooses among them.
+One closed place of a floor, with its fight and its doors. Every room exists before the run, which only chooses among them; the enemies met there depend on the floor.
 _Avoid_: Level, map, chamber, arena
 
 **Door**:
 A way out of a room, open once its fight is won. It shows the kind of reward the next room gives.
-_Avoid_: Exit, gate, portal
+_Avoid_: Exit, portal
 
 **Reward**:
-What a player gets for winning the fight of a room: an upgrade or a heal.
+What a player gets for winning the fight of a room: hacksilver, a heal or one floor item picked among three.
 _Avoid_: Loot, drop, prize
 
 **Upgrade**:
-An improvement of the hero, picked among three and kept until the end of the run.
-_Avoid_: Boon, perk, power-up, bonus
+The raising of a piece of equipment by one level, paid with hacksilver at a halt.
+_Avoid_: Improvement, enhancement, boon
+
+### Hero
+
+**Class**:
+What kind of fighter the hero is, chosen at the start of a run: berserker, scout, hunter or völva. It sets their first attributes, their special and the equipment they may use.
+_Avoid_: Type, job, archetype
+
+**Attribute**:
+One of the four measures of a hero: strength, speed, dexterity and magic. Every class has all four.
+_Avoid_: Characteristic, stat, skill
+
+**Weapon**:
+What the hero strikes with, one at a time. It decides the shape and pace of the attack.
+_Avoid_: Arm, tool
+
+**Equipment**:
+What the hero wears or wields and keeps from floor to floor, weapon included.
+_Avoid_: Gear, stuff, inventory
+
+**Rarity**:
+How many effects a piece of equipment carries: none, one or two.
+_Avoid_: Quality, grade, tier
+
+**Effect**:
+A particular power given by a piece of equipment, beyond its figures.
+_Avoid_: Perk, bonus, affix, enchantment
+
+**Floor item**:
+Something found on a floor that acts by itself as soon as it is picked up, and is gone at the halt.
+_Avoid_: Consumable, temporary equipment, pickup
+
+**Hacksilver**:
+The money of a run: silver cut and paid by weight. It is held at the start, won in fights, spent at halts and lost with the run.
+_Avoid_: Gold, coins, currency
+
+**Element**:
+Fire, frost, lightning or blood: the nature of an effect or of a floor item.
+_Avoid_: Type, school, affinity
+
+**Combination**:
+What happens when two elements meet on the same enemy.
+_Avoid_: Synergy, combo, reaction
+
+### Between runs
+
+**Refuge**:
+Where the player is between two runs, to meet its residents, spend ashes and prepare the next climb.
+_Avoid_: Hub, home, lobby, camp
+
+**Resident**:
+Someone who lives in the refuge and speaks to the heroes.
+_Avoid_: NPC, villager, merchant
+
+**Ashes**:
+What a player keeps from every run, earned by finishing floors and beating bosses, and spent only at the refuge.
+_Avoid_: Souls, experience, currency
+
+**Gift**:
+A lasting strength bought with ashes, which every later hero receives.
+_Avoid_: Upgrade, talent, perk
+
+**Unlock**:
+A weapon, an effect or a floor item that ashes make available to later runs.
+_Avoid_: Purchase, discovery
 
 ### Fight
 
@@ -41,7 +121,7 @@ A character driven by the game, who fights the hero.
 _Avoid_: Monster, mob, bot
 
 **Boss**:
-The single powerful enemy whose defeat wins the run.
+The single powerful enemy who holds the last room of a stretch. Defeating the one of the hundredth floor wins the run.
 _Avoid_: Guardian, final enemy
 
 **Rusher**:
@@ -68,8 +148,12 @@ _Avoid_: Telegraph, tell
 The main blow of the hero, which chains up to three.
 _Avoid_: Hit, light attack
 
+**Critical hit**:
+A blow of the hero that chance makes much stronger, more often with dexterity.
+_Avoid_: Crit, lucky blow
+
 **Special**:
-The blow of the hero that strikes all around them and needs time to recharge.
+The powerful blow that a hero owes to their class, and that needs time to recharge.
 _Avoid_: Ultimate, skill, ability
 
 **Dash**:

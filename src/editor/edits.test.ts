@@ -6,7 +6,7 @@ import { canRemove, doorNear, drawn, move, placed, remove, toggleCorner } from '
 import { pick } from './elements.ts'
 
 const SQUARE: RoomJson = {
-  ...generateRoom('square', '1', 1),
+  ...generateRoom('square', 1),
   floors: [
     [
       [0, 0],

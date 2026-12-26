@@ -1,40 +1,21 @@
 import { distance, type Point, polygonProblem } from '../geometry/polygon.ts'
-import { distanceToSegment, lerp } from '../geometry/segment.ts'
+import { areaOfUnion, distanceToSegment, lerp } from '../geometry/segment.ts'
 import { between, type Chance, chanceOf, draw, oneOf, shuffled, whole } from '../random.ts'
 import type { PropName } from './catalog.ts'
 import { roomProblems } from './check.ts'
-import { inwardsOf, isFree, isGround, placeOf, type Space, spaceOf } from './compile.ts'
-import type { Ground, Place, RoomJson, Tier, WaveJson } from './schema.ts'
+import { inwardsOf, isFree, isGround, placeOf, pointOf, type Space, spaceOf } from './compile.ts'
+import { GROUNDS, type Place, type RoomJson } from './schema.ts'
 
-type FightTier = Exclude<Tier, 'boss'>
+// In square metres: from the usual room of the proof of concept to twice as much.
+export const ROOM_AREA = { least: 270, most: 540 }
 
 const TRIES = 400
 const DOOR_WIDTH = 2.4
-const SPAWNS = 9
-const SIZES: Record<
-  FightTier,
-  { width: [number, number]; height: [number, number]; lobes: [number, number]; blocks: [number, number]; pits: [number, number] }
-> = {
-  1: { width: [14, 17], height: [12, 15], lobes: [1, 2], blocks: [2, 3], pits: [0, 1] },
-  2: { width: [15, 19], height: [14, 17], lobes: [1, 3], blocks: [3, 5], pits: [1, 2] },
-  3: { width: [17, 21], height: [15, 19], lobes: [2, 3], blocks: [4, 6], pits: [1, 3] },
-}
-const COSTS = { rusher: 1, shooter: 2, brute: 3 }
-const BUDGETS: Record<FightTier, number[][]> = {
-  1: [
-    [5, 7, 8],
-    [4, 6, 9],
-  ],
-  2: [
-    [8, 11, 12],
-    [7, 10, 13],
-  ],
-  3: [
-    [10, 13, 14],
-    [9, 12, 14, 10],
-  ],
-}
-const GROUND: Record<FightTier, readonly Ground[]> = { 1: ['grass', 'dirt'], 2: ['dirt', 'concrete'], 3: ['concrete', 'tile'] }
+// In the smallest room; there are twice as many in the largest.
+const COUNTS = { pits: [0.5, 2], blocks: [2.5, 4.5], standing: [1, 2], wallside: [5, 8], spawns: [9, 9] } as const
+const FEWEST_SPAWNS = 6
+// How far from the area wanted a room may be.
+const AREA_GAP = 0.01
 const WALLSIDE: readonly PropName[] = ['crate', 'crate-long', 'crate-stack', 'barrel', 'barrels', 'sacks', 'rock', 'logs', 'lamppost']
 const STANDING: readonly PropName[] = ['big-rock', 'well', 'statue', 'crate-long', 'lamppost']
 
@@ -83,18 +64,36 @@ const bar = (centre: Point, length: number, thickness: number, turn: number): Pl
   })
 }
 
-const isSound = (places: Place[]) => polygonProblem(places.map(([x, y]) => ({ x, y }))) === null
+const isSound = (places: Place[]) => polygonProblem(places.map(pointOf)) === null
 
-const floorsOf = (chance: Chance, tier: FightTier): Place[][] => {
-  const { width, height, lobes } = SIZES[tier]
-  const [w, h] = [between(chance, ...width), between(chance, ...height)]
-  const sides = shuffled(chance, [0, 1, 2, 3, 4, 5, 6, 7]).slice(0, whole(chance, ...lobes))
-  const around = sides.map((side) => {
-    const angle = (side * Math.PI) / 4
-    return roundish(chance, { x: (Math.cos(angle) * w) / 2.1, y: (Math.sin(angle) * h) / 2.1 }, between(chance, 3.2, 4.6))
+// `side` is that of a square as large as the main part.
+const floorsOf = (chance: Chance, side: number): Place[][] => {
+  const stretch = Math.sqrt(between(chance, 1, 1.4))
+  const [w, h] = draw(chance) < 0.5 ? [side * stretch, side / stretch] : [side / stretch, side * stretch]
+  const sides = shuffled(chance, [0, 1, 2, 3, 4, 5, 6, 7]).slice(0, whole(chance, 1, 3))
+  const around = sides.map((each) => {
+    const angle = (each * Math.PI) / 4
+    return roundish(chance, { x: (Math.cos(angle) * w) / 2.1, y: (Math.sin(angle) * h) / 2.1 }, side * between(chance, 0.2, 0.28))
   })
   return [cutRectangle(chance, w, h), ...around]
 }
+
+// Draws a shape, then grows or shrinks it until its ground has the area wanted.
+const floorsWith = (chance: Chance, area: number): Place[][] | null => {
+  const shape = Math.floor(draw(chance) * 2 ** 32)
+  let side = Math.sqrt(area)
+  for (let i = 0; i < 8; i++) {
+    const floors = floorsOf(chanceOf(shape), side)
+    if (!floors.every(isSound)) return null
+    const ratio = area / areaOfUnion(floors.map((places) => places.map(pointOf)))
+    if (Math.abs(1 - ratio) < AREA_GAP) return floors
+    side *= Math.sqrt(ratio)
+  }
+  return null
+}
+
+const countIn = (chance: Chance, area: number, [least, most]: readonly [number, number]) =>
+  Math.round((between(chance, least, most) * area) / ROOM_AREA.least)
 
 // The view looks towards low x and low y, where walls are drawn whole: doors go there and the hero comes in from the other side.
 const farness = ({ x, y }: Point) => -(x + y) / Math.SQRT2
@@ -127,9 +126,8 @@ const entryOf = (chance: Chance, space: Space): Point | null => {
 const wallGap = ({ solids }: Space, point: Point) => Math.min(...solids.map((solid) => distanceToSegment(solid, point)))
 
 // Adds what fits, one at a time, away from the doors and the entry.
-const furnish = (chance: Chance, json: RoomJson, tier: FightTier): RoomJson => {
+const furnish = (chance: Chance, json: RoomJson, area: number): RoomJson => {
   let current = json
-  const { blocks, pits } = SIZES[tier]
   const kept = [json.entry, ...spaceOf(json).doors.map(({ centre }) => placeOf(centre))]
   const isAway = ({ x, y }: Point, gap: number) => kept.every(([kx, ky]) => Math.hypot(kx - x, ky - y) >= gap)
   const add = (gap: (space: Space, at: Point) => boolean, away: number, make: (at: Point) => Partial<RoomJson>) => {
@@ -143,14 +141,14 @@ const furnish = (chance: Chance, json: RoomJson, tier: FightTier): RoomJson => {
   }
   const roomFor = (reach: number) => (space: Space, at: Point) => wallGap(space, at) >= reach + 1.5
 
-  for (let i = whole(chance, ...pits); i > 0; i--) {
+  for (let i = countIn(chance, area, COUNTS.pits); i > 0; i--) {
     const radius = between(chance, 1.1, 1.9)
     add(roomFor(radius * 1.15), radius + 2.6, (at) => {
       const pit = roundish(chance, at, radius, 0.25)
       return isSound(pit) ? { pits: [...current.pits, pit] } : {}
     })
   }
-  for (let i = whole(chance, ...blocks); i > 0; i--) {
+  for (let i = countIn(chance, area, COUNTS.blocks); i > 0; i--) {
     if (draw(chance) < 0.45) {
       add(roomFor(0.8), 3, (at) => ({ blocks: [...current.blocks, roundish(chance, at, 0.8, 0.05)] }))
       continue
@@ -162,17 +160,18 @@ const furnish = (chance: Chance, json: RoomJson, tier: FightTier): RoomJson => {
   const prop = (names: readonly PropName[]) => (at: Point) => ({
     props: [...current.props, { model: oneOf(chance, names), at: placeOf(at), turn: round(draw(chance) * Math.PI * 2) }],
   })
-  for (let i = whole(chance, 1, 2); i > 0; i--) add(roomFor(1.4), 3.6, prop(STANDING))
-  for (let i = whole(chance, 5, 8); i > 0; i--) {
+  for (let i = countIn(chance, area, COUNTS.standing); i > 0; i--) add(roomFor(1.4), 3.6, prop(STANDING))
+  for (let i = countIn(chance, area, COUNTS.wallside); i > 0; i--) {
     add((space, at) => wallGap(space, at) > 0.6 && wallGap(space, at) < 1.1, 3.4, prop(WALLSIDE))
   }
   return current
 }
 
-const spawnsOf = (chance: Chance, json: RoomJson): Place[] => {
+const spawnsOf = (chance: Chance, json: RoomJson, area: number): Place[] => {
+  const wanted = countIn(chance, area, COUNTS.spawns)
   const space = spaceOf(json)
   const kept: Point[] = []
-  for (let i = 0; i < TRIES * 3 && kept.length < SPAWNS; i++) {
+  for (let i = 0; i < TRIES * 3 && kept.length < wanted; i++) {
     const at = somewhere(chance, space)
     if (!isFree(space, at, 0.9) || distance(at, space.entry) < 5.5) continue
     if (kept.every((other) => distance(other, at) > 2.4)) kept.push(at)
@@ -180,30 +179,16 @@ const spawnsOf = (chance: Chance, json: RoomJson): Place[] => {
   return kept.map(placeOf)
 }
 
-const wavesOf = (chance: Chance, tier: FightTier): WaveJson[] =>
-  oneOf(chance, BUDGETS[tier]).map((budget, i) => {
-    const wave = { rusher: 0, shooter: 0, brute: 0 }
-    const most = { rusher: 8, shooter: Number(tier) + 1, brute: tier === '1' ? 0 : i === 0 ? 1 : Number(tier) - 1 }
-    for (let left = budget; left > 0; ) {
-      const kinds = (['rusher', 'shooter', 'brute'] as const).filter((kind) => COSTS[kind] <= left && wave[kind] < most[kind])
-      if (!kinds.length) break
-      const kind = oneOf(chance, kinds)
-      wave[kind]++
-      left -= COSTS[kind]
-    }
-    return Object.fromEntries(Object.entries(wave).filter(([, count]) => count > 0))
-  })
-
-const attempt = (chance: Chance, id: string, tier: FightTier, seed: number): RoomJson | null => {
-  const floors = floorsOf(chance, tier)
-  if (!floors.every(isSound)) return null
+const attempt = (chance: Chance, id: string, area: number, seed: number): RoomJson | null => {
+  const floors = floorsWith(chance, area)
+  if (!floors) return null
   const bare: RoomJson = {
     version: 1,
     id,
-    tier,
+    kind: 'fight',
     seed,
     edited: false,
-    ground: oneOf(chance, GROUND[tier]),
+    ground: oneOf(chance, GROUNDS),
     floors,
     pits: [],
     blocks: [],
@@ -211,22 +196,27 @@ const attempt = (chance: Chance, id: string, tier: FightTier, seed: number): Roo
     entry: [0, 0],
     doors: [],
     spawns: [],
-    waves: wavesOf(chance, tier),
   }
   const space = spaceOf(bare)
   const doors = doorsOf(chance, space)
   const entry = entryOf(chance, space)
   if (!doors.length || !entry) return null
-  const furnished = furnish(chance, { ...bare, doors, entry: placeOf(entry) }, tier)
-  const room = { ...furnished, spawns: spawnsOf(chance, furnished) }
-  return room.spawns.length >= 6 && !roomProblems(room).length ? room : null
+  const furnished = furnish(chance, { ...bare, doors, entry: placeOf(entry) }, area)
+  const room = { ...furnished, spawns: spawnsOf(chance, furnished, area) }
+  return room.spawns.length >= (FEWEST_SPAWNS * area) / ROOM_AREA.least && !roomProblems(room).length ? room : null
 }
 
+const drawArea = (chance: Chance) => between(chance, ROOM_AREA.least, ROOM_AREA.most)
+
+// The area of the room a seed gives.
+export const areaFrom = (seed: number): number => drawArea(chanceOf(seed))
+
 // The same seed always gives the same room.
-export const generateRoom = (id: string, tier: FightTier, seed: number): RoomJson => {
+export const generateRoom = (id: string, seed: number): RoomJson => {
   const chance = chanceOf(seed)
+  const area = drawArea(chance)
   for (let i = 0; i < 60; i++) {
-    const room = attempt(chance, id, tier, seed)
+    const room = attempt(chance, id, area, seed)
     if (room) return room
   }
   throw new Error(`No sound room from seed ${seed}`)

@@ -1,4 +1,5 @@
 import type { RoomJson } from '../shared/room/schema.ts'
+import { FLOORS } from '../shared/world/fight.ts'
 
 interface Props {
   json: RoomJson
@@ -8,15 +9,33 @@ interface Props {
   canUndo: boolean
   canRedo: boolean
   step: number
+  floor: number
   onOpen: (id: string) => void
   onSave: () => void
   onUndo: () => void
   onRedo: () => void
   onStep: (step: number) => void
+  onFloor: (floor: number) => void
   onTry: () => void
 }
 
-export const Toolbar = ({ json, rooms, dirty, sound, canUndo, canRedo, step, onOpen, onSave, onUndo, onRedo, onStep, onTry }: Props) => (
+export const Toolbar = ({
+  json,
+  rooms,
+  dirty,
+  sound,
+  canUndo,
+  canRedo,
+  step,
+  floor,
+  onOpen,
+  onSave,
+  onUndo,
+  onRedo,
+  onStep,
+  onFloor,
+  onTry,
+}: Props) => (
   <header>
     <select value={rooms.includes(json.id) ? json.id : ''} aria-label="Room" onChange={(event) => onOpen(event.target.value)}>
       <option value="" disabled>
@@ -42,6 +61,16 @@ export const Toolbar = ({ json, rooms, dirty, sound, canUndo, canRedo, step, onO
         </option>
       ))}
     </select>
+    <label>
+      Floor{' '}
+      <input
+        type="number"
+        min={1}
+        max={FLOORS}
+        value={floor}
+        onChange={(event) => onFloor(Math.min(FLOORS, Math.max(1, Math.trunc(Number(event.target.value)))))}
+      />
+    </label>
     <button className="go" disabled={!sound} onClick={onTry}>
       Try
     </button>

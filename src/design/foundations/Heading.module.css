@@ -1,0 +1,30 @@
+.base {
+  margin: 0;
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+.display {
+  color: var(--gold-300);
+  font-family: var(--font-title);
+  font-size: var(--size-display);
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 2px 0 var(--night-950),
+    0 0 32px #ff9d4a40;
+}
+.title {
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: var(--size-title);
+  letter-spacing: 0.02em;
+}
+.heading {
+  color: var(--text-accent);
+  font-size: var(--size-heading);
+}
+.label {
+  color: var(--text);
+  font-size: var(--size-body);
+  font-weight: var(--weight-bold);
+}

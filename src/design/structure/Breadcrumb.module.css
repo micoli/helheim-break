@@ -1,0 +1,40 @@
+.crumbs {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+.crumbs li {
+  display: flex;
+  align-items: center;
+}
+.crumbs li + li::before {
+  width: 6px;
+  height: 6px;
+  margin-inline: var(--space-3);
+  content: "";
+  background: var(--line-strong);
+  transform: rotate(45deg);
+}
+.crumbs a,
+.crumbs span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.crumbs a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.crumbs a:focus-visible {
+  outline-offset: -2px;
+}
+.crumbs span {
+  color: var(--text-accent);
+}

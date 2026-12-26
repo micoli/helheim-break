@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PropName } from '../shared/room/catalog.ts'
 import { roomProblems } from '../shared/room/check.ts'
 import { generateRoom } from '../shared/room/generate.ts'
-import { type RoomJson, roomSchema, type Tier } from '../shared/room/schema.ts'
+import { type RoomJson, roomSchema } from '../shared/room/schema.ts'
+import { BOSS_FLOOR } from '../shared/world/fight.ts'
 import { listRooms, loadRoom, saveRoom, shareDraft } from './api.ts'
 import { BotTrial } from './BotTrial.tsx'
 import { drawn, move, type Outcome, placed, remove, toggleCorner, turned } from './edits.ts'
@@ -18,7 +19,6 @@ import { ToolPalette } from './ToolPalette.tsx'
 import { TOOLS, type Tool } from './tools.ts'
 import { useDraft } from './useDraft.ts'
 import { useKeys } from './useKeys.ts'
-import { WaveFields } from './WaveFields.tsx'
 
 const problemsIn = (json: RoomJson | null): string[] => {
   const parsed = roomSchema.safeParse(json)
@@ -34,6 +34,7 @@ export const Editor = () => {
   const [model, setModel] = useState<PropName>('crate')
   const [selection, setSelection] = useState<Selection | null>(null)
   const [step, setStep] = useState(0.5)
+  const [floor, setFloor] = useState(1)
   const [message, setMessage] = useState('')
   const problems = useMemo(() => problemsIn(json), [json])
   const sound = problems.length === 0
@@ -48,6 +49,7 @@ export const Editor = () => {
     report(
       loadRoom(id).then((room) => {
         load(room)
+        if (room.kind === 'boss') setFloor(BOSS_FLOOR)
         setSelection(null)
         fit()
       }),
@@ -92,9 +94,9 @@ export const Editor = () => {
     change(remove(json, selection))
     setSelection(null)
   }
-  const generate = (tier: Exclude<Tier, 'boss'>, seed: number) => {
+  const generate = (seed: number) => {
     if (!json) return
-    change(generateRoom(json.tier === 'boss' ? `tier-${tier}-new` : json.id, tier, seed))
+    change(generateRoom(json.kind === 'boss' ? 'room-new' : json.id, seed))
     setSelection(null)
     fit()
   }
@@ -103,7 +105,7 @@ export const Editor = () => {
     // Opened at once, for the browser not to block it.
     const tab = window.open('', 'helheim-break-try')
     void report(
-      shareDraft(json).then(() => {
+      shareDraft({ room: json, floor }).then(() => {
         if (tab) tab.location.href = '/?try'
       }),
     )
@@ -130,11 +132,13 @@ export const Editor = () => {
         canUndo={draft.canUndo}
         canRedo={draft.canRedo}
         step={step}
+        floor={floor}
         onOpen={(id) => (!draft.dirty || confirm('Drop the unsaved changes?')) && open(id)}
         onSave={save}
         onUndo={travel(draft.undo)}
         onRedo={travel(draft.redo)}
         onStep={setStep}
+        onFloor={setFloor}
         onTry={tryOut}
       />
       <ToolPalette tool={tool} onTool={choose} />
@@ -161,9 +165,8 @@ export const Editor = () => {
         ) : (
           <>
             <RoomFields json={json} onChange={change} />
-            <WaveFields json={json} onChange={change} />
-            <GenerateFields tier={json.tier} onGenerate={generate} />
-            <BotTrial json={json} sound={sound} />
+            <GenerateFields onGenerate={generate} />
+            <BotTrial json={json} floor={floor} sound={sound} />
           </>
         )}
       </aside>

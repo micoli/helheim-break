@@ -51,6 +51,8 @@ export class Controls {
   }
 
   private keyDown(event: KeyboardEvent, onPause: () => void): void {
+    // Such as an Escape that has just closed a dialog.
+    if (event.defaultPrevented) return
     const { code, repeat } = event
     if (code === 'Escape' || code === 'KeyP') return repeat ? undefined : onPause()
     if (code in MOVES || code === 'Space') event.preventDefault()

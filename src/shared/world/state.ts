@@ -1,8 +1,12 @@
 import type { Point } from '../geometry/polygon.ts'
 import type { Chance } from '../random.ts'
 import type { EnemyKind } from '../room/schema.ts'
+import type { Attributes } from './attributes.ts'
+import type { BossName } from './bosses.ts'
+import type { Fight } from './fight.ts'
 import type { MoveName } from './rules.ts'
 import type { UpgradeId } from './upgrades.ts'
+import type { WeaponName } from './weapons.ts'
 
 export interface Body extends Point {
   radius: number
@@ -10,13 +14,22 @@ export interface Body extends Point {
   facing: number
 }
 
+// Whoever may beat a hero: a boss goes by its name.
+export type Foe = Exclude<EnemyKind, 'boss'> | BossName
+
 export type HeroAction =
   | { kind: 'attack'; blow: number; age: number; landed: boolean; riposte: boolean }
   | { kind: 'special'; age: number; landed: boolean }
   | { kind: 'dash'; age: number; angle: number; overPits: boolean; struck: number[] }
 
-export interface Hero extends Body {
+// What a hero keeps from room to room.
+export interface HeroSheet {
   health: number
+  attributes: Attributes
+  weapon: WeaponName
+}
+
+export interface Hero extends Body, HeroSheet {
   upgrades: UpgradeId[]
   revivesUsed: number
   action: HeroAction | null
@@ -32,6 +45,8 @@ export interface Hero extends Body {
   sinceDash: number
   moving: boolean
   isDown: boolean
+  // Who dealt the last blow.
+  slainBy: Foe | null
 }
 
 export type EnemyState = 'appearing' | 'moving' | 'warning' | 'striking' | 'recovering' | 'stunned' | 'raging'
@@ -39,13 +54,21 @@ export type EnemyState = 'appearing' | 'moving' | 'warning' | 'striking' | 'reco
 export interface Enemy extends Body {
   id: number
   kind: EnemyKind
+  boss: BossName | null
+  // Called by a boss, and thus worth no hacksilver.
+  isSummoned: boolean
   health: number
+  maxHealth: number
   state: EnemyState
   // Seconds since the state began.
   age: number
   // How long a stun lasts.
   stun: number
   move: MoveName | null
+  // Those that follow at once.
+  next: MoveName[]
+  // Where a leap comes down.
+  aim: Point | null
   cooldown: number
   // Heroes the current move already hit.
   struck: number[]
@@ -60,14 +83,15 @@ export interface Shot extends Point {
   vy: number
   damage: number
   left: number
+  by: Foe
 }
 
 // What happened during a step, for the drawing and the sounds.
 export type GameEvent =
-  | { type: 'swing'; hero: number; blow: number; angle: number; reach: number; half: number; x: number; y: number }
+  | { type: 'swing'; hero: number; weapon: WeaponName; blow: number; angle: number; reach: number; half: number; x: number; y: number }
   | { type: 'special'; hero: number; radius: number; x: number; y: number }
   | { type: 'dash'; hero: number; x: number; y: number }
-  | { type: 'enemy-hit'; id: number; damage: number; strong: boolean; x: number; y: number }
+  | { type: 'enemy-hit'; id: number; damage: number; strong: boolean; critical: boolean; x: number; y: number }
   | { type: 'enemy-died'; id: number; kind: EnemyKind; facing: number; x: number; y: number }
   | { type: 'hero-hit'; hero: number; damage: number; x: number; y: number }
   | { type: 'hero-revived' | 'hero-died'; hero: number; x: number; y: number }
@@ -79,6 +103,7 @@ export type GameEvent =
 export interface World {
   time: number
   chance: Chance
+  fight: Fight
   heroes: Hero[]
   enemies: Enemy[]
   shots: Shot[]
@@ -87,6 +112,8 @@ export interface World {
   untilWave: number
   phase: 'fight' | 'cleared' | 'lost'
   kills: number
+  // Won in this room so far.
+  hacksilver: number
   nextId: number
   events: GameEvent[]
 }

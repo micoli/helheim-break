@@ -43,7 +43,7 @@ export const Stick = ({ onSteer }: { onSteer: (stick: Point) => void }) => {
 
   return (
     <div className="stick" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <div className={`base ${held ? 'held' : ''}`} style={held ? { left: held.from.x, top: held.from.y } : undefined}>
+      <div data-keep-clear className={`base ${held ? 'held' : ''}`} style={held ? { left: held.from.x, top: held.from.y } : undefined}>
         <i style={{ transform: `translate(${(held?.by.x ?? 0) * REACH}px, ${(held?.by.y ?? 0) * REACH}px)` }} />
       </div>
     </div>

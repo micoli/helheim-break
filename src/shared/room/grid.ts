@@ -77,17 +77,20 @@ export const cellAt = (grid: Grid, point: Point, reach = NEARBY): number | null 
   return best === null && reach === NEARBY ? cellAt(grid, point, Math.max(grid.columns, grid.rows)) : best
 }
 
-const neighboursOf = (grid: Grid, cell: number) => {
+// Visited rather than listed: the way is sought again each time a hero changes cell.
+const visitNeighbours = (grid: Grid, cell: number, visit: (next: number, cost: number) => void): void => {
   const { columns, rows, walkable } = grid
-  const [column, row] = [cell % columns, Math.floor(cell / columns)]
-  return NEIGHBOURS.flatMap(({ dx, dy, cost }) => {
-    const [c, r] = [column + dx, row + dy]
-    if (c < 0 || r < 0 || c >= columns || r >= rows) return []
+  const column = cell % columns
+  const row = (cell - column) / columns
+  for (const { dx, dy, cost } of NEIGHBOURS) {
+    const c = column + dx
+    const r = row + dy
+    if (c < 0 || r < 0 || c >= columns || r >= rows) continue
     const next = r * columns + c
-    if (!walkable[next]) return []
-    if (dx && dy && !(walkable[row * columns + c] && walkable[r * columns + column])) return []
-    return [{ cell: next, cost }]
-  })
+    if (!walkable[next]) continue
+    if (dx && dy && !(walkable[row * columns + c] && walkable[r * columns + column])) continue
+    visit(next, cost)
+  }
 }
 
 // How far each cell is from `target`, Infinity when it cannot be reached.
@@ -99,12 +102,13 @@ export const fieldTo = (grid: Grid, target: number): Float32Array => {
   field[target] = 0
   open.push(target, 0)
   for (let cell = open.pop(); cell !== undefined; cell = open.pop()) {
-    for (const next of neighboursOf(grid, cell)) {
-      const cost = field[cell]! + next.cost
-      if (cost >= field[next.cell]! - 1e-4) continue
-      field[next.cell] = cost
-      open.push(next.cell, cost)
-    }
+    const gone = field[cell]!
+    visitNeighbours(grid, cell, (next, step) => {
+      const cost = gone + step
+      if (cost >= field[next]! - 1e-4) return
+      field[next] = cost
+      open.push(next, cost)
+    })
   }
   if (grid.fields.size >= MAX_FIELDS) grid.fields.clear()
   grid.fields.set(target, field)
@@ -118,6 +122,8 @@ export const nextOnTheWay = (grid: Grid, from: Point, to: Point): Point | null =
   const field = fieldTo(grid, target)
   if (field[start] === Infinity) return null
   let best = start
-  for (const { cell } of neighboursOf(grid, start)) if (field[cell]! < field[best]!) best = cell
+  visitNeighbours(grid, start, (cell) => {
+    if (field[cell]! < field[best]!) best = cell
+  })
   return best === start ? to : centreOf(grid, best)
 }

@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { compileRoom, type Room } from '../room/compile.ts'
 import type { EnemyKind, RoomJson } from '../room/schema.ts'
+import { type Attributes, BERSERKER } from './attributes.ts'
 import { createEnemy } from './enemy.ts'
+import { type Fight, fightOf } from './fight.ts'
 import { createHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
-import { DASH, HERO, SPECIAL, STEP } from './rules.ts'
+import { DASH, ENEMIES, HERO, MOVES, SPECIAL, STEP } from './rules.ts'
 import type { GameEvent, World } from './state.ts'
 import type { UpgradeId } from './upgrades.ts'
+import { WEAPONS, type WeaponName } from './weapons.ts'
 import { createWorld, doorReached, stepWorld } from './world.ts'
 
 const JSON_ROOM: RoomJson = {
   version: 1,
   id: 'test',
-  tier: '1',
+  kind: 'fight',
   seed: null,
   edited: false,
   ground: 'dirt',
@@ -40,12 +43,12 @@ const JSON_ROOM: RoomJson = {
     { from: [4, -10], to: [6, -10] },
   ],
   spawns: [[-8, 8]],
-  waves: [{ rusher: 1 }, { rusher: 1 }],
 }
 const ROOM = compileRoom(JSON_ROOM)
+const FIGHT: Fight = { floor: 1, waves: [{ rusher: 1 }, { rusher: 1 }], boss: 'garm', health: 1, damage: 1 }
 
-const setUp = (upgrades: UpgradeId[] = []) => {
-  const world = createWorld([createHero(ROOM.entry, HERO.health, upgrades, 0)], { state: 1 })
+const setUp = (upgrades: UpgradeId[] = [], fight = FIGHT, attributes = BERSERKER, weapon: WeaponName = 'sword') => {
+  const world = createWorld([createHero(ROOM.entry, { health: HERO.health, attributes, weapon }, upgrades)], fight, { state: 2 })
   // No wave comes unless asked for.
   world.untilWave = Infinity
   return world
@@ -141,6 +144,96 @@ describe('the hero', () => {
   })
 })
 
+describe('the attributes', () => {
+  const hitsOf = (attributes: Partial<Attributes>, seconds: number, intent: Partial<Intent>, kind: EnemyKind = 'boss') => {
+    const world = setUp([], FIGHT, { ...BERSERKER, ...attributes })
+    const enemy = Object.assign(enemyAt(world, kind, 1.6, 0), { health: 1e6, maxHealth: 1e6 })
+    const hits = play(world, seconds, intent).filter((event) => event.type === 'enemy-hit')
+    return { hits, enemy, hero: world.heroes[0]! }
+  }
+  const plainBlow = (attributes: Partial<Attributes>, intent: Partial<Intent>) =>
+    hitsOf(attributes, 4, intent).hits.find(({ critical, strong }) => !critical && strong === !!intent.special)!.damage
+
+  it('make blows, dashes and the special stronger', () => {
+    expect(plainBlow({ strength: 33 }, { attack: true })).toBeCloseTo(2 * plainBlow({}, { attack: true }))
+    expect(plainBlow({ magic: 14 }, { special: true })).toBeCloseTo(SPECIAL.damage * 1.8)
+    const dash = { dash: true, move: { x: 1, y: 0 } }
+    expect(plainBlow({ speed: 24 }, dash)).toBeGreaterThan(5 * plainBlow({}, dash))
+  })
+
+  it('make the hero and their attack faster', () => {
+    const walked = (speed: number) => {
+      const world = setUp([], FIGHT, { ...BERSERKER, speed })
+      play(world, 0.5, { move: { x: -1, y: 0 } })
+      return -world.heroes[0]!.x
+    }
+    expect(walked(34)).toBeCloseTo(walked(4) * 1.2)
+    expect(hitsOf({ speed: 40 }, 6, { attack: true }).hits.length).toBeGreaterThan(hitsOf({}, 6, { attack: true }).hits.length)
+  })
+
+  it('bring critical hits, more often and stronger with dexterity', () => {
+    const criticalsOf = (dexterity: number) => {
+      const { hits } = hitsOf({ dexterity }, 60, { attack: true })
+      return hits.filter(({ critical }) => critical)
+    }
+    const [few, many] = [criticalsOf(4), criticalsOf(29)]
+    expect(few.length).toBeGreaterThan(0)
+    expect(many.length).toBeGreaterThan(3 * few.length)
+    expect(few.find(({ strong }) => !strong)!.damage).toBeCloseTo(WEAPONS.sword.blows[0]!.damage * 2)
+    expect(many.find(({ strong }) => !strong)!.damage).toBeCloseTo(WEAPONS.sword.blows[0]!.damage * 3)
+  })
+
+  it('do not let a dash interrupt whoever it grazes', () => {
+    const { hits, enemy } = hitsOf({}, DASH.seconds, { dash: true, move: { x: 1, y: 0 } }, 'rusher')
+    expect(hits).toHaveLength(1)
+    expect(enemy.state).not.toBe('stunned')
+  })
+})
+
+describe('the weapons', () => {
+  const strike = (weapon: WeaponName, seconds: number, at: { kind: EnemyKind; x: number; y?: number }, strength = BERSERKER.strength) => {
+    const world = setUp([], FIGHT, { ...BERSERKER, strength, dexterity: 0 }, weapon)
+    const enemy = Object.assign(enemyAt(world, at.kind, at.x, at.y ?? 0), { health: 1e6, maxHealth: 1e6 })
+    const events = play(world, seconds, { attack: true, aim: 0 })
+    return { world, enemy, events, hits: events.filter((event) => event.type === 'enemy-hit') }
+  }
+
+  it('follow strength for their damage, whichever is held', () => {
+    for (const weapon of ['sword', 'axe'] as const) {
+      const { blows } = WEAPONS[weapon]
+      const damageWith = (strength: number) =>
+        strike(weapon, 1.2, { kind: 'boss', x: 1.5 }, strength)
+          .hits.filter(({ critical }) => !critical)
+          .map(({ damage }) => damage)[0]!
+      expect(damageWith(BERSERKER.strength), weapon).toBeCloseTo(blows[0]!.damage)
+      expect(damageWith(BERSERKER.strength + 25), weapon).toBeCloseTo(blows[0]!.damage * 2)
+    }
+  })
+
+  it('have a chain of their own: three quick blows, or two slow ones', () => {
+    const chainOf = (weapon: WeaponName) =>
+      strike(weapon, 3, { kind: 'boss', x: 1.5 }).events.flatMap((event) => (event.type === 'swing' ? [event.blow] : []))
+    expect(chainOf('sword').slice(0, 4)).toEqual([0, 1, 2, 0])
+    expect(chainOf('axe').slice(0, 3)).toEqual([0, 1, 0])
+    expect(chainOf('sword').length).toBeGreaterThan(1.5 * chainOf('axe').length)
+  })
+
+  it('reach further and wider with the axe', () => {
+    const isHit = (weapon: WeaponName, x: number, y: number) => strike(weapon, 0.3, { kind: 'rusher', x, y }).hits.length > 0
+    expect([isHit('sword', 3.4, 0), isHit('axe', 3.4, 0)]).toEqual([false, true])
+    expect([isHit('sword', 0.8, 1.8), isHit('axe', 0.8, 1.8)]).toEqual([false, true])
+  })
+
+  it('interrupt a brute with the second blow of the axe only, and never a boss', () => {
+    const stuns = (weapon: WeaponName, kind: EnemyKind) => {
+      const { hits, enemy } = strike(weapon, 1.15, { kind, x: 1.6 })
+      expect(hits.at(-1)!.strong).toBe(true)
+      return enemy.state === 'stunned'
+    }
+    expect([stuns('sword', 'brute'), stuns('axe', 'brute'), stuns('axe', 'boss')]).toEqual([false, true, false])
+  })
+})
+
 describe('enemies', () => {
   it('announce a blow before it lands', () => {
     const world = setUp()
@@ -167,10 +260,45 @@ describe('enemies', () => {
     expect([...seen, ...play(world, 1)].some(({ type }) => type === 'crashed')).toBe(true)
   })
 
+  it('have the health and damage of the floor, and warnings as long as anywhere', () => {
+    const blowOn = (floor: number) => {
+      const fight = fightOf({ state: 1 }, floor, 'fight')
+      const world = setUp([], fight)
+      const rusher = enemyAt(world, 'rusher', 1.2, 0)
+      rusher.cooldown = 0
+      expect(rusher.health).toBeCloseTo(ENEMIES.rusher.health * fight.health)
+      const steps: GameEvent[][] = Array.from({ length: 60 }, () => play(world, STEP))
+      const stepOf = (type: GameEvent['type']) => steps.findIndex((events) => events.some((event) => event.type === type))
+      expect(HERO.health - world.heroes[0]!.health).toBeCloseTo(MOVES.slash.damage * fight.damage)
+      return stepOf('struck') - stepOf('warning')
+    }
+    expect(blowOn(1)).toBeGreaterThanOrEqual(MOVES.slash.warning / STEP)
+    expect(blowOn(100)).toBe(blowOn(1))
+  })
+
+  it('are known as the one who dealt the last blow', () => {
+    const slainBy = (kind: EnemyKind, x: number) => {
+      const world = setUp()
+      const hero = world.heroes[0]!
+      const enemy = enemyAt(world, kind, x, 0)
+      enemy.cooldown = 0
+      play(world, STEP)
+      expect(hero.slainBy).toBeNull()
+      hero.health = 1
+      play(world, 6)
+      expect(world.phase).toBe('lost')
+      return hero.slainBy
+    }
+    expect(slainBy('rusher', 1.2)).toBe('rusher')
+    expect(slainBy('shooter', -6)).toBe('shooter')
+    expect(slainBy('brute', -4)).toBe('brute')
+    expect(slainBy('boss', 1.8)).toBe('garm')
+  })
+
   it('make the boss rage at half health', () => {
     const world = setUp()
     const boss = enemyAt(world, 'boss', 1.6, 0)
-    boss.health = 705
+    boss.health = boss.maxHealth / 2 + 5
     expect(play(world, 0.5, { attack: true }).some(({ type }) => type === 'enraged')).toBe(true)
     expect(boss.enraged).toBe(true)
   })

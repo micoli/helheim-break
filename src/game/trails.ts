@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { GameEvent } from '../shared/world/state.ts'
+import { ARMS } from './arms.ts'
 import { sector } from './shapes.ts'
 
 interface Trail {
@@ -23,8 +24,9 @@ export class Trails {
     return mesh
   }
 
-  swing({ x, y, angle, reach, half, blow }: Extract<GameEvent, { type: 'swing' }>): void {
-    const mesh = this.add(sector(reach * 0.55, reach, half), blow === 2 ? 0xffe08a : 0xd8ecff, 0.18, false)
+  swing({ x, y, angle, reach, half, weapon, blow }: Extract<GameEvent, { type: 'swing' }>): void {
+    const { inner, color, lasts } = ARMS[weapon].blows[blow]!.trail
+    const mesh = this.add(sector(reach * inner, reach, half), color, lasts, false)
     mesh.position.set(x, 0.85, y)
     mesh.rotation.y = -angle
   }

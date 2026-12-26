@@ -5,6 +5,7 @@ import { type Chance, shuffled } from '../random.ts'
 import type { Room } from '../room/compile.ts'
 import { ENEMY_KINDS } from '../room/schema.ts'
 import { createEnemy, stepEnemies } from './enemy.ts'
+import type { Fight } from './fight.ts'
 import { hurtHero, isUntouchable } from './harm.ts'
 import { stepHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
@@ -14,9 +15,10 @@ import type { Hero, World } from './state.ts'
 const FIRST_WAVE = 0.7
 const SPAWN_GAP = 4
 
-export const createWorld = (heroes: Hero[], chance: Chance): World => ({
+export const createWorld = (heroes: Hero[], fight: Fight, chance: Chance): World => ({
   time: 0,
   chance,
+  fight,
   heroes,
   enemies: [],
   shots: [],
@@ -24,12 +26,13 @@ export const createWorld = (heroes: Hero[], chance: Chance): World => ({
   untilWave: FIRST_WAVE,
   phase: 'fight',
   kills: 0,
+  hacksilver: 0,
   nextId: 1,
   events: [],
 })
 
-const callWave = (world: World, { json, spawns }: Room): void => {
-  const wave = json.waves[world.waves]!
+const callWave = (world: World, { spawns }: Room): void => {
+  const wave = world.fight.waves[world.waves]!
   const near = (point: { x: number; y: number }) => world.heroes.some((hero) => !hero.isDown && distance(hero, point) < SPAWN_GAP)
   const mixed = shuffled(world.chance, spawns)
   const spots = [...mixed.filter((spot) => !near(spot)), ...mixed.filter(near)]
@@ -45,7 +48,7 @@ const callWave = (world: World, { json, spawns }: Room): void => {
 
 const stepWaves = (world: World, room: Room): void => {
   if (world.enemies.length) return
-  if (world.waves === room.json.waves.length) {
+  if (world.waves === world.fight.waves.length) {
     world.phase = 'cleared'
     world.shots = []
     world.events.push({ type: 'cleared' })
@@ -64,7 +67,7 @@ const stepShots = (world: World, { solids, floors }: Room): void => {
     if (solids.some((solid) => solid.kind !== 'pit' && distanceToSegment(solid, shot) < SHOT_RADIUS)) return false
     const hit = world.heroes.findIndex((hero) => !isUntouchable(hero) && distance(hero, shot) < HERO.radius + SHOT_RADIUS)
     if (hit < 0) return true
-    hurtHero(world, hit, shot.damage)
+    hurtHero(world, hit, shot.damage, shot.by)
     return false
   })
 }

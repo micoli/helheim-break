@@ -1,12 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
-import { loadRun } from '../game/save.ts'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { loadRun, saveRun } from '../game/save.ts'
 import { T } from '../i18n/texts.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
-import { type RoomJson, roomSchema } from '../shared/room/schema.ts'
-import { type Run, startRun } from '../shared/world/run.ts'
+import type { RoomJson } from '../shared/room/schema.ts'
+import { type Draft, draftSchema } from '../shared/world/draft.ts'
+import type { ArmedPurchase } from '../shared/world/purchase.ts'
+import { buyHeal, climb, placePoints, type Run, startRun } from '../shared/world/run.ts'
+import { WEAPON_NAMES } from '../shared/world/weapons.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
 import { GameScreen } from './GameScreen.tsx'
+import { HaltScreen } from './HaltScreen.tsx'
+import { PreparationScreen } from './PreparationScreen.tsx'
 import { TitleScreen } from './TitleScreen.tsx'
 
 interface Session {
@@ -16,58 +21,82 @@ interface Session {
 }
 
 const isTrial = new URLSearchParams(location.search).has('try')
+// A trial skips the preparation of a run, where the weapon is chosen: `?try&weapon=axe`.
+const trialWeapon = WEAPON_NAMES.find((name) => name === new URLSearchParams(location.search).get('weapon')) ?? 'sword'
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
-const trialOf = (room: RoomJson): Session => {
-  const tiers: Record<RoomJson['tier'], number> = { 1: 0, 2: 2, 3: 4, boss: 5 }
-  const run = startRun(newSeed(), ROOMS)
-  return { run: { ...run, rooms: [room.id], depth: tiers[room.tier] }, rooms: [room], isTrial: true }
+const trialOf = ({ room, floor }: Draft): Session => {
+  const run = startRun(newSeed(), ROOMS, { weapon: trialWeapon })
+  return { run: { ...run, rooms: [room.id], floor }, rooms: [room], isTrial: true }
 }
 
 export const App = () => {
   const speaker = useMemo(() => new Speaker(), [])
   const [session, setSession] = useState<Session | null>(null)
-  const [draft, setDraft] = useState<RoomJson | null>(null)
+  const [isPreparing, setPreparing] = useState(false)
+  const [draft, setDraft] = useState<Draft | null>(null)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
     if (!isTrial) return
     fetch('/api/draft')
       .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((data) => setDraft(roomSchema.parse(data)))
+      .then((data) => setDraft(draftSchema.parse(data)))
       .catch(() => setMessage(T.noDraft))
   }, [])
 
   const play = (next: Session) => {
     speaker.wake()
     goFullscreen()
+    setPreparing(false)
     setSession(next)
   }
-  const start = () => {
-    if (!isTrial) return play({ run: startRun(newSeed(), ROOMS), rooms: ROOMS, isTrial: false })
-    if (draft) play(trialOf(draft))
+  const prepare = () => {
+    setSession(null)
+    setPreparing(true)
   }
+  const start = (purchase: ArmedPurchase) => play({ run: startRun(newSeed(), ROOMS, purchase), rooms: ROOMS, isTrial: false })
+  const startTrial = () => draft && play(trialOf(draft))
+  const begin = isTrial ? startTrial : prepare
+  const goOn = useCallback((run: Run) => {
+    saveRun(run)
+    setSession((current) => current && { ...current, run })
+  }, [])
   const saved = !session && !isTrial ? loadRun(ROOMS) : null
 
-  return (
-    <>
-      {session ? (
-        <GameScreen
-          key={session.run.rooms[0]! + session.run.chance.state}
-          {...session}
-          speaker={speaker}
-          onAgain={start}
-          onQuit={() => setSession(null)}
-        />
-      ) : (
-        <TitleScreen
-          saved={saved}
-          message={message}
-          canStart={!isTrial || !!draft}
-          onStart={start}
-          onResume={() => saved && play({ run: saved, rooms: ROOMS, isTrial: false })}
-        />
-      )}
-    </>
-  )
+  if (!session && isPreparing) return <PreparationScreen saved={saved} onStart={start} onBack={() => setPreparing(false)} />
+  if (!session) {
+    return (
+      <TitleScreen
+        saved={saved}
+        message={message}
+        canStart={!isTrial || !!draft}
+        onStart={begin}
+        onResume={() => saved && play({ run: saved, rooms: ROOMS, isTrial: false })}
+      />
+    )
+  }
+  const { run } = session
+  const quit = () => setSession(null)
+  if (run.halt) {
+    return (
+      <HaltScreen
+        run={run}
+        onPlace={(points) => {
+          speaker.play('reward')
+          goOn(placePoints(run, points))
+        }}
+        onHeal={() => {
+          speaker.play('reward')
+          goOn(buyHeal(run))
+        }}
+        onClimb={() => {
+          speaker.play('door')
+          goOn(climb(run, session.rooms))
+        }}
+        onQuit={quit}
+      />
+    )
+  }
+  return <GameScreen key={run.rooms[0]! + run.chance.state} {...session} speaker={speaker} onHalt={goOn} onAgain={begin} onQuit={quit} />
 }

@@ -1,0 +1,9 @@
+.frame {
+  padding: var(--space-5) var(--space-4);
+}
+.stone {
+  --frame-fill: var(--matter-stone);
+}
+.night {
+  --frame-fill: var(--matter-night);
+}

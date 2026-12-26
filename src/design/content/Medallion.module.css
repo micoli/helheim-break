@@ -1,0 +1,36 @@
+.medallion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  color: var(--text-soft);
+  font-family: var(--font-title);
+  font-size: var(--size-heading);
+}
+.medallion strong {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  color: var(--gold-300);
+  font-family: var(--font-body);
+  font-size: 2rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 14px #ff9d4a66);
+}
+.medallion strong::before,
+.medallion strong::after {
+  position: absolute;
+  inset: 14px;
+  z-index: -1;
+  content: "";
+  background: #24170a;
+  border: var(--stroke) solid var(--line-strong);
+  outline: 1px solid var(--gold-400);
+  outline-offset: -5px;
+}
+.medallion strong::after {
+  transform: rotate(45deg);
+}
