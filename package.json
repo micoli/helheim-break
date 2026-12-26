@@ -10,6 +10,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "models": "node tools/props/main.ts",
+    "glb-viewer": "vite --config tools/glb-viewer/vite.config.ts",
     "rooms:make": "node tools/rooms/make.ts",
     "storybook": "storybook dev --port 6006 --exact-port --no-open",
     "storybook:build": "storybook build"
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@gltf-transform/core": "^4.5.1",
+    "@micoli/glb-viewer": "github:micoli/glb-viewer#v0.1.1",
     "@storybook/addon-a11y": "^11.1.0",
     "@storybook/react-vite": "^11.1.0",
     "@types/node": "^24.19.4",

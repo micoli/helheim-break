@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src", ".storybook", "tools/dev", "tools/rooms", "vite.config.ts"]
+  "include": ["src", ".storybook", "tools/dev", "tools/glb-viewer", "tools/rooms", "vite.config.ts"]
 }

@@ -27,6 +27,15 @@
         "storybook"
       ],
       "port": 6006
+    },
+    {
+      "name": "glb-viewer",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "glb-viewer"
+      ],
+      "port": 5190
     }
   ]
 }
