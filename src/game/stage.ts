@@ -11,7 +11,7 @@ import type { Projected } from './edge.ts'
 import { Figure } from './figure.ts'
 import { HealthBar } from './healthBar.ts'
 import { Marks } from './marks.ts'
-import { Numbers } from './numbers.ts'
+import { type NumberSize, Numbers } from './numbers.ts'
 import { Resolution } from './resolution.ts'
 import { RoomMesh } from './roomMesh.ts'
 import { Shots } from './shots.ts'
@@ -46,6 +46,17 @@ interface Fallen {
   age: number
 }
 type Places = Map<string, Point>
+
+type Hit = Extract<GameEvent, { type: 'enemy-hit' }>
+
+const hitColor = ({ critical, strong }: Hit): string => {
+  if (critical) return '#ff8a3d'
+  return strong ? '#ffd166' : '#ffffff'
+}
+const sizeOf = ({ critical, strong }: Hit): NumberSize => {
+  if (critical) return 'huge'
+  return strong ? 'big' : 'small'
+}
 
 const placesOf = ({ heroes, enemies }: World): Places =>
   new Map([
@@ -159,8 +170,8 @@ export class Stage {
         return this.sparks.burst(event, 8, 0x9fd8ff, 3)
       case 'enemy-hit':
         this.fighters.get(event.id)?.figure.hit()
-        this.numbers.add(event, event.damage, event.strong ? '#ffd166' : '#ffffff', event.strong)
-        this.shake = Math.max(this.shake, event.strong ? 0.16 : 0.05)
+        this.numbers.add(event, event.damage, hitColor(event), sizeOf(event), event.critical ? '!' : '')
+        this.shake = Math.max(this.shake, event.strong || event.critical ? 0.16 : 0.05)
         return this.sparks.burst(event, event.strong ? 9 : 5, 0xffd9a0)
       case 'enemy-died':
         this.shake = Math.max(this.shake, event.kind === 'boss' ? 0.8 : 0.12)
@@ -169,7 +180,7 @@ export class Stage {
       case 'hero-hit':
         this.heroes[event.hero]?.hit()
         this.shake = Math.max(this.shake, 0.35)
-        this.numbers.add(event, event.damage, '#ff6b5e', true)
+        this.numbers.add(event, event.damage, '#ff6b5e', 'big')
         return this.sparks.burst(event, 10, 0xff4a3a)
       case 'hero-revived':
         return this.trails.ring(event, 3.5, 0x7be08a)
@@ -208,7 +219,7 @@ export class Stage {
     world.heroes.forEach((hero, i) => {
       const at = placeOf(`hero-${i}`, hero)
       const figure = this.heroes[i]!
-      figure.pose(at, hero.facing, hero.moving, heroAttitude(hero, statsOf(hero.upgrades).haste), this.time, seconds)
+      figure.pose(at, hero.facing, hero.moving, heroAttitude(hero, statsOf(hero).haste), this.time, seconds)
       // Blinks while nothing can hurt them.
       figure.fade(hero.safe > 0 && !hero.isDown && Math.floor(this.time * 14) % 2 ? 0.45 : 1)
     })
@@ -306,5 +317,7 @@ export class Stage {
     this.room?.dispose()
     for (const part of [this.warnings, this.numbers, this.sparks, this.shots]) part.dispose()
     this.renderer.dispose()
+    // Each floor opens a stage of its own, and browsers only bear a few at a time.
+    this.renderer.forceContextLoss()
   }
 }

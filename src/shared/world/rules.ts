@@ -1,4 +1,5 @@
 import type { EnemyKind } from '../room/schema.ts'
+import type { Attribute } from './attributes.ts'
 
 export const STEP = 1 / 60
 
@@ -14,6 +15,9 @@ export const HERO = {
   bufferSeconds: 0.22,
   comboSeconds: 0.5,
 }
+
+// The attribute the damage of the attack follows.
+export const ATTACK: { attribute: Attribute } = { attribute: 'strength' }
 
 export interface Blow {
   // When it lands, then when the next one may start.
@@ -131,4 +135,5 @@ export const SHOOTER_RANGE = { near: 4.5, far: 8.5 }
 export const SHOT_RADIUS = 0.18
 export const WAVE_PAUSE = 0.8
 export const HEAL_SHARE = 0.4
+export const HALT = { heal: 0.3, points: 2 }
 export const DOOR_REACH = 0.9

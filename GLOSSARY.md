@@ -148,6 +148,10 @@ _Avoid_: Telegraph, tell
 The main blow of the hero, which chains up to three.
 _Avoid_: Hit, light attack
 
+**Critical hit**:
+A blow of the hero that chance makes much stronger, more often with dexterity.
+_Avoid_: Crit, lucky blow
+
 **Special**:
 The powerful blow that a hero owes to their class, and that needs time to recharge.
 _Avoid_: Ultimate, skill, ability

@@ -56,10 +56,10 @@ _Needs: 1.4_
 
 Between two floors, a halt gives back 30 % of the health and 2 points to place among strength, speed, dexterity and magic.
 
-- [ ] The four attributes act on the fight as the spec describes; critical hits exist.
-- [ ] The berserker starts with 8 in strength and 4 elsewhere.
-- [ ] The screen shows what a point changes before it is confirmed, and uses `src/design`.
-- [ ] Closing the game at a halt brings back to the same halt.
+- [x] The four attributes act on the fight as the spec describes; critical hits exist.
+- [x] The berserker starts with 8 in strength and 4 elsewhere.
+- [x] The screen shows what a point changes before it is confirmed, and uses `src/design`.
+- [x] Closing the game at a halt brings back to the same halt.
 
 ### 1.6 Win and spend hacksilver
 

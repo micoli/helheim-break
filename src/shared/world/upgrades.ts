@@ -1,39 +1,25 @@
-import { HERO } from './rules.ts'
+import { type Figure, type Figures, figuresOf } from './attributes.ts'
+import type { Hero } from './state.ts'
 
 type UpgradeKind = 'attack' | 'special' | 'dash' | 'health'
 
-export interface Stats {
-  maxHealth: number
-  speed: number
-  damage: number
+export interface Stats extends Figures {
   finisher: number
-  haste: number
   reach: number
-  special: number
-  radius: number
-  recharge: number
   leech: number
   dashes: number
-  dashDamage: number
   riposte: number
   taken: number
   perKill: number
   revives: number
 }
 
-const BASE: Stats = {
-  maxHealth: HERO.health,
-  speed: 1,
-  damage: 1,
+// What no attribute acts on.
+const BASE: Omit<Stats, Figure> = {
   finisher: 1,
-  haste: 1,
   reach: 1,
-  special: 1,
-  radius: 1,
-  recharge: 1,
   leech: 0,
   dashes: 1,
-  dashDamage: 0,
   riposte: 1,
   taken: 1,
   perKill: 0,
@@ -68,8 +54,8 @@ const UPGRADES = {
 
 export type UpgradeId = keyof typeof UPGRADES
 
-export const statsOf = (upgrades: readonly UpgradeId[]): Stats => {
-  const stats = { ...BASE }
+export const statsOf = ({ attributes, upgrades }: Pick<Hero, 'attributes' | 'upgrades'>): Stats => {
+  const stats = { ...BASE, ...figuresOf(attributes) }
   for (const id of upgrades) UPGRADES[id].apply(stats)
   return stats
 }

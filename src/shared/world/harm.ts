@@ -1,4 +1,5 @@
 import { angleTo } from '../geometry/angle.ts'
+import { draw } from '../random.ts'
 import { ENEMIES, HERO, RAGE, STAGGER_SECONDS } from './rules.ts'
 import type { Enemy, Hero, World } from './state.ts'
 import { statsOf } from './upgrades.ts'
@@ -9,7 +10,7 @@ export const enter = (enemy: Enemy, state: Enemy['state']): void => {
 }
 
 const kill = (world: World, hero: Hero, { id, kind, facing, x, y }: Enemy): void => {
-  const { perKill, maxHealth } = statsOf(hero.upgrades)
+  const { perKill, maxHealth } = statsOf(hero)
   world.enemies = world.enemies.filter((each) => each.id !== id)
   world.kills++
   world.events.push({ type: 'enemy-died', id, kind, facing, x, y })
@@ -24,11 +25,15 @@ const kill = (world: World, hero: Hero, { id, kind, facing, x, y }: Enemy): void
 
 export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number, push: number, strong: boolean): void => {
   const { staggers, pushed } = ENEMIES[enemy.kind]
-  enemy.health -= damage
-  world.events.push({ type: 'enemy-hit', id: enemy.id, damage, strong, x: enemy.x, y: enemy.y })
+  const stats = statsOf(hero)
+  const critical = draw(world.chance) < stats.critical
+  const dealt = damage * (critical ? stats.criticalDamage : 1)
+  enemy.health -= dealt
+  world.events.push({ type: 'enemy-hit', id: enemy.id, damage: dealt, strong, critical, x: enemy.x, y: enemy.y })
   if (enemy.health <= 0) return kill(world, hero, enemy)
   const angle = angleTo(hero, enemy)
-  enemy.push = { x: Math.cos(angle) * push * pushed, y: Math.sin(angle) * push * pushed }
+  const force = push * stats.push * pushed
+  if (force) enemy.push = { x: Math.cos(angle) * force, y: Math.sin(angle) * force }
   if (enemy.kind === 'boss' && !enemy.enraged && enemy.health < enemy.maxHealth * RAGE.below) {
     enemy.enraged = true
     enemy.move = null
@@ -36,7 +41,8 @@ export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number
     world.events.push({ type: 'enraged', id: enemy.id, x: enemy.x, y: enemy.y })
     return
   }
-  if (!staggers) return
+  // A blow that does not push is only a graze.
+  if (!staggers || !push) return
   enemy.move = null
   enemy.stun = STAGGER_SECONDS
   enter(enemy, 'stunned')
@@ -47,7 +53,7 @@ export const isUntouchable = ({ action, safe, isDown }: Hero): boolean => isDown
 export const hurtHero = (world: World, index: number, damage: number): void => {
   const hero = world.heroes[index]!
   if (isUntouchable(hero) || world.phase !== 'fight') return
-  const stats = statsOf(hero.upgrades)
+  const stats = statsOf(hero)
   const taken = damage * stats.taken
   const { x, y } = hero
   hero.health = Math.max(0, hero.health - taken)

@@ -239,6 +239,78 @@ body,
 .summary.lost h2 {
   color: var(--error);
 }
+.halt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 0, #1f3f52, var(--surface-page) 70%);
+}
+.halt-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--page-top) var(--page-right) var(--space-5) var(--page-left);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.halt-sections {
+  max-width: 920px;
+  margin: 0 auto;
+}
+.halt-title {
+  text-align: center;
+}
+.halt-title p {
+  max-width: none;
+}
+.halt-heading {
+  justify-content: space-between;
+}
+.halt-heading strong {
+  color: var(--warning);
+}
+.halt-actions {
+  justify-content: center;
+  padding: var(--space-2) var(--page-right) max(var(--space-2), env(safe-area-inset-bottom)) var(--page-left);
+  background: var(--surface-sunken);
+  border-top: 1px solid var(--line);
+}
+.attribute {
+  padding: var(--space-3) var(--space-4);
+}
+.attribute-head {
+  flex-wrap: nowrap;
+  min-height: var(--touch);
+}
+.attribute-head h3 {
+  flex: 1;
+}
+.attribute-value {
+  min-width: 60px;
+  font-size: 1.1875rem;
+  text-align: center;
+  white-space: nowrap;
+}
+.figures {
+  margin: var(--space-1) 0 0;
+  font-size: var(--size-small);
+}
+.figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.figures dt {
+  color: var(--text-soft);
+}
+.figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.changed {
+  color: var(--success);
+}
 .touch {
   display: none;
 }

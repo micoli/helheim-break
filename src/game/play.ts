@@ -17,7 +17,7 @@ const REWARD_SECONDS = 0.9
 const OVER_SECONDS = 1.8
 
 type Ending = 'won' | 'lost' | 'abandoned'
-export type Phase = 'fight' | 'doors' | 'leaving' | Ending
+export type Phase = 'fight' | 'doors' | 'leaving' | 'left' | Ending
 
 // All the interface shows, renewed only when something in it changes.
 export interface View {
@@ -45,6 +45,8 @@ export interface PlayOptions {
   run: Run
   rooms: readonly RoomJson[]
   speaker: Speaker
+  // Stays the same from a render to the next.
+  onHalt: (run: Run) => void
   // A room tried from the editor is neither saved nor followed by another.
   isTrial: boolean
 }
@@ -141,7 +143,7 @@ export class Play {
     const frame = this.last === null ? STEP : (now - this.last) / 1000
     this.last = now
     const seconds = Math.min(LONGEST_FRAME, frame)
-    const isStill = this.paused || this.phase === 'abandoned'
+    const isStill = this.paused || this.phase === 'abandoned' || this.phase === 'left'
     if (!isStill) this.advance(seconds)
     this.stage.render(this.world, this.late / STEP, STEP, isStill ? 0 : seconds, frame)
     this.publish()
@@ -219,7 +221,9 @@ export class Play {
 
   private leave(): void {
     this.run = goThrough(this.run, this.world, this.offer!, this.options.rooms)
-    this.enter()
+    if (!this.run.halt) return this.enter()
+    this.go('left')
+    this.options.onHalt(this.run)
   }
 
   private publish(): void {
@@ -232,7 +236,7 @@ export class Play {
   private look(): View {
     const { world, run, phase, isOver, paused } = this
     const hero = world.heroes[0]!
-    const stats = statsOf(hero.upgrades)
+    const stats = statsOf(hero)
     const boss = world.enemies.find(({ kind }) => kind === 'boss')
     return {
       phase,
@@ -264,7 +268,7 @@ export class Play {
 
 // A blow that matters holds the world still for an instant.
 const freezeOf = (event: GameEvent): number => {
-  if (event.type === 'enemy-hit') return event.strong ? 0.06 : 0.025
+  if (event.type === 'enemy-hit') return event.strong || event.critical ? 0.06 : 0.025
   if (event.type === 'hero-hit') return 0.08
   if (event.type === 'enemy-died' && event.kind === 'boss') return 0.35
   return 0

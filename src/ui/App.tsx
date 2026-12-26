@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
-import { loadRun } from '../game/save.ts'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { loadRun, saveRun } from '../game/save.ts'
 import { T } from '../i18n/texts.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { type Draft, draftSchema } from '../shared/world/draft.ts'
-import { type Run, startRun } from '../shared/world/run.ts'
+import { climb, placePoints, type Run, startRun } from '../shared/world/run.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
 import { GameScreen } from './GameScreen.tsx'
+import { HaltScreen } from './HaltScreen.tsx'
 import { TitleScreen } from './TitleScreen.tsx'
 
 interface Session {
@@ -47,27 +48,40 @@ export const App = () => {
     if (!isTrial) return play({ run: startRun(newSeed(), ROOMS), rooms: ROOMS, isTrial: false })
     if (draft) play(trialOf(draft))
   }
+  const goOn = useCallback((run: Run) => {
+    saveRun(run)
+    setSession((current) => current && { ...current, run })
+  }, [])
   const saved = !session && !isTrial ? loadRun(ROOMS) : null
 
-  return (
-    <>
-      {session ? (
-        <GameScreen
-          key={session.run.rooms[0]! + session.run.chance.state}
-          {...session}
-          speaker={speaker}
-          onAgain={start}
-          onQuit={() => setSession(null)}
-        />
-      ) : (
-        <TitleScreen
-          saved={saved}
-          message={message}
-          canStart={!isTrial || !!draft}
-          onStart={start}
-          onResume={() => saved && play({ run: saved, rooms: ROOMS, isTrial: false })}
-        />
-      )}
-    </>
-  )
+  if (!session) {
+    return (
+      <TitleScreen
+        saved={saved}
+        message={message}
+        canStart={!isTrial || !!draft}
+        onStart={start}
+        onResume={() => saved && play({ run: saved, rooms: ROOMS, isTrial: false })}
+      />
+    )
+  }
+  const { run } = session
+  const quit = () => setSession(null)
+  if (run.halt) {
+    return (
+      <HaltScreen
+        run={run}
+        onPlace={(points) => {
+          speaker.play('reward')
+          goOn(placePoints(run, points))
+        }}
+        onClimb={() => {
+          speaker.play('door')
+          goOn(climb(run, session.rooms))
+        }}
+        onQuit={quit}
+      />
+    )
+  }
+  return <GameScreen key={run.rooms[0]! + run.chance.state} {...session} speaker={speaker} onHalt={goOn} onAgain={start} onQuit={quit} />
 }

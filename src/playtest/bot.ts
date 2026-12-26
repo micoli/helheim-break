@@ -8,6 +8,7 @@ import { IDLE, type Intent } from '../shared/world/intent.ts'
 import { BLOWS, DASH, HERO, moveOf, SPECIAL } from '../shared/world/rules.ts'
 import type { Enemy, Hero, World } from '../shared/world/state.ts'
 import { isWithin } from '../shared/world/threat.ts'
+import { statsOf } from '../shared/world/upgrades.ts'
 import { stepWorld } from '../shared/world/world.ts'
 
 // How long before a blow lands it is dodged: about the time a player keeps in hand.
@@ -15,12 +16,15 @@ const DODGE_SECONDS = 0.28
 const SHOT_SECONDS = 0.3
 // A player only sees a warning after this long.
 const REACTION_SECONDS = 0.25
+const LOOK_AHEAD = 0.1
+
+const isNoticed = ({ state, age }: Enemy): boolean => state === 'warning' && age >= REACTION_SECONDS
 
 const threatens = (enemy: Enemy, hero: Hero): boolean => {
   if (!enemy.move) return false
   const { shape, charge } = moveOf(enemy.move)
   if (enemy.state === 'striking') return !!charge && isWithin(enemy, shape, hero, hero.radius)
-  if (enemy.state !== 'warning' || enemy.age < REACTION_SECONDS) return false
+  if (!isNoticed(enemy)) return false
   return warningOf(enemy) - enemy.age < DODGE_SECONDS && isWithin(enemy, shape, hero, hero.radius + 0.1)
 }
 
@@ -51,6 +55,17 @@ const escape = (world: World, room: Room, hero: Hero): Point | null => {
   return best
 }
 
+// Whether walking on would lead into a blow that is announced or landing.
+const isForbidden = (world: World, hero: Hero, move: Point): boolean => {
+  const pace = HERO.speed * statsOf(hero).speed * LOOK_AHEAD
+  const ahead = { x: hero.x + move.x * pace, y: hero.y + move.y * pace }
+  return world.enemies.some((enemy) => {
+    if (!enemy.move || (enemy.state !== 'striking' && !isNoticed(enemy))) return false
+    const { shape } = moveOf(enemy.move)
+    return isWithin(enemy, shape, ahead, hero.radius) && !isWithin(enemy, shape, hero, hero.radius)
+  })
+}
+
 // Fights as a careful beginner does: walks to the closest enemy, strikes, and dodges what is announced.
 export const botIntent = (world: World, room: Room): Intent => {
   const hero = world.heroes[0]!
@@ -72,6 +87,7 @@ export const botIntent = (world: World, room: Room): Intent => {
   const next = isClear(room, hero, target, HERO.radius) ? target : nextOnTheWay(room.grid, hero, target)
   const angle = next ? angleTo(hero, next) : 0
   const move = next && gap > 0.9 ? { x: Math.cos(angle), y: Math.sin(angle) } : { x: 0, y: 0 }
+  if (isForbidden(world, hero, move)) return IDLE
   return { ...IDLE, move, attack, special }
 }
 

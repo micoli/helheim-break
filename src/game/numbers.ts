@@ -2,11 +2,14 @@ import * as THREE from 'three'
 
 const SECONDS = 0.7
 const POOL = 24
+const SIZES = { small: 0.85, big: 1.25, huge: 1.75 }
+
+export type NumberSize = keyof typeof SIZES
 
 interface Shown {
   sprite: THREE.Sprite
   age: number
-  strong: boolean
+  size: NumberSize
 }
 
 const textures = new Map<string, THREE.Texture>()
@@ -41,16 +44,16 @@ export class Numbers {
     sprite.visible = false
     sprite.renderOrder = 6
     this.group.add(sprite)
-    return { sprite, age: Infinity, strong: false }
+    return { sprite, age: Infinity, size: 'small' }
   })
   private next = 0
 
-  add({ x, y }: { x: number; y: number }, amount: number, color: string, strong = false): void {
+  add({ x, y }: { x: number; y: number }, amount: number, color: string, size: NumberSize, mark = ''): void {
     const shown = this.pool[this.next]!
     this.next = (this.next + 1) % POOL
     shown.age = 0
-    shown.strong = strong
-    shown.sprite.material.map = textureOf(String(Math.max(1, Math.round(amount))), color)
+    shown.size = size
+    shown.sprite.material.map = textureOf(`${Math.max(1, Math.round(amount))}${mark}`, color)
     shown.sprite.material.needsUpdate = true
     shown.sprite.position.set(x + (Math.random() - 0.5) * 0.5, 2, y + (Math.random() - 0.5) * 0.5)
   }
@@ -63,7 +66,7 @@ export class Numbers {
       const done = shown.age / SECONDS
       shown.sprite.position.y = 2 + Math.sqrt(done) * 0.9
       shown.sprite.material.opacity = 1 - done ** 3
-      const size = (shown.strong ? 1.25 : 0.85) * (1 + Math.max(0, 0.15 - shown.age) * 4)
+      const size = SIZES[shown.size] * (1 + Math.max(0, 0.15 - shown.age) * 4)
       shown.sprite.scale.set(size * 1.4, size * 0.7, 1)
     }
   }

@@ -1,12 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import { compileRoom } from '../room/compile.ts'
 import { ROOMS } from '../room/rooms.ts'
-import { enterRoom, giveReward, goThrough, isLastRoom, LAST_FLOOR, offersOf, ROOMS_PER_FLOOR, type Run, startRun } from './run.ts'
+import { BERSERKER, NO_POINTS } from './attributes.ts'
+import {
+  climb,
+  enterRoom,
+  giveReward,
+  goThrough,
+  isLastRoom,
+  LAST_FLOOR,
+  offersOf,
+  placePoints,
+  ROOMS_PER_FLOOR,
+  type Run,
+  startRun,
+} from './run.ts'
 
 const roomOf = (run: Run) => compileRoom(ROOMS.find(({ id }) => id === run.rooms.at(-1))!)
 const kindOf = (id: string) => ROOMS.find((room) => room.id === id)!.kind
 
-const nextOf = (run: Run, stock = ROOMS): Run => goThrough(run, enterRoom(run, roomOf(run)), offersOf(run)[0]!, stock)
+const goOn = (run: Run, stock = ROOMS): Run => goThrough(run, enterRoom(run, roomOf(run)), offersOf(run)[0]!, stock)
+
+const nextOf = (run: Run, stock = ROOMS): Run => {
+  const next = goOn(run, stock)
+  return next.halt ? climb(placePoints(next, { ...NO_POINTS, strength: 2 }), stock) : next
+}
 
 const wholeRun = (seed: number, stock = ROOMS): Run[] => {
   const steps = [startRun(seed, stock)]
@@ -74,5 +92,59 @@ describe('a run', () => {
   it('is the same once saved and loaded', () => {
     const run = startRun(11, ROOMS)
     expect(JSON.parse(JSON.stringify(run))).toEqual(run)
+  })
+})
+
+describe('a halt', () => {
+  const reach = (health: number): Run => {
+    let run = startRun(5, ROOMS)
+    while (run.rooms.length < ROOMS_PER_FLOOR) run = goOn(run)
+    const world = enterRoom(run, roomOf(run))
+    world.heroes[0]!.health = health
+    return goThrough(run, world, 'heal', ROOMS)
+  }
+
+  it('comes after the fifth room, on the floor just done', () => {
+    const run = reach(50)
+    expect(run).toMatchObject({ floor: 1, halt: { points: 2 }, reward: 'heal' })
+    expect(run.rooms).toHaveLength(ROOMS_PER_FLOOR)
+  })
+
+  it('gives back 30 % of the health, never above the most', () => {
+    expect(reach(50).heroes[0]!.health).toBe(80)
+    expect(reach(90).heroes[0]!.health).toBe(100)
+  })
+
+  it('does not heal again once saved and loaded', () => {
+    const run = reach(50)
+    const loaded: Run = JSON.parse(JSON.stringify(run))
+    expect(loaded).toEqual(run)
+    expect(climb(placePoints(loaded, { ...NO_POINTS, speed: 2 }), ROOMS).heroes[0]!.health).toBe(80)
+  })
+
+  it('takes points one by one or together, on any attribute', () => {
+    const one = placePoints(reach(50), { ...NO_POINTS, magic: 1 })
+    expect(one).toMatchObject({ halt: { points: 1 }, heroes: [{ attributes: { ...BERSERKER, magic: 5 } }] })
+    const both = placePoints(reach(50), { ...NO_POINTS, magic: 2 })
+    expect(both).toMatchObject({ halt: { points: 0 }, heroes: [{ attributes: { ...BERSERKER, magic: 6 } }] })
+  })
+
+  it('raises the health held as much as the most', () => {
+    expect(placePoints(reach(50), { ...NO_POINTS, strength: 2 }).heroes[0]!.health).toBe(88)
+  })
+
+  it('refuses more points than there are, or to take some away', () => {
+    expect(() => placePoints(reach(50), { ...NO_POINTS, speed: 3 })).toThrow()
+    expect(() => placePoints(reach(50), { ...NO_POINTS, speed: 3, strength: -1 })).toThrow()
+    expect(() => placePoints(startRun(5, ROOMS), NO_POINTS)).toThrow()
+  })
+
+  it('leads to the next floor once every point is placed', () => {
+    const run = reach(50)
+    expect(() => climb(run, ROOMS)).toThrow()
+    const next = climb(placePoints(run, { ...NO_POINTS, dexterity: 2 }), ROOMS)
+    expect(next).toMatchObject({ floor: 2, halt: null, before: run.rooms })
+    expect(next.rooms).toHaveLength(1)
+    expect(enterRoom(next, roomOf(next)).heroes[0]!.attributes.dexterity).toBe(6)
   })
 })

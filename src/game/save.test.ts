@@ -23,6 +23,16 @@ describe('a saved run', () => {
     expect(readRun(JSON.stringify(later), ROOMS)).toEqual(later)
   })
 
+  it('brings back to its halt, even when the room before is gone', () => {
+    const halted = { ...run, rooms: [...run.rooms.slice(1), 'gone'], halt: { points: 2 } }
+    expect(readRun(JSON.stringify(halted), ROOMS)).toEqual(halted)
+  })
+
+  it('is dropped when it dates from before the attributes', () => {
+    const { halt: _, ...rest } = run
+    expect(readRun(JSON.stringify({ ...rest, version: 2, heroes: [{ health: 80 }] }), ROOMS)).toBeNull()
+  })
+
   it('is dropped when it comes from the run of six rooms', () => {
     const old = {
       version: 1,

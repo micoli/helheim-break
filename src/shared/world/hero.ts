@@ -6,22 +6,23 @@ import { hurtEnemy } from './harm.ts'
 import type { Intent } from './intent.ts'
 import { slide } from './motion.ts'
 import { AIM, BLOWS, DASH, HERO, SPECIAL, STEP } from './rules.ts'
-import type { Enemy, Hero, World } from './state.ts'
+import type { Enemy, Hero, HeroSheet, World } from './state.ts'
 import { type Stats, statsOf, type UpgradeId } from './upgrades.ts'
 
-export const createHero = (at: Point, health: number, upgrades: UpgradeId[], revivesUsed: number): Hero => ({
+export const createHero = (at: Point, { health, attributes }: HeroSheet, upgrades: UpgradeId[] = [], revivesUsed = 0): Hero => ({
   x: at.x,
   y: at.y,
   radius: HERO.radius,
   // Towards the far side of the room, where the doors are.
   facing: (-3 * Math.PI) / 4,
   health,
+  attributes: { ...attributes },
   upgrades: [...upgrades],
   revivesUsed,
   action: null,
   asked: null,
   combo: { next: 0, left: 0 },
-  dashes: statsOf(upgrades).dashes,
+  dashes: statsOf({ attributes, upgrades }).dashes,
   dashRecharge: 0,
   specialRecharge: 0,
   safe: 0,
@@ -61,7 +62,7 @@ const canDashOver = (room: Room, hero: Hero, angle: number): boolean => {
 
 const startDash = (world: World, room: Room, hero: Hero, index: number, move: Point, stats: Stats): void => {
   const angle = Math.hypot(move.x, move.y) > 0.2 ? Math.atan2(move.y, move.x) : hero.facing
-  if (hero.dashes === stats.dashes) hero.dashRecharge = DASH.recharge
+  if (hero.dashes === stats.dashes) hero.dashRecharge = DASH.recharge * stats.dashRecharge
   hero.dashes--
   hero.facing = angle
   hero.combo = { next: 0, left: 0 }
@@ -115,7 +116,7 @@ const advanceAction = (world: World, room: Room, hero: Hero, index: number, stat
         if (!isHittable(enemy) || action.struck.includes(enemy.id)) continue
         if (distanceToSegment({ a: from, b: hero }, enemy) > DASH.reach + enemy.radius) continue
         action.struck.push(enemy.id)
-        hurtEnemy(world, hero, enemy, DASH.damage * stats.dashDamage, 4, false)
+        hurtEnemy(world, hero, enemy, DASH.damage * stats.dashDamage, 0, false)
       }
     }
     hero.sinceDash = 0
@@ -195,13 +196,13 @@ const recharge = (hero: Hero, stats: Stats): void => {
   hero.dashRecharge -= STEP
   if (hero.dashRecharge > 0) return
   hero.dashes++
-  hero.dashRecharge = DASH.recharge
+  hero.dashRecharge = DASH.recharge * stats.dashRecharge
 }
 
 export const stepHero = (world: World, room: Room, index: number, intent: Intent): void => {
   const hero = world.heroes[index]!
   if (hero.isDown) return
-  const stats = statsOf(hero.upgrades)
+  const stats = statsOf(hero)
   recharge(hero, stats)
   remember(hero, intent)
   advanceAction(world, room, hero, index, stats)

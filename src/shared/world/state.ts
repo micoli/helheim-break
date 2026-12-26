@@ -1,6 +1,7 @@
 import type { Point } from '../geometry/polygon.ts'
 import type { Chance } from '../random.ts'
 import type { EnemyKind } from '../room/schema.ts'
+import type { Attributes } from './attributes.ts'
 import type { Fight } from './fight.ts'
 import type { MoveName } from './rules.ts'
 import type { UpgradeId } from './upgrades.ts'
@@ -16,8 +17,13 @@ export type HeroAction =
   | { kind: 'special'; age: number; landed: boolean }
   | { kind: 'dash'; age: number; angle: number; overPits: boolean; struck: number[] }
 
-export interface Hero extends Body {
+// What a hero keeps from room to room.
+export interface HeroSheet {
   health: number
+  attributes: Attributes
+}
+
+export interface Hero extends Body, HeroSheet {
   upgrades: UpgradeId[]
   revivesUsed: number
   action: HeroAction | null
@@ -69,7 +75,7 @@ export type GameEvent =
   | { type: 'swing'; hero: number; blow: number; angle: number; reach: number; half: number; x: number; y: number }
   | { type: 'special'; hero: number; radius: number; x: number; y: number }
   | { type: 'dash'; hero: number; x: number; y: number }
-  | { type: 'enemy-hit'; id: number; damage: number; strong: boolean; x: number; y: number }
+  | { type: 'enemy-hit'; id: number; damage: number; strong: boolean; critical: boolean; x: number; y: number }
   | { type: 'enemy-died'; id: number; kind: EnemyKind; facing: number; x: number; y: number }
   | { type: 'hero-hit'; hero: number; damage: number; x: number; y: number }
   | { type: 'hero-revived' | 'hero-died'; hero: number; x: number; y: number }

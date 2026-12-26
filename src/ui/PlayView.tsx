@@ -20,7 +20,7 @@ export const PlayView = ({ play, speaker, isTrial, onAgain, onQuit }: Props) => 
   const { phase, isOver, paused } = view
   return (
     <>
-      <div className={`curtain ${phase === 'leaving' ? 'drawn' : ''}`} />
+      <div className={`curtain ${phase === 'leaving' || phase === 'left' ? 'drawn' : ''}`} />
       <EnemyMarks play={play} />
       <Hud view={view} isTrial={isTrial} onPause={() => play.pause(true)} />
       {!isOver && !paused && <TouchControls controls={play.controls} view={view} />}

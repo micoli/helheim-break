@@ -1,27 +1,29 @@
 import { z } from 'zod'
 import type { RoomJson } from '../shared/room/schema.ts'
+import { ATTRIBUTES } from '../shared/world/attributes.ts'
 import { LAST_FLOOR, ROOMS_PER_FLOOR, type Run } from '../shared/world/run.ts'
 
 const KEY = 'helheim-break.run'
 
 const runSchema: z.ZodType<Run> = z.object({
-  version: z.literal(2),
+  version: z.literal(3),
   chance: z.object({ state: z.number() }),
   floor: z.number().int().min(1).max(LAST_FLOOR),
   rooms: z.array(z.string()).min(1).max(ROOMS_PER_FLOOR),
   before: z.array(z.string()).max(ROOMS_PER_FLOOR),
   reward: z.literal('heal').nullable(),
-  heroes: z.array(z.object({ health: z.number().positive() })).min(1),
+  halt: z.object({ points: z.number().int().min(0) }).nullable(),
+  heroes: z.array(z.object({ health: z.number().positive(), attributes: z.record(z.enum(ATTRIBUTES), z.number().int().min(0)) })).min(1),
   time: z.number(),
   kills: z.number(),
 })
 
-// Null as well when the save has an older format, or its room is gone.
+// Null as well when the save has an older format, or the room to enter is gone.
 export const readRun = (text: string | null, rooms: readonly RoomJson[]): Run | null => {
   if (!text) return null
   try {
     const run = runSchema.parse(JSON.parse(text))
-    return rooms.some(({ id }) => id === run.rooms.at(-1)) ? run : null
+    return run.halt || rooms.some(({ id }) => id === run.rooms.at(-1)) ? run : null
   } catch {
     return null
   }

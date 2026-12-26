@@ -1,6 +1,8 @@
+import type { Attribute, Figure } from '../shared/world/attributes.ts'
 import type { UpgradeId } from '../shared/world/upgrades.ts'
 
 interface Texts {
+  locale: string
   start: string
   resume: string
   restart: string
@@ -25,6 +27,21 @@ interface Texts {
   mute: string
   place: (floor: number, room: number, rooms: number) => string
   bossPlace: (floor: number) => string
+  haltPlace: (floor: number) => string
+  halt: string
+  floorDone: (floor: number) => string
+  health: string
+  rested: (share: string) => string
+  attributesTitle: string
+  pointsLeft: (points: number) => string
+  pointsPlaced: string
+  pointsNote: string
+  addPoint: (attribute: string) => string
+  takePoint: (attribute: string) => string
+  confirmPoints: string
+  climbTo: (floor: number) => string
+  attributes: Record<Attribute, string>
+  figures: Record<Figure, string>
   boss: string
   wave: (wave: number, waves: number) => string
   doors: string
@@ -40,6 +57,7 @@ interface Texts {
 }
 
 const fr: Texts = {
+  locale: 'fr',
   start: 'Nouvelle run',
   resume: 'Reprendre',
   restart: 'Recommencer',
@@ -64,6 +82,34 @@ const fr: Texts = {
   mute: 'Couper le son',
   place: (floor, room, rooms) => `Étage ${floor} · ${room}/${rooms}`,
   bossPlace: (floor) => `Étage ${floor} · Boss`,
+  haltPlace: (floor) => `halte après l'étage ${floor}`,
+  halt: 'Halte',
+  floorDone: (floor) => `Étage ${floor} terminé`,
+  health: 'Santé',
+  rested: (share) => `Ce repos vous a rendu jusqu'à ${share} de votre santé.`,
+  attributesTitle: 'Attributs',
+  pointsLeft: (points) => (points > 1 ? `${points} points à placer` : `${points} point à placer`),
+  pointsPlaced: 'Tous les points sont placés',
+  pointsNote: 'Essayez librement : un point peut être repris tant que vous ne confirmez pas.',
+  addPoint: (attribute) => `Ajouter un point : ${attribute}`,
+  takePoint: (attribute) => `Reprendre un point : ${attribute}`,
+  confirmPoints: 'Confirmer',
+  climbTo: (floor) => `Monter à l'étage ${floor}`,
+  attributes: { strength: 'Force', speed: 'Vitesse', dexterity: 'Dextérité', magic: 'Magie' },
+  figures: {
+    damage: "Dégâts de l'attaque",
+    maxHealth: 'Santé maximale',
+    push: 'Recul des ennemis',
+    haste: "Rythme de l'attaque",
+    speed: 'Déplacement',
+    dashRecharge: 'Recharge du dash',
+    dashDamage: 'Dégâts du dash',
+    critical: 'Chances de coup critique',
+    criticalDamage: "Dégâts d'un coup critique",
+    special: 'Dégâts de la spéciale',
+    radius: 'Rayon de la spéciale',
+    recharge: 'Recharge de la spéciale',
+  },
   boss: 'Le Jarl déchu',
   wave: (wave, waves) => `Vague ${wave}/${waves}`,
   doors: 'Prenez une porte',
@@ -96,6 +142,7 @@ const fr: Texts = {
 }
 
 const en: Texts = {
+  locale: 'en',
   start: 'New run',
   resume: 'Resume',
   restart: 'Start over',
@@ -120,6 +167,34 @@ const en: Texts = {
   mute: 'Turn the sound off',
   place: (floor, room, rooms) => `Floor ${floor} · ${room}/${rooms}`,
   bossPlace: (floor) => `Floor ${floor} · Boss`,
+  haltPlace: (floor) => `halt after floor ${floor}`,
+  halt: 'Halt',
+  floorDone: (floor) => `Floor ${floor} cleared`,
+  health: 'Health',
+  rested: (share) => `This rest gave you back up to ${share} of your health.`,
+  attributesTitle: 'Attributes',
+  pointsLeft: (points) => (points > 1 ? `${points} points to place` : `${points} point to place`),
+  pointsPlaced: 'Every point is placed',
+  pointsNote: 'Try freely: a point can be taken back until you confirm.',
+  addPoint: (attribute) => `Add a point: ${attribute}`,
+  takePoint: (attribute) => `Take a point back: ${attribute}`,
+  confirmPoints: 'Confirm',
+  climbTo: (floor) => `Climb to floor ${floor}`,
+  attributes: { strength: 'Strength', speed: 'Speed', dexterity: 'Dexterity', magic: 'Magic' },
+  figures: {
+    damage: 'Attack damage',
+    maxHealth: 'Maximum health',
+    push: 'Push on enemies',
+    haste: 'Attack pace',
+    speed: 'Movement',
+    dashRecharge: 'Dash recharge',
+    dashDamage: 'Dash damage',
+    critical: 'Critical hit chance',
+    criticalDamage: 'Critical hit damage',
+    special: 'Special damage',
+    radius: 'Special radius',
+    recharge: 'Special recharge',
+  },
   boss: 'The Fallen Jarl',
   wave: (wave, waves) => `Wave ${wave}/${waves}`,
   doors: 'Take a door',

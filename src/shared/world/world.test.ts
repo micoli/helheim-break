@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { compileRoom, type Room } from '../room/compile.ts'
 import type { EnemyKind, RoomJson } from '../room/schema.ts'
+import { type Attributes, BERSERKER } from './attributes.ts'
 import { createEnemy } from './enemy.ts'
 import { type Fight, fightOf } from './fight.ts'
 import { createHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
-import { DASH, ENEMIES, HERO, MOVES, SPECIAL, STEP } from './rules.ts'
+import { BLOWS, DASH, ENEMIES, HERO, MOVES, SPECIAL, STEP } from './rules.ts'
 import type { GameEvent, World } from './state.ts'
 import type { UpgradeId } from './upgrades.ts'
 import { createWorld, doorReached, stepWorld } from './world.ts'
@@ -45,8 +46,8 @@ const JSON_ROOM: RoomJson = {
 const ROOM = compileRoom(JSON_ROOM)
 const FIGHT: Fight = { waves: [{ rusher: 1 }, { rusher: 1 }], health: 1, damage: 1 }
 
-const setUp = (upgrades: UpgradeId[] = [], fight = FIGHT) => {
-  const world = createWorld([createHero(ROOM.entry, HERO.health, upgrades, 0)], fight, { state: 1 })
+const setUp = (upgrades: UpgradeId[] = [], fight = FIGHT, attributes = BERSERKER) => {
+  const world = createWorld([createHero(ROOM.entry, { health: HERO.health, attributes }, upgrades)], fight, { state: 2 })
   // No wave comes unless asked for.
   world.untilWave = Infinity
   return world
@@ -139,6 +140,52 @@ describe('the hero', () => {
     world.heroes[0]!.health = 1
     play(world, 5)
     expect(world.phase).toBe('lost')
+  })
+})
+
+describe('the attributes', () => {
+  const hitsOf = (attributes: Partial<Attributes>, seconds: number, intent: Partial<Intent>, kind: EnemyKind = 'boss') => {
+    const world = setUp([], FIGHT, { ...BERSERKER, ...attributes })
+    const enemy = Object.assign(enemyAt(world, kind, 1.6, 0), { health: 1e6, maxHealth: 1e6 })
+    const hits = play(world, seconds, intent).filter((event) => event.type === 'enemy-hit')
+    return { hits, enemy, hero: world.heroes[0]! }
+  }
+  const plainBlow = (attributes: Partial<Attributes>, intent: Partial<Intent>) =>
+    hitsOf(attributes, 4, intent).hits.find(({ critical, strong }) => !critical && strong === !!intent.special)!.damage
+
+  it('make blows, dashes and the special stronger', () => {
+    expect(plainBlow({ strength: 33 }, { attack: true })).toBeCloseTo(2 * plainBlow({}, { attack: true }))
+    expect(plainBlow({ magic: 14 }, { special: true })).toBeCloseTo(SPECIAL.damage * 1.8)
+    const dash = { dash: true, move: { x: 1, y: 0 } }
+    expect(plainBlow({ speed: 24 }, dash)).toBeGreaterThan(5 * plainBlow({}, dash))
+  })
+
+  it('make the hero and their attack faster', () => {
+    const walked = (speed: number) => {
+      const world = setUp([], FIGHT, { ...BERSERKER, speed })
+      play(world, 0.5, { move: { x: -1, y: 0 } })
+      return -world.heroes[0]!.x
+    }
+    expect(walked(34)).toBeCloseTo(walked(4) * 1.2)
+    expect(hitsOf({ speed: 40 }, 6, { attack: true }).hits.length).toBeGreaterThan(hitsOf({}, 6, { attack: true }).hits.length)
+  })
+
+  it('bring critical hits, more often and stronger with dexterity', () => {
+    const criticalsOf = (dexterity: number) => {
+      const { hits } = hitsOf({ dexterity }, 60, { attack: true })
+      return hits.filter(({ critical }) => critical)
+    }
+    const [few, many] = [criticalsOf(4), criticalsOf(29)]
+    expect(few.length).toBeGreaterThan(0)
+    expect(many.length).toBeGreaterThan(3 * few.length)
+    expect(few.find(({ strong }) => !strong)!.damage).toBeCloseTo(BLOWS[0]!.damage * 2)
+    expect(many.find(({ strong }) => !strong)!.damage).toBeCloseTo(BLOWS[0]!.damage * 3)
+  })
+
+  it('do not let a dash interrupt whoever it grazes', () => {
+    const { hits, enemy } = hitsOf({}, DASH.seconds, { dash: true, move: { x: 1, y: 0 } }, 'rusher')
+    expect(hits).toHaveLength(1)
+    expect(enemy.state).not.toBe('stunned')
   })
 })
 

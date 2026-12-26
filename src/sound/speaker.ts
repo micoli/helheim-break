@@ -38,6 +38,13 @@ const RECIPES = {
     noise: { from: 900, to: 120, seconds: 0.16, gain: 0.5 },
     tones: [{ wave: 'square', from: 140, to: 45, seconds: 0.17, gain: 0.22 }],
   },
+  critical: {
+    noise: { from: 2600, to: 400, seconds: 0.14, gain: 0.5 },
+    tones: [
+      { wave: 'square', from: 150, to: 50, seconds: 0.16, gain: 0.2 },
+      { wave: 'triangle', from: 1320, to: 880, seconds: 0.22, gain: 0.16 },
+    ],
+  },
   hurt: {
     noise: { from: 500, to: 100, seconds: 0.2, gain: 0.5 },
     tones: [{ wave: 'sawtooth', from: 260, to: 70, seconds: 0.25, gain: 0.25 }],
@@ -106,6 +113,7 @@ const soundOf = (event: GameEvent): SoundName | null => {
     case 'swing':
       return event.blow === 2 ? 'heavy' : 'swing'
     case 'enemy-hit':
+      if (event.critical) return 'critical'
       return event.strong ? 'crush' : 'hit'
     case 'enemy-died':
       return event.kind === 'boss' ? 'boom' : 'kill'
