@@ -64,7 +64,8 @@ const reach = (side: Side, point: THREE.Vector3, out = 0.4) => {
   return { arm, forearm: turned([-bend, 0, 0]) }
 }
 
-class Draft implements PersonPose {
+// Also used by `tools/props` to write the clips of the models.
+export class Draft implements PersonPose {
   joints = Object.fromEntries(JOINTS.map((joint) => [joint, new THREE.Quaternion()])) as PersonPose['joints']
   height = HIP
   pitch = 0

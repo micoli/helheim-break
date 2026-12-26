@@ -38,7 +38,7 @@ A room tried from the editor skips the preparation of a run and is fought with t
 - `src/playtest`: a simulated player that has to win every room, on several floors.
 - `src/game`: drawing and controls; `src/sound`: synthesized sounds; `src/ui`: screens; `src/i18n`: French and English.
 - `src/editor`: the room editor.
-- `tools/props`: makes the GLB models of `public/models`, with `npm run models`.
+- `tools/props`: makes the GLB models of `public/models`, with `npm run models`. The clips of enemies and bosses are in `tools/props/clips`; the game does not play them yet.
 - `tools/glb-viewer`: shows them with [glb-viewer](https://github.com/micoli/glb-viewer), with `npm run glb-viewer`: http://localhost:5190/#hero,rusher. A model is shown again as soon as it is made.
 
 Before a commit: `npm run format`, `npm test`, `npm run build`.

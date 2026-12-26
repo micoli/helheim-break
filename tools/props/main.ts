@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { clipsOf } from './clips/index.ts'
 import { writeGlb } from './glb.ts'
 import { palette } from './kit.ts'
 import { triangleCount } from './mesh.ts'
@@ -19,7 +20,7 @@ mkdirSync(outDir, { recursive: true })
 for (const [name, make] of Object.entries(MODELS)) {
   if (names.length && !names.includes(name)) continue
   const parts = make()
-  const triangles = await writeGlb(resolve(outDir, `${name}.glb`), name, parts, palette)
+  const triangles = await writeGlb(resolve(outDir, `${name}.glb`), name, parts, palette, clipsOf(name))
   if (triangleCount(parts) > TRIANGLE_BUDGET) console.log(`${name}: ${triangles} triangles, over budget`)
 }
 console.log(`${names.length || Object.keys(MODELS).length} models in ${outDir}`)

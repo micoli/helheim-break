@@ -1,32 +1,9 @@
 import { CHAIN, FRONT_LEG, HIND_LEG, HOUND_BONES } from '../../src/game/houndBones.ts'
+import { at, flesh, pivotOf, spike, wedge } from './beast.ts'
 import { box, type Color, cyl, jointed, spread } from './kit.ts'
-import { move, type Part, rotate, type Vec3 } from './mesh.ts'
-import { limb } from './organic.ts'
+import { type Part, rotate, type Vec3 } from './mesh.ts'
 
-// Bones are given as the game sees them, models are built Z up with the front on -Y.
-const pivotOf = ([side, up, ahead]: readonly [number, number, number]): Vec3 => [side, -ahead, up]
 const { chest, embers, neck, head, jaw, tail, tailTip, chain, front, hind } = HOUND_BONES
-
-type Station = readonly [ahead: number, up: number, radius: number]
-// Faceted, narrower than tall.
-const flesh = (stations: readonly Station[], color: Color, narrow = 1, sides = 8): Part => {
-  const part = limb(
-    stations.map(([ahead, up, radius]) => [0, -ahead, up, radius]),
-    color,
-    sides,
-  )
-  return { ...part, smooth: false, vertices: part.vertices.map(([x, y, z]) => [x * narrow, y, z]) }
-}
-
-const at = (part: Part, side: number, up: number, ahead: number) => move(part, side, -ahead, up)
-
-// A block that narrows ahead, from its back end.
-const wedge = (width: number, height: number, length: number, color: Color, taper: readonly [number, number] = [1, 1]) =>
-  rotate(box(0, 0, 0, width, height, length, color, taper), 90, 'X')
-
-// A tuft or a fang, leaning back by some degrees.
-const spike = (side: number, up: number, ahead: number, radius: number, length: number, lean: number, color: Color, sides = 4) =>
-  at(rotate(cyl(0, 0, 0, radius, length, color, sides, radius * 0.1), -lean, 'X'), side, up, ahead)
 
 const hindquarters = (): Part[] => [
   flesh([[-0.82, 1.02, 0.12], [-0.72, 1.02, 0.25], [-0.5, 1.02, 0.31], [-0.15, 1.02, 0.26], [0.1, 1.02, 0.29]], 'black', 1.02), // biome-ignore format: stations

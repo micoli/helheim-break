@@ -1,4 +1,5 @@
 import { Document, type Material, NodeIO, TextureInfo } from '@gltf-transform/core'
+import type { Clip } from './clips/clip.ts'
 import { move, type Part, type Vec3, weld } from './mesh.ts'
 import type { Palette } from './palette.ts'
 
@@ -73,7 +74,13 @@ const nearest = (material: Material) =>
     info?.setMagFilter(TextureInfo.MagFilter.NEAREST!).setMinFilter(TextureInfo.MinFilter.NEAREST_MIPMAP_NEAREST!),
   )
 
-export const writeGlb = async (path: string, name: string, parts: readonly Part[], palette: Palette<string>) => {
+export const writeGlb = async (
+  path: string,
+  name: string,
+  parts: readonly Part[],
+  palette: Palette<string>,
+  clips: readonly Clip[] = [],
+) => {
   const document = new Document()
   const buffer = document.createBuffer()
   const textures = palette.textures()
@@ -126,6 +133,26 @@ export const writeGlb = async (path: string, name: string, parts: readonly Part[
     const [x, y, z] = pivot
     made.setTranslation(toYUp([x - px, y - py, z - pz]) as [number, number, number])
     ;(holder?.made ?? root).addChild(made)
+  }
+  const nodes = new Map([[name, root], ...joints.map(({ nodeName, made }) => [nodeName, made] as const)])
+  for (const { name: clipName, times, tracks } of clips) {
+    const animation = document.createAnimation(clipName)
+    const input = accessor('SCALAR', new Float32Array(times))
+    for (const { bone, path: target, values } of tracks) {
+      const moved = nodes.get(bone ?? name)
+      if (!moved) throw new Error(`${name}: the clip ${clipName} moves ${bone}, which it does not have`)
+      const isTurn = target === 'rotation'
+      const output = document
+        .createAccessor()
+        .setType(isTurn ? 'VEC4' : 'VEC3')
+        .setArray(isTurn ? new Int16Array(values.map((value) => Math.round(value * 0x7fff))) : new Float32Array(values))
+        .setNormalized(isTurn)
+        .setBuffer(buffer)
+      const sampler = document.createAnimationSampler().setInput(input).setOutput(output).setInterpolation('LINEAR')
+      animation
+        .addSampler(sampler)
+        .addChannel(document.createAnimationChannel().setTargetNode(moved).setTargetPath(target).setSampler(sampler))
+    }
   }
   document.createScene('Scene').addChild(root)
   await new NodeIO().write(path, document)
