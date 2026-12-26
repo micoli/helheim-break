@@ -103,7 +103,7 @@ A lasting strength bought with ashes, which every later hero receives.
 _Avoid_: Upgrade, talent, perk
 
 **Unlock**:
-A class, a weapon, an effect or a floor item that ashes make available to later runs.
+A weapon, an effect or a floor item that ashes make available to later runs.
 _Avoid_: Purchase, discovery
 
 ### Fight

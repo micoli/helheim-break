@@ -1,0 +1,435 @@
+# Tickets of the solo mode
+
+How [solo-mode.md](solo-mode.md) gets built, one delivery after another. Each ticket fits one branch, leaves the game playable since `main` is deployed, and comes with tests and texts in French and English.
+
+This file is the only place where tickets are kept: the branch that carries one out ticks its boxes.
+
+## 1. The climb
+
+### 1.1 Set the fight of a room from the floor
+
+_Needs: nothing_
+
+Waves and tiers leave the JSON of rooms. A pure function gives the waves, health and damage of enemies for a floor, from the generator of chance of the run.
+
+- [ ] The schema of rooms only describes a place, boss rooms aside, and the committed rooms are converted.
+- [ ] Health and damage rise with each floor; waves grow and mix until about floor 30.
+- [ ] Warnings keep their length on every floor.
+- [ ] The editor tries a room on a floor of choice.
+- [ ] The current run still works, each of its rooms standing for a floor.
+
+### 1.2 Generate rooms of random size
+
+_Needs: 1.1_
+
+The generator draws the area of a room between that of the proof of concept and twice as much, whatever the floor.
+
+- [ ] Pits, blocks, props and spawns grow in number with the area.
+- [ ] The stock reaches at least 60 fight rooms, spread evenly over the range of sizes; rooms edited by hand are kept.
+- [ ] `rooms:make` no longer takes a tier.
+- [ ] The largest rooms stay fluid on a phone.
+
+### 1.3 Show where enemies out of sight are
+
+_Needs: nothing_
+
+A mark at the edge of the screen points to each enemy out of the view.
+
+- [ ] Readable with the phone upright and sideways, and never under the buttons.
+- [ ] An enemy preparing an attack is told apart.
+
+### 1.4 Climb ten floors of five rooms
+
+_Needs: 1.1_
+
+A run goes through floors 1 to 10, the last room of the tenth being the boss room. It replaces the run of six rooms.
+
+- [ ] A room never comes twice on the same floor.
+- [ ] The run is saved at each room in a new format, and an old save is dropped without an error.
+- [ ] The display shows the floor and the room (3/5).
+- [ ] Death and giving up end the run; beating the boss wins it.
+- [ ] Upgrades picked after a room go away; their catalogue is kept for 3.3. Until 1.6, rooms only give heals.
+
+### 1.5 Rest at a halt and place attribute points
+
+_Needs: 1.4_
+
+Between two floors, a halt gives back 30 % of the health and 2 points to place among strength, speed, dexterity and magic.
+
+- [ ] The four attributes act on the fight as the spec describes; critical hits exist.
+- [ ] The berserker starts with 8 in strength and 4 elsewhere.
+- [ ] The screen shows what a point changes before it is confirmed, and uses `src/design`.
+- [ ] Closing the game at a halt brings back to the same halt.
+
+### 1.6 Win and spend hacksilver
+
+_Needs: 1.5_
+
+Enemies and rooms give hacksilver, which is spent at the halt.
+
+- [ ] Doors offer hacksilver or a heal.
+- [ ] The halt sells a full heal, at a price that rises with the floor.
+- [ ] The amount held is shown during fights and at the halt, and is lost with the run.
+
+### 1.7 Fight with a sword or a two-handed axe
+
+_Needs: 1.5_
+
+The weapon decides the chain, reach, arc and pace of the attack, as plain data.
+
+- [ ] The two weapons are clearly different to play, and both are visible in the hands of the hero.
+- [ ] Their damage follows strength.
+
+### 1.8 Prepare a run
+
+_Needs: 1.6, 1.7_
+
+Before a run, a screen shows the class and sells the first weapon out of 100 hacksilver.
+
+- [ ] Only the berserker can be picked, until delivery 2.
+- [ ] A run cannot start without a weapon, and what is left is kept.
+
+### 1.9 Face Garm on floor 10
+
+_Needs: 1.4_
+
+The current boss becomes Garm, the hound that guards Helheim.
+
+- [ ] He has a model, a name and moves of his own.
+- [ ] Every attack is announced on the ground, and he changes pace below half of his health.
+
+### 1.10 Sum up a run
+
+_Needs: 1.6_
+
+At the end of a run, a screen gives the floor reached, time, kills, attributes and weapon, and offers to start again.
+
+### 1.11 Check the balance of the first stretch
+
+_Needs: 1.2, 1.8, 1.9_
+
+The simulated player tries pairs of a room and a floor, with typical attributes and weapon.
+
+- [ ] On each pull request and on `main`: floors 1, 5 and 10. Each night: every floor and room, in a workflow of its own.
+- [ ] It checks that rooms can be won and last 30 to 90 seconds.
+- [ ] Figures are tuned until it passes, and the first job stays within the 15 minutes of the CI.
+
+## 2. Classes
+
+### 2.1 Give each class its special
+
+_Needs: 1.8_
+
+Class, starting attributes, special and allowed weapons become plain data, the berserker being the first.
+
+- [ ] Nothing changes in play.
+
+### 2.2 Play the scout
+
+_Needs: 2.1_
+
+The scout and their flash across the room, with the daggers or the sword.
+
+- [ ] The scout can be picked from the first run.
+
+### 2.3 Play the hunter
+
+_Needs: 2.2_
+
+The hunter and their fan of arrows, with the bow or the daggers.
+
+- [ ] The hunter can be picked from the first run.
+- [ ] The bow aims by itself, with the same stick and three buttons.
+- [ ] It has a weakness that makes distance worth managing.
+
+### 2.4 Play the völva
+
+_Needs: 2.1_
+
+The völva and their circle of runes that hurts and slows, with the rune staff or the sword.
+
+- [ ] The völva can be picked from the first run.
+- [ ] The damage of the staff follows magic.
+
+### 2.5 Keep classes even
+
+_Needs: 1.11, 2.2, 2.3, 2.4_
+
+The simulated player plays each class in the way it asks for.
+
+- [ ] Classes stay within 25 % of each other on the sampled floors.
+
+## 3. Equipment
+
+### 3.1 Wear equipment in four slots
+
+_Needs: 2.1_
+
+Weapon, armour, boots and amulet each have a level that sets their figures.
+
+- [ ] A new piece replaces the old one, sold back at half its price.
+- [ ] The preparation of a run also sells simple pieces at 20 to 40.
+- [ ] Equipment is saved with the run and shown in the pause menu.
+
+### 3.2 Buy and upgrade equipment at the halt
+
+_Needs: 3.1_
+
+The halt offers three pieces the class can use, and the upgrade of a piece worn.
+
+- [ ] An offer is compared with the piece worn.
+- [ ] Offers can be drawn again, at a price that doubles each time within a halt.
+- [ ] Closing the game does not change the offers.
+
+### 3.3 Give equipment rarities and effects
+
+_Needs: 3.2_
+
+A piece carries no, one or two effects according to its rarity.
+
+- [ ] The sixteen former upgrades become effects, each tied to the slots where it makes sense.
+- [ ] Rarity is readable without relying on colour alone.
+
+### 3.4 Pick a floor item among three
+
+_Needs: 1.6_
+
+Doors may also offer a floor item, picked among three once the fight is won.
+
+- [ ] Items act at once, add up, are shown during fights and are gone at the halt.
+- [ ] At least eight items, stronger than lasting equipment, such as a shield that absorbs three blows.
+
+### 3.5 Find floor items in chests
+
+_Needs: 3.4_
+
+Some rooms hold a chest that gives a floor item once the fight is won.
+
+- [ ] Its place is part of the room and checked as reachable.
+
+### 3.6 Combine elements
+
+_Needs: 3.3, 3.4_
+
+Effects and floor items carry fire, frost, lightning or blood, and two elements on the same enemy trigger a combination.
+
+- [ ] Each of the six pairs has a combination of its own.
+- [ ] Marks on enemies and combinations are readable on a phone, and have a sound.
+
+### 3.7 Check the balance of equipment
+
+_Needs: 2.5, 3.6_
+
+The simulated player wears typical equipment for each floor.
+
+- [ ] No single effect or combination is needed to win, nor wins alone.
+- [ ] What hacksilver buys follows the difficulty of floors.
+- [ ] Classes stay within 25 % of each other once equipped.
+
+## 4. The refuge
+
+### 4.1 Keep a lasting profile
+
+_Needs: 1.4_
+
+A profile, apart from the run, survives death.
+
+- [ ] It is versioned and migrated; a profile that cannot be read is set aside rather than erased.
+- [ ] The game asks the browser for persistent storage.
+
+### 4.2 Earn ashes
+
+_Needs: 4.1, 1.10_
+
+Each finished floor gives ashes, bosses above all, and more when deeper.
+
+- [ ] They are credited to the profile at the end of the floor, once only, even if the game is closed.
+- [ ] The summary of a run shows those earned.
+
+### 4.3 Come back to the refuge between runs
+
+_Needs: 4.2_
+
+An illustrated screen replaces the way from the summary to the next run, and leads to its preparation.
+
+- [ ] It shows the ashes held.
+- [ ] It works with the phone upright and sideways.
+
+### 4.4 Buy gifts with ashes
+
+_Needs: 4.3_
+
+Health, starting attributes, a second dash and one revival per run can be bought for good, by steps.
+
+- [ ] All gifts together at most double the power of a hero, which a test checks.
+- [ ] The first stretch stays winnable without any.
+
+### 4.5 Unlock content and comfort with ashes
+
+_Needs: 4.3, 3.6, 2.3, 2.4_
+
+Effects, floor items, starting hacksilver and draws of offers can be bought.
+
+- [ ] The spear is unlocked for the berserker, the scout and the hunter, and the daggers for the völva. The spear is made here.
+- [ ] No class is for sale: all four are open from the start.
+- [ ] What is locked never shows up in a run.
+
+### 4.6 Start a run from an open gate
+
+_Needs: 4.3, 3.2_
+
+Beating a boss opens the next gate for good, and the preparation of a run lets the player pick one.
+
+- [ ] The hero gets 20 points per stretch skipped, and 60 % of the usual hacksilver to spend in a wider shop.
+- [ ] No gate leads anywhere until stretch 2 exists: tests cover it meanwhile.
+
+### 4.7 Export and import the profile
+
+_Needs: 4.1_
+
+The profile can be saved to a file and read back.
+
+- [ ] An import asks for confirmation before it replaces the current profile, and refuses a wrong file with a clear message.
+
+### 4.8 Install the game on the home screen
+
+_Needs: nothing_
+
+The game can be installed from the browser, starts full screen and plays offline.
+
+- [ ] The refuge, or the title screen before it exists, invites to install it, explains why, and can be dismissed.
+
+## 5. The story
+
+### 5.1 Play dialogues triggered by facts
+
+_Needs: 4.3_
+
+The profile remembers facts, such as a first death, a boss beaten, a floor reached or a class played, and dialogues wait for them.
+
+- [ ] Two to six lines, in French and English, which can be skipped and never play twice.
+- [ ] A test checks that every line exists in both languages and that every dialogue can be reached.
+
+### 5.2 Meet the residents of the refuge
+
+_Needs: 5.1_
+
+The smith, the keeper of the ashes and Ratatoskr, with their portraits and first dialogues.
+
+- [ ] The keeper of the ashes sells the gifts.
+
+### 5.3 Give the four heroes a past
+
+_Needs: 5.1, 2.3, 2.4_
+
+Each class is a dead person with a name, a past and a reason to escape, told over their runs.
+
+### 5.4 Let Hel comment on deaths
+
+_Needs: 5.1_
+
+Hel speaks after a death, according to who dealt it, where, and how often.
+
+### 5.5 Conclude the escapes
+
+_Needs: 5.3, 6.10_
+
+Beating Hel ends the story of the hero, and the escape of all four gives the true ending.
+
+## 6. Stretches 2 to 10
+
+### 6.1 Give each stretch its scenery
+
+_Needs: 1.2_
+
+Ground, props, light and sounds depend on the stretch rather than on the room.
+
+- [ ] The same room is recognisable but looks different from one stretch to another.
+- [ ] The stock grows towards 100 rooms.
+
+### 6.2 Open stretch 2: floors 11 to 20
+
+_Needs: 6.1, 4.6, 3.7_
+
+A new enemy, the shield bearer, and the second original boss on floor 20.
+
+- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [ ] The simulated player checks floors 11, 15 and 20.
+
+### 6.3 Open stretch 3: floors 21 to 30
+
+_Needs: 6.2_
+
+A variant of the rusher, and the third original boss on floor 30.
+
+- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [ ] The simulated player checks floors 21, 25 and 30.
+
+### 6.4 Open stretch 4: floors 31 to 40
+
+_Needs: 6.3_
+
+A new enemy, the bomber, and the fourth original boss on floor 40.
+
+- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [ ] The simulated player checks floors 31, 35 and 40.
+
+### 6.5 Open stretch 5: floors 41 to 50
+
+_Needs: 6.4_
+
+A variant of the shooter, and the fifth original boss on floor 50.
+
+- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [ ] The simulated player checks floors 41, 45 and 50.
+
+### 6.6 Open stretch 6: floors 51 to 60
+
+_Needs: 6.5_
+
+A new enemy, the summoner, and Garm in a stronger form on floor 60.
+
+- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [ ] The simulated player checks floors 51, 55 and 60.
+
+### 6.7 Open stretch 7: floors 61 to 70
+
+_Needs: 6.6_
+
+A variant of the brute, and the second boss in a stronger form on floor 70.
+
+- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [ ] The simulated player checks floors 61, 65 and 70.
+
+### 6.8 Open stretch 8: floors 71 to 80
+
+_Needs: 6.7_
+
+A new enemy, the teleporting wraith, and the third boss in a stronger form on floor 80.
+
+- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [ ] The simulated player checks floors 71, 75 and 80.
+
+### 6.9 Open stretch 9: floors 81 to 90
+
+_Needs: 6.8_
+
+A second variant of the rusher, and the fourth boss in a stronger form on floor 90.
+
+- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [ ] The simulated player checks floors 81, 85 and 90.
+
+### 6.10 Open stretch 10: floors 91 to 100
+
+_Needs: 6.9_
+
+A second variant of the brute, and Hel, in a form of her own on floor 100.
+
+- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [ ] The simulated player checks floors 91, 95 and 100.
+
+## Still to be decided in their ticket
+
+- 6.2 to 6.5: who the four other original bosses are.
+- 6.2 to 6.10: the order of enemies and bosses above is a proposal.
+- 5.3: names and pasts of the heroes.

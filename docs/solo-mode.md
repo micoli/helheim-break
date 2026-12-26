@@ -13,6 +13,14 @@ Every figure is a **starting value**, to be tuned by the playtest.
 - The run is saved at each room, so that it can be played in several sittings.
 - This mode replaces the current run of six rooms. A save in the old format is dropped.
 
+### Size of rooms
+
+- The size of a room is random: from that of the rooms of the proof of concept up to twice their ground area, which is about 1.4 times their width and depth.
+- It does not depend on the floor: a small room may be met deep down, and a large one early.
+- It is drawn when the room is generated, then committed with it. The stock covers the whole range evenly.
+- Pits, blocks, props and spawns grow in number with the area, so that a large room is not an empty one. Enemies do not: the floor alone decides them.
+- In a room larger than the view, a mark at the edge of the screen shows where enemies out of sight are.
+
 ### Death and gates
 
 - Death ends the run: hero, equipment and hacksilver are lost, ashes are kept. Giving up counts as a death.
@@ -51,12 +59,14 @@ One weapon at a time. It decides the attack: chain, reach, arc, pace, melee or r
 
 | Weapon | Attribute | Berserker | Scout | Hunter | Völva |
 | --- | --- | --- | --- | --- | --- |
-| Two-handed axe | Strength | yes | | | |
-| Sword | Strength | yes | yes | | yes |
-| Spear | Dexterity | yes | yes | yes | |
-| Daggers | Dexterity | | yes | yes | yes |
-| Bow | Dexterity | | | yes | |
-| Rune staff | Magic | | | | yes |
+| Two-handed axe | Strength | open | | | |
+| Sword | Strength | open | open | | open |
+| Spear | Dexterity | unlock | unlock | unlock | |
+| Daggers | Dexterity | | open | open | unlock |
+| Bow | Dexterity | | | open | |
+| Rune staff | Magic | | | | open |
+
+*Open* weapons are there from the first run; the others are unlocked with ashes.
 
 ## Equipment
 
@@ -122,10 +132,10 @@ An illustrated screen, not a place to walk through. The player talks to its resi
 Ashes buy:
 
 - **Gifts**: health, starting attributes, a second dash, one revival per run.
-- **Unlocks**: classes, weapons, effects and floor items.
+- **Unlocks**: weapons, effects and floor items.
 - **Comfort**: more starting hacksilver, new draws of the offers at halts.
 
-Only the berserker can be played at first, with the sword and the axe. The other classes come at about one per hour of play.
+The four classes can be played from the first run, each with two weapons. None has to be unlocked.
 
 All gifts together at most double the power of a hero. The first stretch can be won without any by a good player, and in three to five runs by an average one.
 
@@ -156,12 +166,12 @@ All gifts together at most double the power of a hero. The first stretch can be 
 
 ## Deliveries
 
-Each one can be played on its own.
+Each one can be played on its own, and is split into [tickets](solo-mode-tickets.md).
 
 1. **The climb**: floors, difficulty, halts, attribute points, hacksilver. Berserker with sword and axe, floors 1 to 10, Garm.
-2. **Equipment**: slots, rarities, effects, floor items, elements and combinations.
-3. **The refuge**: ashes, gifts, unlocks, gates, profile with export and import. No gate leads anywhere until the second stretch exists.
-4. **Classes**: scout, hunter and völva with their weapons, one at a time.
+2. **Classes**: scout, hunter and völva with their open weapons, one at a time. The berserker is alone until then, while the loop is proved.
+3. **Equipment**: slots, rarities, effects, floor items, elements and combinations.
+4. **The refuge**: ashes, gifts, unlocks, gates, profile with export and import. No gate leads anywhere until the second stretch exists.
 5. **The story**: residents, dialogues, comments of Hel.
 6. **Stretches 2 to 10**, one at a time: enemies, scenery, boss.
 
