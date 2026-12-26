@@ -18,6 +18,15 @@
         "phone"
       ],
       "port": 5281
+    },
+    {
+      "name": "storybook",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "storybook"
+      ],
+      "port": 6006
     }
   ]
 }

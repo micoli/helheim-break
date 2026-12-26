@@ -22,6 +22,13 @@ A rogue-lite in a Norse setting. This is a proof of concept: five rooms, a boss,
 - *Try* plays the room as it is, saved or not. *Save* writes `src/shared/room/rooms/<name>.json`, to commit.
 - `npm run rooms:make -- <base seed> [tier]` generates the rooms again, except those saved from the editor.
 
+## Design system
+
+- `npm run storybook`: http://localhost:6006, with several components per page and the sizes of phones in the toolbar.
+- `src/design`: React components, on top of [Radix](https://www.radix-ui.com/primitives) for behaviour and accessibility. Import them from `src/design/index.ts`.
+- Colours, sizes and spacing are in `src/design/styles/tokens.css`. A test checks the contrast of the pairs listed in `src/design/foundations/contrast.ts`.
+- The game does not use it yet.
+
 ## Code
 
 - `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts` and `upgrades.ts`.

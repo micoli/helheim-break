@@ -1,0 +1,49 @@
+.button {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  color: var(--text-accent);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  touch-action: manipulation;
+  transition:
+    color var(--quick),
+    transform var(--quick);
+}
+.framed::before {
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  content: "";
+  background: var(--matter-stone);
+  outline: 1px solid var(--line);
+  outline-offset: 2px;
+  border: var(--stroke) solid var(--line-strong);
+  transform: rotate(45deg);
+  transition: border-color var(--quick);
+}
+.button:hover:enabled {
+  color: var(--text);
+}
+.framed:hover:enabled::before {
+  border-color: var(--gold-300);
+  box-shadow: var(--glow-ember);
+}
+.button:active:enabled {
+  transform: scale(0.93);
+}
+.button:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.framed svg {
+  width: 20px;
+  height: 20px;
+}

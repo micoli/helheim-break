@@ -1,0 +1,42 @@
+.switch {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+  background: var(--night-600);
+  border: var(--stroke) solid var(--bone-500);
+  border-radius: var(--radius-pill);
+  transition:
+    background var(--quick),
+    border-color var(--quick);
+}
+/* The finger gets 48px, the drawing stays slim. */
+.switch::before {
+  position: absolute;
+  inset: -10px 0;
+  content: "";
+}
+.thumb {
+  display: block;
+  width: 25px;
+  height: 25px;
+  background: var(--grain), radial-gradient(circle at 35% 30%, #d5d9dc, #868d93);
+  border-radius: 50%;
+  box-shadow: var(--elevation-1);
+  transform: translateX(2px);
+  transition: transform var(--quick);
+}
+.switch[data-state="checked"] {
+  background: var(--surface-sunken);
+  border-color: var(--line-strong);
+}
+.switch[data-state="checked"] .thumb {
+  background: var(--grain), radial-gradient(circle at 35% 30%, #f3d7a5, #a67c48);
+  transform: translateX(34px);
+}
+.switch[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

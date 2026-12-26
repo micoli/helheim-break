@@ -1,0 +1,23 @@
+.text {
+  max-width: 68ch;
+  margin: 0;
+  line-height: var(--leading-body);
+}
+.plain {
+  color: var(--text);
+}
+.soft {
+  color: var(--text-soft);
+}
+.muted {
+  color: var(--text-muted);
+}
+.accent {
+  color: var(--text-accent);
+}
+.body {
+  font-size: var(--size-body);
+}
+.small {
+  font-size: var(--size-small);
+}

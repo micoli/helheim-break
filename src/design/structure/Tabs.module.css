@@ -1,0 +1,50 @@
+.rail {
+  position: relative;
+}
+.rail::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  content: "";
+  border-block: 1px solid var(--line-strong);
+  mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+  pointer-events: none;
+}
+.list {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.list::before,
+.list::after {
+  flex: 1;
+  content: "";
+}
+.tab {
+  flex: none;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  transition: color var(--quick);
+}
+.tab:hover:enabled {
+  color: var(--text);
+}
+.tab:focus-visible {
+  outline-offset: -4px;
+}
+.tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.tab[data-state="active"] {
+  color: var(--text);
+  background: radial-gradient(50% 75% at 50% 100%, #ff9d4a80, transparent);
+}
+.content {
+  padding-top: var(--space-5);
+}

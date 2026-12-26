@@ -1,0 +1,12 @@
+.row,
+.column {
+  display: flex;
+  gap: var(--gap);
+}
+.row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.column {
+  flex-direction: column;
+}

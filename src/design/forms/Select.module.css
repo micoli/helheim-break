@@ -1,0 +1,45 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: var(--surface-sunken);
+  border: var(--stroke) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  transition: border-color var(--quick);
+}
+.value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trigger[data-placeholder] .value {
+  color: var(--text-muted);
+}
+.trigger:hover:enabled {
+  border-color: var(--gold-300);
+}
+.trigger[aria-invalid] {
+  border-color: var(--error);
+}
+.trigger:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+  border-color: var(--night-600);
+}
+.arrow {
+  display: flex;
+  color: var(--text-accent);
+  transition: transform var(--quick);
+}
+.trigger[data-state="open"] .arrow {
+  transform: rotate(180deg);
+}

@@ -1,0 +1,35 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: var(--space-3);
+  color: var(--text-soft);
+  background: var(--surface-stone);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+}
+.tag button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 34px;
+  margin-right: calc(-1 * var(--space-3));
+  padding: 0;
+  color: var(--text-accent);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.tag button::before {
+  position: absolute;
+  inset: -6px;
+  content: "";
+}
+.tag button:hover {
+  color: var(--text);
+}
+.tag button svg {
+  width: 14px;
+  height: 14px;
+}

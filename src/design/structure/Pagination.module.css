@@ -1,0 +1,49 @@
+.pagination,
+.pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page,
+.gap {
+  display: grid;
+  place-items: center;
+  width: clamp(38px, 11vw, var(--touch));
+  height: var(--touch);
+  padding: 0;
+  color: var(--text-soft);
+  font: inherit;
+}
+.page {
+  position: relative;
+  isolation: isolate;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.page::before {
+  position: absolute;
+  z-index: -1;
+  width: 27px;
+  height: 27px;
+  content: "";
+  border: var(--stroke) solid transparent;
+  transform: rotate(45deg);
+  transition: border-color var(--quick);
+}
+.page:hover::before {
+  border-color: var(--line-strong);
+}
+.page[aria-current] {
+  color: var(--text-on-gold);
+  font-weight: var(--weight-bold);
+}
+.page[aria-current]::before {
+  background: var(--gold-400);
+  border-color: var(--gold-300);
+}

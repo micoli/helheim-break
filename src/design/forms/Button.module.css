@@ -1,0 +1,77 @@
+.button {
+  --frame-fill: var(--matter-stone);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-5);
+  color: var(--text-accent);
+  font: inherit;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    color var(--quick),
+    filter var(--quick),
+    transform var(--quick);
+}
+.primary {
+  --frame-color: var(--gold-400);
+  min-height: 56px;
+  /* Room for the gems, which stick out. */
+  margin-inline: 8px;
+  padding-inline: var(--space-6);
+  color: var(--gold-300);
+  font-size: 1.1875rem;
+  font-weight: var(--weight-bold);
+}
+.danger {
+  --frame-color: var(--error);
+  --frame-fill: var(--grain), linear-gradient(#6e1f1a, #3c110f);
+  color: var(--text);
+}
+.tertiary {
+  padding-inline: var(--space-3);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 6px;
+}
+.wide {
+  width: 100%;
+}
+.primary.wide {
+  width: calc(100% - 16px);
+}
+.button:hover {
+  --frame-color: var(--gold-300);
+  --gem-color: var(--ice-300);
+  color: var(--text);
+  filter: drop-shadow(0 0 10px #ff9d4a66);
+}
+.danger:hover {
+  --frame-color: var(--text);
+  filter: drop-shadow(0 0 10px #f0807080);
+}
+.button:active {
+  transform: scale(0.97);
+}
+.button:disabled {
+  --frame-color: var(--night-600);
+  --gem-color: var(--night-600);
+  --frame-fill: var(--night-800);
+  color: var(--text-muted);
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}
+.button[aria-busy] {
+  cursor: progress;
+  transform: none;
+}

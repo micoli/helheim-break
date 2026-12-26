@@ -1,0 +1,26 @@
+.s,
+.m,
+.l,
+.xl {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.s {
+  --icon: 18px;
+}
+.m {
+  --icon: 24px;
+}
+.l {
+  --icon: 36px;
+}
+.xl {
+  --icon: 56px;
+  stroke-width: 1.2;
+}

@@ -1,0 +1,32 @@
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  min-height: 64px;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5);
+}
+.row:hover,
+.row:focus-within {
+  --frame-color: var(--gold-300);
+  --frame-fill: linear-gradient(90deg, #3a230f, #15100b 70%);
+}
+.label {
+  flex: 1 1 auto;
+}
+.control {
+  display: flex;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.stacked .control {
+  flex-basis: 55%;
+}
+@media (max-width: 480px) {
+  .stacked {
+    flex-direction: column;
+    align-items: stretch;
+    padding-block: var(--space-3);
+  }
+}

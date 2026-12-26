@@ -1,0 +1,45 @@
+.meter {
+  width: 100%;
+}
+.detail {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--size-small);
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  --shape: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+  position: relative;
+  height: 18px;
+  padding: 3px 5px;
+  background: linear-gradient(90deg, var(--line-strong), var(--gold-400) 50%, var(--line-strong));
+  clip-path: var(--shape);
+}
+.track::before {
+  position: absolute;
+  inset: 1.5px 2.5px;
+  content: "";
+  background: var(--surface-sunken);
+  clip-path: var(--shape);
+}
+.fill {
+  position: relative;
+  height: 100%;
+  background: var(--grain), linear-gradient(#ffffff40, transparent 60%), var(--fill, var(--gold-400));
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
+  width: calc(100% * var(--share));
+  transition: width var(--slow);
+}
+.health {
+  --fill: #5f9e52;
+}
+.special {
+  --fill: var(--ice-500);
+}
+.boss {
+  --fill: #b8362b;
+}
+.plain {
+  --fill: var(--gold-400);
+}

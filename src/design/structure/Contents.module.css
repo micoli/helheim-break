@@ -1,0 +1,33 @@
+.contents strong {
+  color: var(--text-accent);
+}
+.contents ol {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  border-left: var(--stroke) solid var(--line);
+}
+.contents a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  color: var(--text-soft);
+  text-decoration: none;
+}
+.contents a:hover {
+  color: var(--text);
+}
+.contents a[aria-current] {
+  color: var(--gold-300);
+}
+.contents a[aria-current]::before {
+  position: absolute;
+  left: -5px;
+  width: 8px;
+  height: 8px;
+  content: "";
+  background: var(--gold-300);
+  transform: rotate(45deg);
+}

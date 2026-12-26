@@ -1,0 +1,81 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.scroll {
+  overflow-x: auto;
+  background: var(--matter-night);
+  border: var(--stroke) solid var(--line-strong);
+  outline-offset: 2px;
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.table th {
+  padding: 0;
+  text-align: left;
+  background: #1d1710;
+  border-bottom: var(--stroke) solid var(--line-strong);
+}
+.table button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-accent);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.table button:focus-visible {
+  outline-offset: -3px;
+}
+.table th[aria-sort] button {
+  color: var(--gold-300);
+}
+.table td {
+  height: 52px;
+  padding: var(--space-2) var(--space-3);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.table td[data-number] {
+  font-variant-numeric: tabular-nums;
+}
+.table tr:last-child td {
+  border-bottom: 0;
+}
+.table tbody tr:hover td {
+  background-color: #2a1d10;
+}
+/* Rows keep their name in sight when a phone scrolls sideways. */
+.table :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.table td:first-child {
+  background-color: var(--surface-page);
+}
+.empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+.empty:empty {
+  display: none;
+}

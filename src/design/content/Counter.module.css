@@ -1,0 +1,18 @@
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+.counter {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  min-width: 20px;
+  padding: 0 5px;
+  color: var(--text);
+  font-size: 0.8125rem;
+  line-height: 20px;
+  text-align: center;
+  background: var(--blood-700);
+  outline: 1px solid var(--error);
+  pointer-events: none;
+}

@@ -1,0 +1,148 @@
+.host {
+  position: relative;
+  isolation: isolate;
+}
+.ornament {
+  --corner: 26px;
+  --inner: calc(var(--corner) * 7 / 40);
+  --cut: calc(var(--corner) * 18 / 40);
+  --end: 20px;
+  --worn-x: linear-gradient(
+    90deg,
+    currentColor,
+    color-mix(in srgb, currentColor 55%, transparent) 23%,
+    currentColor 41%,
+    currentColor 60%,
+    color-mix(in srgb, currentColor 60%, transparent) 78%,
+    currentColor
+  );
+  --worn-y: linear-gradient(currentColor, color-mix(in srgb, currentColor 60%, transparent) 55%, currentColor);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: var(--frame-color, var(--line-strong));
+  pointer-events: none;
+  transition: color var(--quick);
+}
+.ornament[data-size="s"] {
+  --corner: 15px;
+}
+.ornament[data-size="l"] {
+  --corner: 44px;
+}
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--frame-fill, var(--matter-night));
+}
+.lines,
+.ornament:is([data-frame="double"], [data-frame="key"]) .lines::after {
+  --length: 100%;
+  position: absolute;
+  inset: 0;
+  background:
+    var(--worn-x) top / var(--length) var(--stroke) no-repeat,
+    var(--worn-x) bottom / var(--length) var(--stroke) no-repeat,
+    var(--worn-y) left / var(--stroke) var(--length) no-repeat,
+    var(--worn-y) right / var(--stroke) var(--length) no-repeat;
+}
+.ornament:is([data-frame="double"], [data-frame="key"]) .lines::after {
+  content: "";
+  inset: var(--inner);
+}
+.ornament[data-frame="key"] .lines::after {
+  --length: calc(100% - 2 * (var(--corner) - var(--inner)));
+}
+.corner {
+  position: absolute;
+  width: var(--corner);
+  height: var(--corner);
+}
+.corner,
+.middle,
+.end svg {
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--stroke);
+}
+.ornament path {
+  vector-effect: non-scaling-stroke;
+}
+.corner[data-corner^="t"] {
+  top: calc(var(--stroke) / 2);
+}
+.corner[data-corner^="b"] {
+  bottom: calc(var(--stroke) / 2);
+}
+.corner[data-corner$="l"] {
+  left: calc(var(--stroke) / 2);
+}
+.corner[data-corner$="r"] {
+  right: calc(var(--stroke) / 2);
+}
+.corner[data-corner="tr"] {
+  transform: scaleX(-1);
+}
+.corner[data-corner="bl"] {
+  transform: scaleY(-1);
+}
+.corner[data-corner="br"] {
+  transform: scale(-1);
+}
+.ornament[data-frame="chamfer"] :is(.fill, .lines) {
+  clip-path: polygon(0 var(--cut), var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+.middle {
+  position: absolute;
+  left: 50%;
+  width: var(--corner);
+  transform: translateX(-50%);
+}
+.middle[data-side="top"] {
+  top: calc(var(--stroke) / 2);
+}
+.middle[data-side="bottom"] {
+  bottom: calc(var(--stroke) / 2);
+  transform: translateX(-50%) scaleY(-1);
+}
+.solid {
+  fill: currentColor;
+}
+.ornament:is([data-frame="gem"], [data-frame="hexagon"]) .fill {
+  clip-path: polygon(var(--end) 0, calc(100% - var(--end)) 0, 100% 50%, calc(100% - var(--end)) 100%, var(--end) 100%, 0 50%);
+}
+.ornament:is([data-frame="gem"], [data-frame="hexagon"]) .lines {
+  inset: 0 var(--end);
+  background:
+    var(--worn-x) top / 100% var(--stroke) no-repeat,
+    var(--worn-x) bottom / 100% var(--stroke) no-repeat;
+}
+.end {
+  position: absolute;
+  inset-block: calc(var(--stroke) / 2);
+  left: 0;
+  width: var(--end);
+}
+.end[data-side="right"] {
+  right: 0;
+  left: auto;
+  transform: scaleX(-1);
+}
+.end svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.end i {
+  position: absolute;
+  top: calc(50% - 5px);
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  background: var(--gem-color, var(--ice-500));
+  border: 1px solid var(--night-950);
+  outline: 1px solid currentColor;
+  transform: rotate(45deg);
+  transition: background var(--quick);
+}

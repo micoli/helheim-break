@@ -1,0 +1,15 @@
+.gold {
+  --tone: var(--gold-300);
+}
+.info {
+  --tone: var(--info);
+}
+.success {
+  --tone: var(--success);
+}
+.warning {
+  --tone: var(--warning);
+}
+.error {
+  --tone: var(--error);
+}

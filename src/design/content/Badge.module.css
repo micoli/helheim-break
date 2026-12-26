@@ -1,0 +1,14 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  padding: 2px 14px;
+  color: var(--tone);
+  font-size: var(--size-small);
+  line-height: 1.2;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--tone) 14%, var(--night-900));
+  border-block: 1px solid color-mix(in srgb, var(--tone) 60%, transparent);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+}
