@@ -19,10 +19,13 @@ import { ELEVATION, YAW } from './view.ts'
 import { Warnings } from './warnings.ts'
 
 const FOV = 26
-// How much of the ground is in view, from top to bottom.
+// How much of the ground is in view from top to bottom, on a wide screen.
 const SPAN = 12.5
-// The least in view from left to right, on screens that are not wide.
-const LEAST_WIDTH = 19
+// Narrower screens see from further away: less from side to side, but more from top to bottom.
+const WIDE = 1.55
+const STEP_BACK = 0.65
+// The share of a tall screen left free under the hero for the thumbs.
+const THUMBS = 0.07
 // How much the view leans from the hero to the centre of the room.
 const LEAN = 0.22
 const AIM_HEIGHT = 0.9
@@ -52,7 +55,7 @@ export class Stage {
   private readonly canvas: HTMLCanvasElement
   private readonly renderer: THREE.WebGLRenderer
   private readonly scene = new THREE.Scene()
-  private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 80)
+  private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 120)
   private readonly raycaster = new THREE.Raycaster()
   private readonly sun = new THREE.DirectionalLight(0xffe2bd, 2.3)
   private readonly resolution: Resolution
@@ -96,7 +99,8 @@ export class Stage {
     if (!clientWidth || !clientHeight) return
     this.renderer.setSize(clientWidth, clientHeight, false)
     this.camera.aspect = clientWidth / clientHeight
-    this.camera.updateProjectionMatrix()
+    const lift = clientHeight > clientWidth ? clientHeight * THUMBS : 0
+    this.camera.setViewOffset(clientWidth, clientHeight, 0, lift, clientWidth, clientHeight)
   }
 
   enter(room: Room, world: World): void {
@@ -249,7 +253,7 @@ export class Stage {
   private follow({ x, y }: Point, seconds: number): void {
     this.focus.lerp(new THREE.Vector3(x, 0, y).lerp(this.centre, LEAN), Math.min(1, seconds * 7))
     this.shake *= Math.exp(-9 * seconds)
-    const span = Math.max(SPAN, LEAST_WIDTH / this.camera.aspect)
+    const span = SPAN * Math.max(1, WIDE / this.camera.aspect) ** STEP_BACK
     const distance = span / 2 / Math.tan((FOV / 2) * THREE.MathUtils.DEG2RAD)
     const back = Math.cos(ELEVATION) * distance
     const [dx, dy] = [(Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake]

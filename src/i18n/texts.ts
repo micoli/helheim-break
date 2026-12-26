@@ -15,7 +15,6 @@ interface Texts {
   title: string
   tagline: string
   keys: string
-  turn: string
   sound: string
   mute: string
   room: (depth: number, total: number) => string
@@ -50,7 +49,6 @@ const fr: Texts = {
   title: 'Rogue Lite',
   tagline: 'Cinq salles, un boss, une seule vie.',
   keys: 'WASD (ZQSD) ou flèches : bouger · Clic ou J : attaque · Clic droit ou K : spéciale · Espace : dash · Échap : pause',
-  turn: 'Tournez votre téléphone',
   sound: 'Activer le son',
   mute: 'Couper le son',
   room: (depth, total) => `Salle ${depth}/${total}`,
@@ -102,7 +100,6 @@ const en: Texts = {
   title: 'Rogue Lite',
   tagline: 'Five rooms, one boss, a single life.',
   keys: 'WASD or arrows: move · Click or J: attack · Right click or K: special · Space: dash · Escape: pause',
-  turn: 'Turn your phone sideways',
   sound: 'Turn the sound on',
   mute: 'Turn the sound off',
   room: (depth, total) => `Room ${depth}/${total}`,

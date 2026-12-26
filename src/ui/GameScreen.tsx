@@ -15,15 +15,7 @@ export const GameScreen = ({ run, rooms, speaker, isTrial, onAgain, onQuit }: Pr
     const created = new Play(canvas.current!, { run, rooms, speaker, isTrial })
     setPlay(created)
     if (import.meta.env.DEV) Object.assign(window, { play: created })
-    // A phone turned upright hides the game behind a hint.
-    const upright = matchMedia('(pointer: coarse) and (orientation: portrait)')
-    const turn = () => upright.matches && created.pause(true)
-    turn()
-    upright.addEventListener('change', turn)
-    return () => {
-      upright.removeEventListener('change', turn)
-      created.dispose()
-    }
+    return () => created.dispose()
   }, [run, rooms, speaker, isTrial])
 
   return (

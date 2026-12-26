@@ -1,6 +1,6 @@
 # Rogue Lite
 
-A proof of concept: five rooms, a boss, a single life. Made for phones held sideways, playable on a computer. The words used here are defined in [GLOSSARY.md](GLOSSARY.md), and the main decisions are in [docs/adr](docs/adr).
+A proof of concept: five rooms, a boss, a single life. Made for phones, held upright or sideways, and playable on a computer. The words used here are defined in [GLOSSARY.md](GLOSSARY.md), and the main decisions are in [docs/adr](docs/adr).
 
 ## Play
 

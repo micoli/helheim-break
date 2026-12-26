@@ -7,7 +7,6 @@ import { type Run, startRun } from '../shared/world/run.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
 import { GameScreen } from './GameScreen.tsx'
-import { RotateHint } from './RotateHint.tsx'
 import { TitleScreen } from './TitleScreen.tsx'
 
 interface Session {
@@ -69,7 +68,6 @@ export const App = () => {
           onResume={() => saved && play({ run: saved, rooms: ROOMS, isTrial: false })}
         />
       )}
-      <RotateHint />
     </>
   )
 }
