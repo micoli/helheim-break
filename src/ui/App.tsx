@@ -4,12 +4,14 @@ import { T } from '../i18n/texts.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { type Draft, draftSchema } from '../shared/world/draft.ts'
+import type { ArmedPurchase } from '../shared/world/purchase.ts'
 import { buyHeal, climb, placePoints, type Run, startRun } from '../shared/world/run.ts'
 import { WEAPON_NAMES } from '../shared/world/weapons.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
 import { GameScreen } from './GameScreen.tsx'
 import { HaltScreen } from './HaltScreen.tsx'
+import { PreparationScreen } from './PreparationScreen.tsx'
 import { TitleScreen } from './TitleScreen.tsx'
 
 interface Session {
@@ -19,19 +21,19 @@ interface Session {
 }
 
 const isTrial = new URLSearchParams(location.search).has('try')
-// Until the first weapon is chosen, a way to try the others while developing: `?weapon=axe`.
-const askedWeapon = WEAPON_NAMES.find((name) => name === new URLSearchParams(location.search).get('weapon'))
-const firstWeapon = import.meta.env.DEV ? askedWeapon : undefined
+// A trial skips the preparation of a run, where the weapon is chosen: `?try&weapon=axe`.
+const trialWeapon = WEAPON_NAMES.find((name) => name === new URLSearchParams(location.search).get('weapon')) ?? 'sword'
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 const trialOf = ({ room, floor }: Draft): Session => {
-  const run = startRun(newSeed(), ROOMS, firstWeapon)
+  const run = startRun(newSeed(), ROOMS, { weapon: trialWeapon })
   return { run: { ...run, rooms: [room.id], floor }, rooms: [room], isTrial: true }
 }
 
 export const App = () => {
   const speaker = useMemo(() => new Speaker(), [])
   const [session, setSession] = useState<Session | null>(null)
+  const [isPreparing, setPreparing] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [message, setMessage] = useState('')
 
@@ -46,25 +48,30 @@ export const App = () => {
   const play = (next: Session) => {
     speaker.wake()
     goFullscreen()
+    setPreparing(false)
     setSession(next)
   }
-  const start = () => {
-    if (!isTrial) return play({ run: startRun(newSeed(), ROOMS, firstWeapon), rooms: ROOMS, isTrial: false })
-    if (draft) play(trialOf(draft))
+  const prepare = () => {
+    setSession(null)
+    setPreparing(true)
   }
+  const start = (purchase: ArmedPurchase) => play({ run: startRun(newSeed(), ROOMS, purchase), rooms: ROOMS, isTrial: false })
+  const startTrial = () => draft && play(trialOf(draft))
+  const begin = isTrial ? startTrial : prepare
   const goOn = useCallback((run: Run) => {
     saveRun(run)
     setSession((current) => current && { ...current, run })
   }, [])
   const saved = !session && !isTrial ? loadRun(ROOMS) : null
 
+  if (!session && isPreparing) return <PreparationScreen saved={saved} onStart={start} onBack={() => setPreparing(false)} />
   if (!session) {
     return (
       <TitleScreen
         saved={saved}
         message={message}
         canStart={!isTrial || !!draft}
-        onStart={start}
+        onStart={begin}
         onResume={() => saved && play({ run: saved, rooms: ROOMS, isTrial: false })}
       />
     )
@@ -91,5 +98,5 @@ export const App = () => {
       />
     )
   }
-  return <GameScreen key={run.rooms[0]! + run.chance.state} {...session} speaker={speaker} onHalt={goOn} onAgain={start} onQuit={quit} />
+  return <GameScreen key={run.rooms[0]! + run.chance.state} {...session} speaker={speaker} onHalt={goOn} onAgain={begin} onQuit={quit} />
 }

@@ -46,7 +46,7 @@ const choose = (offers: (DoorOffer | null)[], share: number): DoorOffer => {
 
 // A whole run of the simulated player, through the very steps of the game.
 export const playRun = (seed: number, weapon: WeaponName = 'sword'): Climb => {
-  let run = startRun(seed, ROOMS, weapon)
+  let run = startRun(seed, ROOMS, { weapon })
   const taken: DoorOffer[] = []
   const halts: Climb['halts'] = []
   const end = (won: boolean): Climb => ({

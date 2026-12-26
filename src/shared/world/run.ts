@@ -5,10 +5,10 @@ import { ATTRIBUTES, type Attributes, BERSERKER, pointsIn, withPoints } from './
 import { BOSS_FLOOR, fightOf } from './fight.ts'
 import { healPriceOn, rewardOn, STARTING_HACKSILVER, wholeOf } from './hacksilver.ts'
 import { createHero } from './hero.ts'
+import { type ArmedPurchase, costOf, isWithin } from './purchase.ts'
 import { HALT, HEAL_SHARE } from './rules.ts'
 import type { Hero, HeroSheet, World } from './state.ts'
 import { statsOf } from './upgrades.ts'
-import type { WeaponName } from './weapons.ts'
 import { createWorld } from './world.ts'
 
 export const LAST_FLOOR = BOSS_FLOOR
@@ -57,9 +57,10 @@ const withNextRoom = (chance: Chance, { floor, rooms, before }: Place, stock: re
 
 const maxHealthOf = (sheet: Omit<HeroSheet, 'health'>): number => statsOf({ ...sheet, upgrades: [] }).maxHealth
 
-export const startRun = (seed: number, stock: readonly RoomJson[], weapon: WeaponName = 'sword'): Run => {
+export const startRun = (seed: number, stock: readonly RoomJson[], purchase: ArmedPurchase, hacksilver = STARTING_HACKSILVER): Run => {
+  if (!isWithin(purchase, hacksilver)) throw new Error('This purchase is too dear')
   const chance = chanceOf(seed)
-  const hero = { attributes: BERSERKER, weapon }
+  const hero = { attributes: BERSERKER, weapon: purchase.weapon }
   return {
     version: 4,
     chance,
@@ -67,7 +68,7 @@ export const startRun = (seed: number, stock: readonly RoomJson[], weapon: Weapo
     reward: 'hacksilver',
     halt: null,
     heroes: [{ ...hero, health: maxHealthOf(hero) }],
-    hacksilver: STARTING_HACKSILVER,
+    hacksilver: hacksilver - costOf(purchase),
     time: 0,
     kills: 0,
   }

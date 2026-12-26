@@ -16,7 +16,7 @@ A rogue-lite in a Norse setting. For now, ten floors of five rooms, a boss, a si
 | Dash | small button | space, shift or L |
 | Pause | top right | escape or P |
 
-While developing, http://localhost:5280/?weapon=axe starts new runs with the axe, and `/?try&weapon=axe` does so for the room tried from the editor.
+A room tried from the editor skips the preparation of a run and is fought with the sword: add `&weapon=axe` to its address for the axe.
 
 ## Rooms
 
@@ -29,11 +29,11 @@ While developing, http://localhost:5280/?weapon=axe starts new runs with the axe
 - `npm run storybook`: http://localhost:6006, with several components per page and the sizes of phones in the toolbar.
 - `src/design`: React components, on top of [Radix](https://www.radix-ui.com/primitives) for behaviour and accessibility. Import them from `src/design/index.ts`.
 - Colours, sizes and spacing are in `src/design/styles/tokens.css`. A test checks the contrast of the pairs listed in `src/design/foundations/contrast.ts`.
-- The title, halt, pause and summary screens use it; the display shown during fights does not yet.
+- The title, preparation, halt, pause and summary screens use it; the display shown during fights does not yet.
 
 ## Code
 
-- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `weapons.ts`, `attributes.ts`, which says what a point is worth, `upgrades.ts`, `hacksilver.ts`, which holds the money and the prices, and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room, and from floor to floor through a halt.
+- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `weapons.ts`, `attributes.ts`, which says what a point is worth, `upgrades.ts`, `hacksilver.ts`, which holds the money and the prices, `purchase.ts`, which says what may be bought before a run, and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room, and from floor to floor through a halt.
 - `src/shared/room`: the format, checks and generator of rooms.
 - `src/playtest`: a simulated player that has to win every room, on several floors.
 - `src/game`: drawing and controls; `src/sound`: synthesized sounds; `src/ui`: screens; `src/i18n`: French and English.

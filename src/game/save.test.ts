@@ -5,7 +5,7 @@ import type { HeroSheet } from '../shared/world/state.ts'
 import { readRun } from './save.ts'
 
 describe('a saved run', () => {
-  const run = startRun(4, ROOMS)
+  const run = startRun(4, ROOMS, { weapon: 'sword' })
 
   it('is read back as it was', () => {
     expect(readRun(JSON.stringify(run), ROOMS)).toEqual(run)

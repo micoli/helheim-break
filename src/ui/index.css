@@ -316,6 +316,35 @@ body,
 .offer > div:last-child {
   justify-content: space-between;
 }
+.offer-head h3 {
+  flex: 1;
+}
+.class,
+.weapon {
+  padding: var(--space-3) var(--space-4);
+}
+.weapon {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.weapon-price {
+  justify-content: space-between;
+  margin-top: auto;
+}
+.coming {
+  grid-template-columns: repeat(3, 1fr);
+}
+.coming-class {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-2);
+  text-align: center;
+}
+.coming-class svg:not([data-corner]) {
+  opacity: 0.6;
+}
 .halt-actions {
   justify-content: center;
   padding: var(--space-2) var(--page-right) max(var(--space-2), env(safe-area-inset-bottom)) var(--page-left);

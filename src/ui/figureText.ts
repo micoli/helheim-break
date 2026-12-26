@@ -10,7 +10,8 @@ const formatOf = (options: Intl.NumberFormatOptions) => {
 export const percent = formatOf({ style: 'percent', maximumFractionDigits: 1 })
 export const amount = formatOf({ maximumFractionDigits: 0 })
 const points = formatOf({ maximumFractionDigits: 1 })
-const seconds = formatOf({ style: 'unit', unit: 'second', maximumFractionDigits: 2 })
+export const seconds = formatOf({ style: 'unit', unit: 'second', maximumFractionDigits: 2 })
+export const metres = formatOf({ style: 'unit', unit: 'meter', maximumFractionDigits: 1 })
 
 const TEXTS: Record<Figure, (value: number, weapon: WeaponName) => string> = {
   damage: (value, weapon) => points(value * WEAPONS[weapon].blows[0]!.damage),

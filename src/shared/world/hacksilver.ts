@@ -1,4 +1,5 @@
 import type { EnemyKind } from '../room/schema.ts'
+import type { WeaponName } from './weapons.ts'
 
 const DROPS: Record<EnemyKind, number> = { rusher: 0.5, shooter: 1, brute: 1.5, boss: 60 }
 
@@ -10,6 +11,9 @@ const FIGURES = {
 }
 
 export const STARTING_HACKSILVER = 100
+
+// The axe is worth more: it alone interrupts a brute.
+export const WEAPON_PRICES: Record<WeaponName, number> = { sword: 45, axe: 60 }
 
 const on = (floor: number, first: number, growth: number): number => first * (1 + (floor - 1) * growth)
 

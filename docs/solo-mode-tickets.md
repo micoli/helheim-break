@@ -86,8 +86,8 @@ _Needs: 1.6, 1.7_
 
 Before a run, a screen shows the class and sells the first weapon out of 100 hacksilver.
 
-- [ ] Only the berserker can be picked, until delivery 2.
-- [ ] A run cannot start without a weapon, and what is left is kept.
+- [x] Only the berserker can be picked, until delivery 2.
+- [x] A run cannot start without a weapon, and what is left is kept.
 
 ### 1.9 Face Garm on floor 10
 
