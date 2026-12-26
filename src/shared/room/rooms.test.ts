@@ -7,8 +7,8 @@ const BANDS = 10
 const FIGHT_ROOMS = ROOMS.filter(({ kind }) => kind === 'fight').sort((a, b) => areaOfRoom(a) - areaOfRoom(b))
 
 describe('the stock of rooms', () => {
-  it('has at least sixty fight rooms', () => {
-    expect(FIGHT_ROOMS.length).toBeGreaterThanOrEqual(60)
+  it('has at least a hundred fight rooms', () => {
+    expect(FIGHT_ROOMS.length).toBeGreaterThanOrEqual(100)
     expect(new Set(ROOMS.map(({ id }) => id)).size).toBe(ROOMS.length)
   })
 

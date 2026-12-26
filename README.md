@@ -22,7 +22,7 @@ A room tried from the editor skips the preparation of a run and is fought with t
 
 - http://localhost:5280/editor.html, on the computer that runs the server. It is not part of the build.
 - *Try* plays the room as it is, saved or not, on the floor of your choice. *Save* writes `src/shared/room/rooms/<name>.json`, to commit.
-- `npm run rooms:make -- <base seed> [room, from 1 to 60]` generates the fight rooms again, or a single one, except those saved from the editor. They are numbered from the smallest to the largest.
+- `npm run rooms:make -- <base seed> [room, from 1 to 100]` generates the fight rooms again, or a single one, except those saved from the editor. They are numbered from the smallest to the largest within each batch: 1 to 60, then 61 to 100.
 
 ## Design system
 

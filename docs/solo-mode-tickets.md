@@ -345,7 +345,7 @@ _Needs: 1.2_
 Ground, props, light and sounds depend on the stretch rather than on the room.
 
 - [ ] The same room is recognisable but looks different from one stretch to another.
-- [ ] The stock grows towards 100 rooms.
+- [x] The stock grows towards 100 rooms.
 
 ### 6.2 Open stretch 2: floors 11 to 20
 

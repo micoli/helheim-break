@@ -8,16 +8,25 @@ import { formatRoom } from '../../src/shared/room/format.ts'
 import { areaFrom, generateRoom, ROOM_AREA } from '../../src/shared/room/generate.ts'
 
 const DIR = resolve(import.meta.dirname, '../../src/shared/room/rooms')
-const COUNT = 60
+// Each batch spreads over the whole range of areas, so that adding one keeps the rooms before it.
+const BATCHES = [
+  { first: 1, count: 60 },
+  { first: 61, count: 40 },
+]
+const COUNT = BATCHES.reduce((total, { count }) => total + count, 0)
 const FIGHTS = 4
 const WINS = 3
 const SEEDS = 100_000
 
 const isEdited = (file: string) => existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).edited === true
 
-// Each room has a share of the range of areas to itself, the first ones being the smallest.
-const hasAreaOf = (number: number, seed: number): boolean =>
-  Math.floor(((areaFrom(seed) - ROOM_AREA.least) / (ROOM_AREA.most - ROOM_AREA.least)) * COUNT) === number - 1
+// Each room has a share of the range of areas to itself within its batch, the first ones being the smallest.
+const hasAreaOf = (number: number, seed: number): boolean => {
+  const batch = BATCHES.find(({ first, count }) => number < first + count)
+  if (!batch) return false
+  const share = (areaFrom(seed) - ROOM_AREA.least) / (ROOM_AREA.most - ROOM_AREA.least)
+  return Math.floor(share * batch.count) === number - batch.first
+}
 
 const makeRoom = (number: number, base: number): string => {
   const id = `fight-${String(number).padStart(2, '0')}`
