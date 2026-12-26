@@ -1,6 +1,6 @@
 # Helheim break
 
-A rogue-lite in a Norse setting. This is a proof of concept: five rooms, a boss, a single life. Made for phones, held upright or sideways, and playable on a computer. The words used here are defined in [GLOSSARY.md](GLOSSARY.md), and the main decisions are in [docs/adr](docs/adr).
+A rogue-lite in a Norse setting. This is a proof of concept: five rooms, a boss, a single life. Made for phones, held upright or sideways, and playable on a computer. The words used here are defined in [GLOSSARY.md](GLOSSARY.md), and the main decisions are in [docs/adr](docs/adr). The solo mode to come is described in [docs/solo-mode.md](docs/solo-mode.md).
 
 ## Play
 
