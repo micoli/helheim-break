@@ -118,10 +118,26 @@ One screen between two floors, in this order:
 
 The first stretch keeps the rusher, the shooter and the brute. The nine others bring four new enemies (summoner, shield bearer, bomber, teleporting wraith) and five variants of existing ones, told apart by colour and outline.
 
+So that a stretch does not look like the one before, two of its ordinary enemies also get a look of their own: same rules, another model. A new enemy or a variant may come back in the waves of later stretches.
+
+| Stretch | Place | Novelty | Ordinary enemies with a look of their own | Boss |
+| --- | --- | --- | --- | --- |
+| 1 | Gates of Helheim | | | Garm |
+| 2 | Gjallarbrú, the bridge over Gjöll | shield bearer | oathbreaker (rusher), bridge watcher (shooter) | Módgud |
+| 3 | Náströnd, the shore of corpses | venomous rusher | drowned (shooter), bloated (brute) | Nídhögg |
+| 4 | Naglfar, the ship of nails | bomber | deckhand (rusher), oarsman (brute) | Hrym |
+| 5 | The crags of the wind | gale shooter | plucked (rusher), crag breaker (brute) | Hræsvelg |
+| 6 | Gnipahellir, the cave of Garm | summoner | whelp, a small hound (rusher), cave watcher (shooter) | Garm, unbound |
+| 7 | The Iron Wood | iron brute | wolfskin (rusher), wood stalker (shooter) | Módgud, doubled |
+| 8 | The roots of Yggdrasil | teleporting wraith | root seer (shooter), barkskin (brute) | Nídhögg, gorged |
+| 9 | The frozen sea | frost rusher | ice watcher (shooter), rime brute (brute) | Hrym, rimed |
+| 10 | Éljúdnir, the hall of Hel | hall brute | servant (rusher), hall guard (shooter) | Hel |
+
 ### Bosses
 
 - Garm, the hound that guards Helheim, holds floor 10 and is built from the current boss. Hel holds floor 100, in a form of her own.
-- Five original bosses, Garm included, hold five floors. Four of them come back later in a stronger form, with new attacks. With Hel, that makes ten.
+- Five original bosses hold floors 10 to 50: Garm, Módgud the keeper of the bridge, Nídhögg the dragon that gnaws corpses, Hrym the giant at the helm of Naglfar, and Hræsvelg the giant eagle whose wings make the wind.
+- The first four come back on floors 60 to 90 in a stronger form, with new attacks. Hræsvelg does not. With Hel, that makes ten.
 
 ## Between runs
 
@@ -174,6 +190,8 @@ Each one can be played on its own, and is split into [tickets](solo-mode-tickets
 4. **The refuge**: ashes, gifts, unlocks, gates, profile with export and import. No gate leads anywhere until the second stretch exists.
 5. **The story**: residents, dialogues, comments of Hel.
 6. **Stretches 2 to 10**, one at a time: enemies, scenery, boss.
+
+Models are made in batches alongside, each one ahead of the ticket that uses it.
 
 ## Left out for now
 

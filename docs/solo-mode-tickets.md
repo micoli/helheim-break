@@ -1,6 +1,6 @@
 # Tickets of the solo mode
 
-How [solo-mode.md](solo-mode.md) gets built, one delivery after another. Each ticket fits one branch, leaves the game playable since `main` is deployed, and comes with tests and texts in French and English.
+How [solo-mode.md](solo-mode.md) gets built, one delivery after another. Each ticket fits one branch (7.1 aside), leaves the game playable since `main` is deployed, and comes with tests and texts in French and English.
 
 This file is the only place where tickets are kept: the branch that carries one out ticks its boxes.
 
@@ -75,6 +75,8 @@ Enemies and rooms give hacksilver, which is spent at the halt.
 
 _Needs: 1.5_
 
+_Models: `hero`, `sword`, `axe`_
+
 The weapon decides the chain, reach, arc and pace of the attack, as plain data.
 
 - [x] The two weapons are clearly different to play, and both are visible in the hands of the hero.
@@ -84,6 +86,8 @@ The weapon decides the chain, reach, arc and pace of the attack, as plain data.
 
 _Needs: 1.6, 1.7_
 
+_Models: `hero`, `sword`, `axe`_
+
 Before a run, a screen shows the class and sells the first weapon out of 100 hacksilver.
 
 - [x] Only the berserker can be picked, until delivery 2.
@@ -92,6 +96,8 @@ Before a run, a screen shows the class and sells the first weapon out of 100 hac
 ### 1.9 Face Garm on floor 10
 
 _Needs: 1.4_
+
+_Models: `garm`_
 
 The current boss becomes Garm, the hound that guards Helheim.
 
@@ -120,13 +126,17 @@ The simulated player tries pairs of a room and a floor, with typical attributes 
 
 _Needs: 1.8_
 
+_Models: `hero`, which stands for the berserker_
+
 Class, starting attributes, special and allowed weapons become plain data, the berserker being the first.
 
 - [ ] Nothing changes in play.
 
 ### 2.2 Play the scout
 
-_Needs: 2.1_
+_Needs: 2.1, 7.1 (scout)_
+
+_Models: `scout`, `daggers`, `sword`_
 
 The scout and their flash across the room, with the daggers or the sword.
 
@@ -134,7 +144,9 @@ The scout and their flash across the room, with the daggers or the sword.
 
 ### 2.3 Play the hunter
 
-_Needs: 2.2_
+_Needs: 2.2, 7.1 (hunter)_
+
+_Models: `hunter`, `bow`, `daggers`_
 
 The hunter and their fan of arrows, with the bow or the daggers.
 
@@ -144,7 +156,9 @@ The hunter and their fan of arrows, with the bow or the daggers.
 
 ### 2.4 Play the völva
 
-_Needs: 2.1_
+_Needs: 2.1, 7.1 (völva)_
+
+_Models: `volva`, `rune-staff`, `sword`_
 
 The völva and their circle of runes that hurts and slows, with the rune staff or the sword.
 
@@ -201,7 +215,9 @@ Doors may also offer a floor item, picked among three once the fight is won.
 
 ### 3.5 Find floor items in chests
 
-_Needs: 3.4_
+_Needs: 3.4, 7.1 (chest)_
+
+_Models: `chest`_
 
 Some rooms hold a chest that gives a floor item once the fight is won.
 
@@ -266,7 +282,9 @@ Health, starting attributes, a second dash and one revival per run can be bought
 
 ### 4.5 Unlock content and comfort with ashes
 
-_Needs: 4.3, 3.6, 2.3, 2.4_
+_Needs: 4.3, 3.6, 2.3, 2.4, 7.1 (spear)_
+
+_Models: `spear`, `daggers`_
 
 Effects, floor items, starting hacksilver and draws of offers can be bought.
 
@@ -342,50 +360,61 @@ Beating Hel ends the story of the hero, and the escape of all four gives the tru
 
 _Needs: 1.2_
 
-Ground, props, light and sounds depend on the stretch rather than on the room.
+Ground, props, light, sounds and the look of ordinary enemies depend on the stretch rather than on the room.
 
 - [ ] The same room is recognisable but looks different from one stretch to another.
 - [x] The stock grows towards 100 rooms.
+- [ ] A stretch may give a kind of enemy another model, and a prop another one of the same footprint, without touching rules or rooms.
 
 ### 6.2 Open stretch 2: floors 11 to 20
 
-_Needs: 6.1, 4.6, 3.7_
+_Needs: 6.1, 4.6, 3.7, 7.1 (stretch 2)_
 
-A new enemy, the shield bearer, and the second original boss on floor 20.
+_Models: `shield-bearer`; looks `oathbreaker`, `bridge-watcher`; boss `modgud`; props `bridge-pillar`, `chain-coil`_
+
+A new enemy, the shield bearer, and Módgud, the keeper of the bridge, on floor 20.
 
 - [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
 - [ ] The simulated player checks floors 11, 15 and 20.
 
 ### 6.3 Open stretch 3: floors 21 to 30
 
-_Needs: 6.2_
+_Needs: 6.2, 7.1 (stretch 3)_
 
-A variant of the rusher, and the third original boss on floor 30.
+_Models: `venom-rusher`; looks `drowned`, `bloated`; boss `nidhogg`; props `bone-heap`, `serpent-totem`_
+
+A variant of the rusher, and Nídhögg, the dragon that gnaws corpses, on floor 30.
 
 - [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
 - [ ] The simulated player checks floors 21, 25 and 30.
 
 ### 6.4 Open stretch 4: floors 31 to 40
 
-_Needs: 6.3_
+_Needs: 6.3, 7.1 (stretch 4)_
 
-A new enemy, the bomber, and the fourth original boss on floor 40.
+_Models: `bomber`; looks `deckhand`, `oarsman`; boss `hrym`; props `keel-ribs`, `rowing-bench`_
+
+A new enemy, the bomber, and Hrym, the giant at the helm of Naglfar, on floor 40.
 
 - [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
 - [ ] The simulated player checks floors 31, 35 and 40.
 
 ### 6.5 Open stretch 5: floors 41 to 50
 
-_Needs: 6.4_
+_Needs: 6.4, 7.1 (stretch 5)_
 
-A variant of the shooter, and the fifth original boss on floor 50.
+_Models: `gale-shooter`; looks `plucked`, `crag-breaker`; boss `hraesvelg`; props `nest`, `feather-cairn`_
+
+A variant of the shooter, and Hræsvelg, the giant eagle, on floor 50.
 
 - [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
 - [ ] The simulated player checks floors 41, 45 and 50.
 
 ### 6.6 Open stretch 6: floors 51 to 60
 
-_Needs: 6.5_
+_Needs: 6.5, 7.1 (stretch 6)_
+
+_Models: `summoner`; looks `whelp`, `cave-watcher`; boss `garm-unbound`; props `stalagmites`, `kennel-post`_
 
 A new enemy, the summoner, and Garm in a stronger form on floor 60.
 
@@ -394,42 +423,117 @@ A new enemy, the summoner, and Garm in a stronger form on floor 60.
 
 ### 6.7 Open stretch 7: floors 61 to 70
 
-_Needs: 6.6_
+_Needs: 6.6, 7.1 (stretch 7)_
 
-A variant of the brute, and the second boss in a stronger form on floor 70.
+_Models: `iron-brute`; looks `wolfskin`, `wood-stalker`; boss `modgud-doubled`; props `iron-tree`, `iron-stump`_
+
+A variant of the brute, and Módgud in a stronger form on floor 70.
 
 - [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
 - [ ] The simulated player checks floors 61, 65 and 70.
 
 ### 6.8 Open stretch 8: floors 71 to 80
 
-_Needs: 6.7_
+_Needs: 6.7, 7.1 (stretch 8)_
 
-A new enemy, the teleporting wraith, and the third boss in a stronger form on floor 80.
+_Models: `wraith`; looks `root-seer`, `barkskin`; boss `nidhogg-gorged`; props `gnawed-root`, `amber-knot`_
+
+A new enemy, the teleporting wraith, and Nídhögg in a stronger form on floor 80.
 
 - [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
 - [ ] The simulated player checks floors 71, 75 and 80.
 
 ### 6.9 Open stretch 9: floors 81 to 90
 
-_Needs: 6.8_
+_Needs: 6.8, 7.1 (stretch 9)_
 
-A second variant of the rusher, and the fourth boss in a stronger form on floor 90.
+_Models: `frost-rusher`; looks `ice-watcher`, `rime-brute`; boss `hrym-rimed`; props `ice-shard`, `frozen-cask`_
+
+A second variant of the rusher, and Hrym in a stronger form on floor 90.
 
 - [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
 - [ ] The simulated player checks floors 81, 85 and 90.
 
 ### 6.10 Open stretch 10: floors 91 to 100
 
-_Needs: 6.9_
+_Needs: 6.9, 7.1 (stretch 10)_
+
+_Models: `hall-brute`; looks `hall-servant`, `hall-guard`; boss `hel`; props `hall-pillar`, `brazier`_
 
 A second variant of the brute, and Hel, in a form of her own on floor 100.
 
 - [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
 - [ ] The simulated player checks floors 91, 95 and 100.
 
+## 7. Models
+
+### 7.1 Model what the next deliveries show
+
+_Needs: nothing_
+
+Characters, weapons and props are written as code in `tools/props` and made into `public/models` with `npm run models`. This ticket is the exception to one branch per ticket: each batch is a branch of its own, done before the ticket that uses it.
+
+Already there: `hero`, `rusher`, `shooter`, `brute`, `garm`, `sword`, `axe` and the twelve props of the catalog.
+
+Classes and equipment:
+
+| Batch | Models |
+| --- | --- |
+| Scout | `scout`, `daggers` |
+| Hunter | `hunter`, `bow` |
+| Völva | `volva`, `rune-staff` |
+| Chest | `chest` |
+| Spear | `spear` |
+
+Stretches, with the kind whose rules a look keeps, and the prop whose footprint a new one takes:
+
+| Stretch | New enemy or variant | Looks | Boss | Props |
+| --- | --- | --- | --- | --- |
+| 2 | `shield-bearer` | `oathbreaker` (rusher), `bridge-watcher` (shooter) | `modgud` | `bridge-pillar` (statue), `chain-coil` (barrel) |
+| 3 | `venom-rusher` | `drowned` (shooter), `bloated` (brute) | `nidhogg` | `bone-heap` (rock), `serpent-totem` (statue) |
+| 4 | `bomber` | `deckhand` (rusher), `oarsman` (brute) | `hrym` | `keel-ribs` (logs), `rowing-bench` (crate-long) |
+| 5 | `gale-shooter` | `plucked` (rusher), `crag-breaker` (brute) | `hraesvelg` | `nest` (big-rock), `feather-cairn` (rock) |
+| 6 | `summoner` | `whelp` (rusher), `cave-watcher` (shooter) | `garm-unbound` | `stalagmites` (big-rock), `kennel-post` (lamppost) |
+| 7 | `iron-brute` | `wolfskin` (rusher), `wood-stalker` (shooter) | `modgud-doubled` | `iron-tree` (lamppost), `iron-stump` (well) |
+| 8 | `wraith` | `root-seer` (shooter), `barkskin` (brute) | `nidhogg-gorged` | `gnawed-root` (logs), `amber-knot` (rock) |
+| 9 | `frost-rusher` | `ice-watcher` (shooter), `rime-brute` (brute) | `hrym-rimed` | `ice-shard` (big-rock), `frozen-cask` (barrel) |
+| 10 | `hall-brute` | `hall-servant` (rusher), `hall-guard` (shooter) | `hel` | `hall-pillar` (statue), `brazier` (barrel) |
+
+How they are made:
+
+- Looks and variants are outfits of `person`, with other colours, headgear and weapon. `whelp` is the exception: a small, simpler `hound`, with its bones and moves.
+- `garm-unbound`, `modgud-doubled`, `nidhogg-gorged` and `hrym-rimed` start from the model of the first form and change its colours and a few parts.
+- `modgud`, `hrym` and `hel` start from `person`, at another scale, and new enemies too.
+- `nidhogg` and `hraesvelg` need bones and moves of their own, as Garm did. The model of `hraesvelg` came before the prototype of his wind, which may change his moves.
+
+Each enemy and each boss also has clips in its file, written in `tools/props/clips`: `idle`, `move`, then at least two moves of its own for an enemy and three for a boss. `npm run glb-viewer` plays them. The game does not: it still draws its poses itself, so each ticket of a stretch either plays the clips or takes its poses from them.
+
+For every batch:
+
+- [x] A model stays within the triangle budget of `npm run models`, or the branch says why not.
+- [ ] Enemies of a stretch are told apart by their outline, not by colour alone, at the size of a phone. To check in the game, once they are in it.
+- [ ] A look is still recognised as its kind: same build, same way of holding its weapon. `whelp` aside.
+- [x] The catalog test covers the new models, and props keep the footprint of the one they replace.
+
+Batches done:
+
+- [x] Scout, for 2.2.
+- [x] Hunter, for 2.3.
+- [x] Völva, for 2.4.
+- [x] Chest, for 3.5.
+- [x] Spear, for 4.5.
+- [x] Stretch 2, for 6.2.
+- [x] Stretch 3, for 6.3.
+- [x] Stretch 4, for 6.4.
+- [x] Stretch 5, for 6.5.
+- [x] Stretch 6, for 6.6.
+- [x] Stretch 7, for 6.7.
+- [x] Stretch 8, for 6.8.
+- [x] Stretch 9, for 6.9.
+- [x] Stretch 10, for 6.10.
+
 ## Still to be decided in their ticket
 
-- 6.2 to 6.5: who the four other original bosses are.
-- 6.2 to 6.10: the order of enemies and bosses above is a proposal.
+- 6.2 to 6.5: the attacks of the four other original bosses. The clips of their models are proposals. The wind of Hræsvelg is tried in a prototype before the rest of his fight.
+- 6.2 to 6.10: the order of enemies above, their looks and the props are a proposal. Bosses are settled.
 - 5.3: names and pasts of the heroes.
