@@ -66,7 +66,7 @@ const RECIPES = {
       delay: i * 0.09,
     })),
   },
-  upgrade: {
+  reward: {
     tones: [523, 659, 880].map((note, i) => ({
       wave: 'sine' as const,
       from: note,
@@ -113,7 +113,7 @@ const soundOf = (event: GameEvent): SoundName | null => {
     case 'hero-died':
       return 'hurt'
     case 'hero-revived':
-      return 'upgrade'
+      return 'reward'
     case 'struck':
       if (event.move === 'shot' || event.move === 'volley' || event.move === 'nova') return 'shot'
       return event.move === 'stomp' ? 'boom' : 'heavy'

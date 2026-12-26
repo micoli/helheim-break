@@ -1,15 +1,21 @@
-import type { DoorOffer } from '../shared/world/run.ts'
 import type { UpgradeId } from '../shared/world/upgrades.ts'
 
 interface Texts {
   start: string
   resume: string
-  resumeRun: (room: number) => string
   restart: string
+  resumeRun: (place: string) => string
   quit: string
+  saveAndQuit: string
+  saveNote: string
+  giveUp: string
+  giveUpAsk: string
+  giveUpWarning: string
+  keepFighting: string
   paused: string
   won: string
   lost: string
+  abandoned: string
   trialWon: string
   again: string
   title: string
@@ -17,11 +23,10 @@ interface Texts {
   keys: string
   sound: string
   mute: string
-  room: (depth: number, total: number) => string
-  bossRoom: string
+  place: (floor: number, room: number, rooms: number) => string
+  bossPlace: (floor: number) => string
   boss: string
   wave: (wave: number, waves: number) => string
-  choose: string
   doors: string
   attack: string
   special: string
@@ -31,31 +36,36 @@ interface Texts {
   kills: string
   reached: string
   noDraft: string
-  offers: Record<DoorOffer, string>
   upgrades: Record<UpgradeId, { name: string; effect: string }>
 }
 
 const fr: Texts = {
   start: 'Nouvelle run',
   resume: 'Reprendre',
-  resumeRun: (room) => `Reprendre (salle ${room})`,
   restart: 'Recommencer',
+  resumeRun: (place) => `Reprendre (${place})`,
   quit: 'Quitter',
+  saveAndQuit: 'Sauvegarder et quitter',
+  saveNote: 'La run est sauvegardée : elle reprendra au début de cette salle.',
+  giveUp: 'Abandonner la run',
+  giveUpAsk: 'Abandonner la run ?',
+  giveUpWarning: 'Elle prendra fin ici, comme après une mort, et ne pourra pas être reprise.',
+  keepFighting: 'Continuer',
   paused: 'Pause',
   won: 'Victoire',
   lost: 'Vous êtes mort',
+  abandoned: 'Run abandonnée',
   trialWon: 'Salle terminée',
   again: 'Rejouer',
   title: 'Helheim break',
-  tagline: 'Cinq salles, un jarl, une seule vie pour fuir Helheim.',
+  tagline: 'Dix étages, un jarl, une seule vie pour fuir Helheim.',
   keys: 'WASD (ZQSD) ou flèches : bouger · Clic ou J : attaque · Clic droit ou K : spéciale · Espace : dash · Échap : pause',
   sound: 'Activer le son',
   mute: 'Couper le son',
-  room: (depth, total) => `Salle ${depth}/${total}`,
-  bossRoom: 'Boss',
+  place: (floor, room, rooms) => `Étage ${floor} · ${room}/${rooms}`,
+  bossPlace: (floor) => `Étage ${floor} · Boss`,
   boss: 'Le Jarl déchu',
   wave: (wave, waves) => `Vague ${wave}/${waves}`,
-  choose: 'Choisissez une amélioration',
   doors: 'Prenez une porte',
   attack: 'Attaque',
   special: 'Spéciale',
@@ -63,9 +73,8 @@ const fr: Texts = {
   pause: 'Pause',
   time: 'Temps',
   kills: 'Ennemis vaincus',
-  reached: 'Salle atteinte',
+  reached: 'Atteint',
   noDraft: "Aucune salle à essayer : lancez l'essai depuis l'éditeur.",
-  offers: { attack: 'Attaque', special: 'Spéciale', dash: 'Dash', health: 'Santé', heal: 'Soin', boss: 'Boss' },
   upgrades: {
     sharp: { name: 'Lame affûtée', effect: "+25 % de dégâts d'attaque" },
     swift: { name: 'Main leste', effect: "+20 % de vitesse d'attaque" },
@@ -89,24 +98,30 @@ const fr: Texts = {
 const en: Texts = {
   start: 'New run',
   resume: 'Resume',
-  resumeRun: (room) => `Resume (room ${room})`,
   restart: 'Start over',
+  resumeRun: (place) => `Resume (${place})`,
   quit: 'Quit',
+  saveAndQuit: 'Save and quit',
+  saveNote: 'The run is saved: it will go on from the start of this room.',
+  giveUp: 'Give up the run',
+  giveUpAsk: 'Give up the run?',
+  giveUpWarning: 'It will end here, as after a death, and cannot be resumed.',
+  keepFighting: 'Keep going',
   paused: 'Paused',
   won: 'Victory',
   lost: 'You died',
+  abandoned: 'Run given up',
   trialWon: 'Room cleared',
   again: 'Play again',
   title: 'Helheim break',
-  tagline: 'Five rooms, one jarl, a single life to flee Helheim.',
+  tagline: 'Ten floors, one jarl, a single life to flee Helheim.',
   keys: 'WASD or arrows: move · Click or J: attack · Right click or K: special · Space: dash · Escape: pause',
   sound: 'Turn the sound on',
   mute: 'Turn the sound off',
-  room: (depth, total) => `Room ${depth}/${total}`,
-  bossRoom: 'Boss',
+  place: (floor, room, rooms) => `Floor ${floor} · ${room}/${rooms}`,
+  bossPlace: (floor) => `Floor ${floor} · Boss`,
   boss: 'The Fallen Jarl',
   wave: (wave, waves) => `Wave ${wave}/${waves}`,
-  choose: 'Choose an upgrade',
   doors: 'Take a door',
   attack: 'Attack',
   special: 'Special',
@@ -114,9 +129,8 @@ const en: Texts = {
   pause: 'Pause',
   time: 'Time',
   kills: 'Enemies beaten',
-  reached: 'Room reached',
+  reached: 'Reached',
   noDraft: 'No room to try: start the trial from the editor.',
-  offers: { attack: 'Attack', special: 'Special', dash: 'Dash', health: 'Health', heal: 'Heal', boss: 'Boss' },
   upgrades: {
     sharp: { name: 'Sharp blade', effect: '+25% attack damage' },
     swift: { name: 'Swift hand', effect: '+20% attack speed' },

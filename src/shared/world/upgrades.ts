@@ -1,9 +1,6 @@
-import { type Chance, shuffled } from '../random.ts'
 import { HERO } from './rules.ts'
 
-export const UPGRADE_KINDS = ['attack', 'special', 'dash', 'health'] as const
-export type UpgradeKind = (typeof UPGRADE_KINDS)[number]
-export type RewardKind = UpgradeKind | 'heal'
+type UpgradeKind = 'attack' | 'special' | 'dash' | 'health'
 
 export interface Stats {
   maxHealth: number
@@ -50,7 +47,7 @@ interface Upgrade {
   apply: (stats: Stats) => void
 }
 
-export const UPGRADES = {
+const UPGRADES = {
   sharp: { kind: 'attack', most: 3, apply: (stats) => (stats.damage *= 1.25) },
   swift: { kind: 'attack', most: 2, apply: (stats) => (stats.haste *= 1.2) },
   long: { kind: 'attack', most: 2, apply: (stats) => (stats.reach *= 1.2) },
@@ -70,19 +67,9 @@ export const UPGRADES = {
 } satisfies Record<string, Upgrade>
 
 export type UpgradeId = keyof typeof UPGRADES
-export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[]
 
 export const statsOf = (upgrades: readonly UpgradeId[]): Stats => {
   const stats = { ...BASE }
   for (const id of upgrades) UPGRADES[id].apply(stats)
   return stats
-}
-
-const CHOICES = 3
-
-export const choicesOf = (chance: Chance, kind: UpgradeKind, owned: readonly UpgradeId[]): UpgradeId[] => {
-  const left = UPGRADE_IDS.filter((id) => owned.filter((each) => each === id).length < UPGRADES[id].most)
-  const wanted = shuffled(chance, left.filter((id) => UPGRADES[id].kind === kind)) // biome-ignore format: a line
-  const others = shuffled(chance, left.filter((id) => UPGRADES[id].kind !== kind)) // biome-ignore format: a line
-  return [...wanted, ...others].slice(0, CHOICES)
 }

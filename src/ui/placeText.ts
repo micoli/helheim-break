@@ -1,0 +1,7 @@
+import { T } from '../i18n/texts.ts'
+import { isLastRoom, ROOMS_PER_FLOOR, type Run } from '../shared/world/run.ts'
+
+export const placeText = (floor: number, room: number, isBossRoom: boolean): string =>
+  isBossRoom ? T.bossPlace(floor) : T.place(floor, room, ROOMS_PER_FLOOR)
+
+export const placeOfRun = (run: Run): string => placeText(run.floor, run.rooms.length, isLastRoom(run))

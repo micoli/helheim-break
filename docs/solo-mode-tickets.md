@@ -44,11 +44,11 @@ _Needs: 1.1_
 
 A run goes through floors 1 to 10, the last room of the tenth being the boss room. It replaces the run of six rooms.
 
-- [ ] A room never comes twice on the same floor.
-- [ ] The run is saved at each room in a new format, and an old save is dropped without an error.
-- [ ] The display shows the floor and the room (3/5).
-- [ ] Death and giving up end the run; beating the boss wins it.
-- [ ] Upgrades picked after a room go away; their catalogue is kept for 3.3. Until 1.6, rooms only give heals.
+- [x] A room never comes twice on the same floor.
+- [x] The run is saved at each room in a new format, and an old save is dropped without an error.
+- [x] The display shows the floor and the room (3/5).
+- [x] Death and giving up end the run; beating the boss wins it.
+- [x] Upgrades picked after a room go away; their catalogue is kept for 3.3. Until 1.6, rooms only give heals.
 
 ### 1.5 Rest at a halt and place attribute points
 

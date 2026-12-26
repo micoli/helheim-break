@@ -1,33 +1,27 @@
 import { z } from 'zod'
 import type { RoomJson } from '../shared/room/schema.ts'
-import { FLOORS } from '../shared/world/fight.ts'
-import { FLOORS_OF_RUN, type Run } from '../shared/world/run.ts'
-import { UPGRADE_IDS, UPGRADE_KINDS } from '../shared/world/upgrades.ts'
+import { LAST_FLOOR, ROOMS_PER_FLOOR, type Run } from '../shared/world/run.ts'
 
 const KEY = 'helheim-break.run'
 
 const runSchema: z.ZodType<Run> = z.object({
-  version: z.literal(1),
+  version: z.literal(2),
   chance: z.object({ state: z.number() }),
-  depth: z
-    .number()
-    .int()
-    .min(0)
-    .max(FLOORS_OF_RUN.length - 1),
-  floor: z.number().int().min(1).max(FLOORS),
-  rooms: z.array(z.string()).min(1),
-  reward: z.enum([...UPGRADE_KINDS, 'heal']).nullable(),
-  heroes: z.array(z.object({ health: z.number().positive(), upgrades: z.array(z.enum(UPGRADE_IDS)), revivesUsed: z.number() })).min(1),
+  floor: z.number().int().min(1).max(LAST_FLOOR),
+  rooms: z.array(z.string()).min(1).max(ROOMS_PER_FLOOR),
+  before: z.array(z.string()).max(ROOMS_PER_FLOOR),
+  reward: z.literal('heal').nullable(),
+  heroes: z.array(z.object({ health: z.number().positive() })).min(1),
   time: z.number(),
   kills: z.number(),
 })
 
-// Null as well when the save comes from a version whose rooms or upgrades are gone.
+// Null as well when the save has an older format, or its room is gone.
 export const readRun = (text: string | null, rooms: readonly RoomJson[]): Run | null => {
   if (!text) return null
   try {
     const run = runSchema.parse(JSON.parse(text))
-    return run.rooms.every((id) => rooms.some((room) => room.id === id)) ? run : null
+    return rooms.some(({ id }) => id === run.rooms.at(-1)) ? run : null
   } catch {
     return null
   }

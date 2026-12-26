@@ -1,9 +1,9 @@
 import { compileRoom, type Room } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { SPECIAL, STEP } from '../shared/world/rules.ts'
-import { type DoorOffer, enterRoom, goThrough, isLastRoom, type Run, type Spoils, spoilsOf, takeUpgrade } from '../shared/world/run.ts'
+import { type DoorOffer, enterRoom, giveReward, goThrough, isLastRoom, offersOf, type Run } from '../shared/world/run.ts'
 import type { GameEvent, World } from '../shared/world/state.ts'
-import { type RewardKind, statsOf, type UpgradeId } from '../shared/world/upgrades.ts'
+import { statsOf } from '../shared/world/upgrades.ts'
 import { doorReached, stepWorld } from '../shared/world/world.ts'
 import type { Speaker } from '../sound/speaker.ts'
 import { Controls } from './controls.ts'
@@ -13,16 +13,21 @@ import { Stage } from './stage.ts'
 const LONGEST_FRAME = 0.1
 const LEAVE_SECONDS = 0.35
 // Time enough to see the last enemy fall.
-const SPOILS_SECONDS = 0.9
+const REWARD_SECONDS = 0.9
 const OVER_SECONDS = 1.8
 
-export type Phase = 'fight' | 'choosing' | 'doors' | 'leaving' | 'won' | 'lost'
+type Ending = 'won' | 'lost' | 'abandoned'
+export type Phase = 'fight' | 'doors' | 'leaving' | Ending
 
 // All the interface shows, renewed only when something in it changes.
 export interface View {
   phase: Phase
+  isOver: boolean
   paused: boolean
-  depth: number
+  floor: number
+  // From 1, on this floor.
+  room: number
+  isBossRoom: boolean
   wave: number
   waves: number
   health: number
@@ -32,9 +37,6 @@ export interface View {
   maxDashes: number
   // How much of the special has recharged, from 0 to 1.
   special: number
-  choices: UpgradeId[]
-  reward: RewardKind | null
-  upgrades: UpgradeId[]
   time: number
   kills: number
 }
@@ -56,7 +58,7 @@ export class Play {
   private run: Run
   private room!: Room
   private world!: World
-  private spoils: Spoils | null = null
+  private offers: (DoorOffer | null)[] = []
   private phase: Phase = 'fight'
   // Since the phase began.
   private age = 0
@@ -92,24 +94,36 @@ export class Play {
   }
 
   pause(paused: boolean): void {
-    if (this.phase === 'won' || this.phase === 'lost') return
+    if (this.isOver || this.isDecided) return
     this.paused = paused
     this.controls.release()
     this.publish()
   }
 
-  choose(id: UpgradeId): void {
-    if (this.phase !== 'choosing') return
-    takeUpgrade(this.world, 0, id)
-    this.options.speaker.play('upgrade')
-    this.openDoors()
+  giveUp(): void {
+    if (this.isOver) return
+    this.paused = false
+    this.finish('abandoned')
+  }
+
+  private get isOver(): boolean {
+    return this.phase === 'won' || this.phase === 'lost' || this.phase === 'abandoned'
+  }
+
+  private get isLast(): boolean {
+    return this.options.isTrial || isLastRoom(this.run)
+  }
+
+  // Only the summary is left to come.
+  private get isDecided(): boolean {
+    const { phase } = this.world
+    return phase === 'lost' || (phase === 'cleared' && this.isLast)
   }
 
   private enter(): void {
     const { rooms, isTrial } = this.options
     this.room = compileRoom(rooms.find(({ id }) => id === this.run.rooms.at(-1))!)
     this.world = enterRoom(this.run, this.room)
-    this.spoils = null
     this.offer = null
     this.stage.enter(this.room, this.world)
     if (!isTrial) saveRun(this.run)
@@ -119,7 +133,6 @@ export class Play {
   private go(phase: Phase): void {
     this.phase = phase
     this.age = 0
-    if (phase === 'choosing') this.controls.release()
     this.publish()
   }
 
@@ -128,7 +141,7 @@ export class Play {
     const frame = this.last === null ? STEP : (now - this.last) / 1000
     this.last = now
     const seconds = Math.min(LONGEST_FRAME, frame)
-    const isStill = this.paused || this.phase === 'choosing'
+    const isStill = this.paused || this.phase === 'abandoned'
     if (!isStill) this.advance(seconds)
     this.stage.render(this.world, this.late / STEP, STEP, isStill ? 0 : seconds, frame)
     this.publish()
@@ -161,14 +174,18 @@ export class Play {
   private followPhase(): void {
     const { world, phase, age } = this
     if (phase === 'leaving') return age >= LEAVE_SECONDS ? this.leave() : undefined
-    if (world.phase === 'lost' && phase === 'fight') return this.afterwards(OVER_SECONDS, () => this.finish('lost'))
+    if (world.phase === 'lost' && phase === 'fight') {
+      // At once, so that closing the game does not undo a death.
+      if (this.endedAt === null) this.forget()
+      return this.afterwards(OVER_SECONDS, () => this.finish('lost'))
+    }
     if (world.phase === 'cleared' && phase === 'fight') {
-      if (this.options.isTrial || isLastRoom(this.run)) return this.afterwards(OVER_SECONDS, () => this.finish('won'))
-      return this.afterwards(SPOILS_SECONDS, () => this.reward())
+      if (this.isLast) return this.afterwards(OVER_SECONDS, () => this.finish('won'))
+      return this.afterwards(REWARD_SECONDS, () => this.reward())
     }
     if (phase !== 'doors') return
     const door = doorReached(world, this.room)
-    const offer = door === null ? null : (this.spoils?.offers[door] ?? null)
+    const offer = door === null ? null : (this.offers[door] ?? null)
     if (!offer) return
     this.offer = offer
     this.options.speaker.play('door')
@@ -182,21 +199,21 @@ export class Play {
     then()
   }
 
-  private finish(phase: 'won' | 'lost'): void {
+  private forget(): void {
     if (!this.options.isTrial) forgetRun()
-    this.options.speaker.play(phase)
+  }
+
+  private finish(phase: Ending): void {
+    this.forget()
+    this.options.speaker.play(phase === 'won' ? 'won' : 'lost')
     this.go(phase)
   }
 
   private reward(): void {
-    this.spoils = spoilsOf(this.run, this.world)
-    if (this.spoils.choices?.length) return this.go('choosing')
-    this.options.speaker.play('upgrade')
-    this.openDoors()
-  }
-
-  private openDoors(): void {
-    this.stage.openDoors(this.spoils!.offers)
+    giveReward(this.run, this.world)
+    this.options.speaker.play('reward')
+    this.offers = offersOf(this.run)
+    this.stage.openDoors(this.offers)
     this.go('doors')
   }
 
@@ -213,14 +230,17 @@ export class Play {
   }
 
   private look(): View {
-    const { world, run, phase, paused, spoils } = this
+    const { world, run, phase, isOver, paused } = this
     const hero = world.heroes[0]!
     const stats = statsOf(hero.upgrades)
     const boss = world.enemies.find(({ kind }) => kind === 'boss')
     return {
       phase,
+      isOver,
       paused,
-      depth: run.depth,
+      floor: run.floor,
+      room: run.rooms.length,
+      isBossRoom: this.room.json.kind === 'boss',
       wave: world.waves,
       waves: world.fight.waves.length,
       health: Math.ceil(hero.health),
@@ -229,9 +249,6 @@ export class Play {
       dashes: hero.dashes,
       maxDashes: stats.dashes,
       special: Math.round((1 - hero.specialRecharge / (SPECIAL.recharge * stats.recharge)) * 50) / 50,
-      choices: phase === 'choosing' ? (spoils?.choices ?? []) : [],
-      reward: run.reward,
-      upgrades: hero.upgrades.slice(),
       time: Math.floor(run.time + world.time),
       kills: run.kills + world.kills,
     }

@@ -4,7 +4,7 @@ import { T } from '../i18n/texts.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { type Draft, draftSchema } from '../shared/world/draft.ts'
-import { FLOORS_OF_RUN, type Run, startRun } from '../shared/world/run.ts'
+import { type Run, startRun } from '../shared/world/run.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
 import { GameScreen } from './GameScreen.tsx'
@@ -20,9 +20,8 @@ const isTrial = new URLSearchParams(location.search).has('try')
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 const trialOf = ({ room, floor }: Draft): Session => {
-  const depth = room.kind === 'boss' ? FLOORS_OF_RUN.length - 1 : 0
   const run = startRun(newSeed(), ROOMS)
-  return { run: { ...run, rooms: [room.id], depth, floor }, rooms: [room], isTrial: true }
+  return { run: { ...run, rooms: [room.id], floor }, rooms: [room], isTrial: true }
 }
 
 export const App = () => {

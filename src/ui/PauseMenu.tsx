@@ -1,16 +1,17 @@
 import { useState } from 'react'
+import { Button, ConfirmDialog, Heading, Stack, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
-import type { UpgradeId } from '../shared/world/upgrades.ts'
 import type { Speaker } from '../sound/speaker.ts'
 
 interface Props {
   speaker: Speaker
-  upgrades: UpgradeId[]
+  isTrial: boolean
   onResume: () => void
+  onGiveUp: () => void
   onQuit: () => void
 }
 
-export const PauseMenu = ({ speaker, upgrades, onResume, onQuit }: Props) => {
+export const PauseMenu = ({ speaker, isTrial, onResume, onGiveUp, onQuit }: Props) => {
   const [muted, setMuted] = useState(speaker.muted)
   const toggle = () => {
     speaker.mute(!muted)
@@ -22,23 +23,29 @@ export const PauseMenu = ({ speaker, upgrades, onResume, onQuit }: Props) => {
   }
   return (
     <div className="overlay">
-      <h2>{T.paused}</h2>
-      {upgrades.length > 0 && (
-        <ul className="effects">
-          {upgrades.map((id, i) => (
-            <li key={i}>
-              <strong>{T.upgrades[id].name}</strong> {T.upgrades[id].effect}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="buttons">
-        <button className="main" onClick={resume}>
+      <Heading>{T.paused}</Heading>
+      <Stack className="buttons" row gap={3}>
+        <Button look="primary" onClick={resume}>
           {T.resume}
-        </button>
-        <button onClick={toggle}>{muted ? T.sound : T.mute}</button>
-        <button onClick={onQuit}>{T.quit}</button>
-      </div>
+        </Button>
+        <Button onClick={toggle}>{muted ? T.sound : T.mute}</Button>
+        <Button onClick={onQuit}>{isTrial ? T.quit : T.saveAndQuit}</Button>
+        {!isTrial && (
+          <ConfirmDialog
+            trigger={<Button look="danger">{T.giveUp}</Button>}
+            title={T.giveUpAsk}
+            text={T.giveUpWarning}
+            confirmLabel={T.giveUp}
+            cancelLabel={T.keepFighting}
+            onConfirm={onGiveUp}
+          />
+        )}
+      </Stack>
+      {!isTrial && (
+        <Text tone="soft" size="small">
+          {T.saveNote}
+        </Text>
+      )}
     </div>
   )
 }

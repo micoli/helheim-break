@@ -1,11 +1,7 @@
 import * as THREE from 'three'
 import type { DoorOffer } from '../shared/world/run.ts'
 
-export const SIGNS: Record<DoorOffer, { icon: string; color: string }> = {
-  attack: { icon: '⚔️', color: '#ff7a5c' },
-  special: { icon: '🌀', color: '#b48cff' },
-  dash: { icon: '👟', color: '#5fc8ff' },
-  health: { icon: '🛡️', color: '#ffd166' },
+const SIGNS: Record<DoorOffer, { icon: string; color: string }> = {
   heal: { icon: '❤️', color: '#7be08a' },
   boss: { icon: '💀', color: '#ff3b52' },
 }

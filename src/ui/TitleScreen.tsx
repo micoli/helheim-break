@@ -1,5 +1,7 @@
+import { Button, Heading, Stack, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import type { Run } from '../shared/world/run.ts'
+import { placeOfRun } from './placeText.ts'
 
 interface Props {
   saved: Run | null
@@ -10,19 +12,21 @@ interface Props {
 }
 
 export const TitleScreen = ({ saved, message, canStart, onStart, onResume }: Props) => (
-  <div className="title">
-    <h1>{T.title}</h1>
-    <p>{message || T.tagline}</p>
-    <div className="buttons">
+  <main className="title">
+    <Heading level={1}>{T.title}</Heading>
+    <Text tone="soft">{message || T.tagline}</Text>
+    <Stack className="buttons" row gap={3}>
       {saved && (
-        <button className="main" onClick={onResume}>
-          {T.resumeRun(saved.depth + 1)}
-        </button>
+        <Button look="primary" onClick={onResume}>
+          {T.resumeRun(placeOfRun(saved))}
+        </Button>
       )}
-      <button className={saved ? '' : 'main'} disabled={!canStart} onClick={onStart}>
+      <Button look={saved ? 'secondary' : 'primary'} disabled={!canStart} onClick={onStart}>
         {T.start}
-      </button>
-    </div>
-    <p className="keys">{T.keys}</p>
-  </div>
+      </Button>
+    </Stack>
+    <Text className="keys" tone="muted" size="small">
+      {T.keys}
+    </Text>
+  </main>
 )

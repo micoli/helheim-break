@@ -1,6 +1,6 @@
 # Helheim break
 
-A rogue-lite in a Norse setting. This is a proof of concept: five rooms, a boss, a single life. Made for phones, held upright or sideways, and playable on a computer. The words used here are defined in [GLOSSARY.md](GLOSSARY.md), and the main decisions are in [docs/adr](docs/adr). The solo mode to come is described in [docs/solo-mode.md](docs/solo-mode.md).
+A rogue-lite in a Norse setting. For now, ten floors of five rooms, a boss, a single life. Made for phones, held upright or sideways, and playable on a computer. The words used here are defined in [GLOSSARY.md](GLOSSARY.md), and the main decisions are in [docs/adr](docs/adr). The whole solo mode to come is described in [docs/solo-mode.md](docs/solo-mode.md).
 
 ## Play
 
@@ -27,11 +27,11 @@ A rogue-lite in a Norse setting. This is a proof of concept: five rooms, a boss,
 - `npm run storybook`: http://localhost:6006, with several components per page and the sizes of phones in the toolbar.
 - `src/design`: React components, on top of [Radix](https://www.radix-ui.com/primitives) for behaviour and accessibility. Import them from `src/design/index.ts`.
 - Colours, sizes and spacing are in `src/design/styles/tokens.css`. A test checks the contrast of the pairs listed in `src/design/foundations/contrast.ts`.
-- The game does not use it yet.
+- The title, pause and summary screens use it; the display shown during fights does not yet.
 
 ## Code
 
-- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `upgrades.ts` and `fight.ts`, which sets the fight of a room from its floor.
+- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `upgrades.ts` and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room and from floor to floor.
 - `src/shared/room`: the format, checks and generator of rooms.
 - `src/playtest`: a simulated player that has to win every room, on several floors.
 - `src/game`: drawing and controls; `src/sound`: synthesized sounds; `src/ui`: screens; `src/i18n`: French and English.

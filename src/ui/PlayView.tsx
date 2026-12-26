@@ -6,7 +6,6 @@ import { Hud } from './Hud.tsx'
 import { PauseMenu } from './PauseMenu.tsx'
 import { Summary } from './Summary.tsx'
 import { TouchControls } from './TouchControls.tsx'
-import { UpgradeChoice } from './UpgradeChoice.tsx'
 
 interface Props {
   play: Play
@@ -18,16 +17,16 @@ interface Props {
 
 export const PlayView = ({ play, speaker, isTrial, onAgain, onQuit }: Props) => {
   const view = useSyncExternalStore(play.subscribe, play.view)
-  const { phase, paused, choices } = view
-  const isOver = phase === 'won' || phase === 'lost'
+  const { phase, isOver, paused } = view
   return (
     <>
       <div className={`curtain ${phase === 'leaving' ? 'drawn' : ''}`} />
       <EnemyMarks play={play} />
       <Hud view={view} isTrial={isTrial} onPause={() => play.pause(true)} />
-      {!isOver && !paused && phase !== 'choosing' && <TouchControls controls={play.controls} view={view} />}
-      {phase === 'choosing' && !paused && <UpgradeChoice choices={choices} owned={view.upgrades} onChoose={(id) => play.choose(id)} />}
-      {paused && <PauseMenu speaker={speaker} upgrades={view.upgrades} onResume={() => play.pause(false)} onQuit={onQuit} />}
+      {!isOver && !paused && <TouchControls controls={play.controls} view={view} />}
+      {paused && (
+        <PauseMenu speaker={speaker} isTrial={isTrial} onResume={() => play.pause(false)} onGiveUp={() => play.giveUp()} onQuit={onQuit} />
+      )}
       {isOver && <Summary view={view} isTrial={isTrial} onAgain={onAgain} onQuit={onQuit} />}
     </>
   )

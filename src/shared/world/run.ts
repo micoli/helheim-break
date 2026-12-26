@@ -1,112 +1,97 @@
-import { type Chance, chanceOf, oneOf, shuffled } from '../random.ts'
+import { type Chance, chanceOf, oneOf } from '../random.ts'
 import type { Room } from '../room/compile.ts'
 import type { RoomJson } from '../room/schema.ts'
-import { fightOf } from './fight.ts'
+import { BOSS_FLOOR, fightOf } from './fight.ts'
 import { createHero } from './hero.ts'
 import { HEAL_SHARE, HERO } from './rules.ts'
 import type { World } from './state.ts'
-import { choicesOf, type RewardKind, statsOf, UPGRADE_KINDS, type UpgradeId } from './upgrades.ts'
+import { statsOf } from './upgrades.ts'
 import { createWorld } from './world.ts'
 
-// The floor each room of the run stands for, the last one being the boss room.
-export const FLOORS_OF_RUN: readonly number[] = [1, 2, 4, 6, 8, 10]
+export const LAST_FLOOR = BOSS_FLOOR
+export const ROOMS_PER_FLOOR = 5
+
+export type Reward = 'heal'
 
 export interface HeroSheet {
   health: number
-  upgrades: UpgradeId[]
-  revivesUsed: number
 }
 
 // A run as it was on entering its current room: all there is to save.
 export interface Run {
-  version: 1
+  version: 2
   chance: Chance
-  depth: number
   floor: number
+  // Those entered on this floor, the current one last.
   rooms: string[]
+  // Those of the floor before.
+  before: string[]
   // What the current room gives; nothing for the boss.
-  reward: RewardKind | null
+  reward: Reward | null
   heroes: HeroSheet[]
   time: number
   kills: number
 }
 
-const LAST = FLOORS_OF_RUN.length - 1
+type Place = Pick<Run, 'floor' | 'rooms' | 'before'>
 
-const drawRoom = (chance: Chance, rooms: readonly RoomJson[], depth: number, used: readonly string[]): string => {
-  const kind = depth === LAST ? 'boss' : 'fight'
-  const left = rooms.filter((room) => room.kind === kind && !used.includes(room.id)).sort((a, b) => (a.id < b.id ? -1 : 1))
+const isFloorDone = ({ rooms }: Place) => rooms.length === ROOMS_PER_FLOOR
+
+export const isLastRoom = (place: Place) => place.floor === LAST_FLOOR && isFloorDone(place)
+
+const withNextRoom = (chance: Chance, { floor, rooms, before }: Place, stock: readonly RoomJson[]): Place => {
+  const kind = isLastRoom({ floor, rooms: [...rooms, ''], before }) ? 'boss' : 'fight'
+  const left = stock.filter((room) => room.kind === kind && !rooms.includes(room.id)).sort((a, b) => (a.id < b.id ? -1 : 1))
   if (!left.length) throw new Error(`No ${kind} room left`)
-  return oneOf(chance, left).id
+  const fresh = left.filter(({ id }) => !before.includes(id))
+  return { floor, rooms: [...rooms, oneOf(chance, fresh.length ? fresh : left).id], before }
 }
 
-export const startRun = (seed: number, rooms: readonly RoomJson[]): Run => {
+// The only way from a floor to the next.
+const climb = ({ floor, rooms }: Place): Place => ({ floor: floor + 1, rooms: [], before: rooms })
+
+export const startRun = (seed: number, stock: readonly RoomJson[]): Run => {
   const chance = chanceOf(seed)
   return {
-    version: 1,
+    version: 2,
     chance,
-    depth: 0,
-    floor: FLOORS_OF_RUN[0]!,
-    rooms: [drawRoom(chance, rooms, 0, [])],
-    reward: oneOf(chance, UPGRADE_KINDS),
-    heroes: [{ health: HERO.health, upgrades: [], revivesUsed: 0 }],
+    ...withNextRoom(chance, { floor: 1, rooms: [], before: [] }, stock),
+    reward: 'heal',
+    heroes: [{ health: HERO.health }],
     time: 0,
     kills: 0,
   }
 }
 
-export const isLastRoom = ({ depth }: Run) => depth === LAST
-
 // The world gets draws of its own, so that entering the room again gives the same fight.
 export const enterRoom = (run: Run, room: Room): World => {
   const chance = { state: (run.chance.state ^ 0x9e3779b9) >>> 0 }
-  const heroes = run.heroes.map(({ health, upgrades, revivesUsed }) => createHero(room.entry, health, upgrades, revivesUsed))
+  const heroes = run.heroes.map(({ health }) => createHero(room.entry, health, [], 0))
   return createWorld(heroes, fightOf(chance, run.floor, room.json.kind), chance)
 }
 
-export type DoorOffer = RewardKind | 'boss'
+export type DoorOffer = Reward | 'boss'
 
-export interface Spoils {
-  choices: UpgradeId[] | null
-  // One for each door, null for one that stays shut.
-  offers: (DoorOffer | null)[]
+export const giveReward = ({ reward }: Run, { heroes }: World): void => {
+  if (reward !== 'heal') return
+  for (const hero of heroes) {
+    const { maxHealth } = statsOf(hero.upgrades)
+    hero.health = Math.min(maxHealth, hero.health + maxHealth * HEAL_SHARE)
+  }
 }
 
-// What winning the fight of a room gives, a heal being given at once.
-export const spoilsOf = (run: Run, world: World): Spoils => {
-  const chance = { ...run.chance }
-  const [hero] = world.heroes
-  const { maxHealth } = statsOf(hero!.upgrades)
-  if (run.reward === 'heal') hero!.health = Math.min(maxHealth, hero!.health + maxHealth * HEAL_SHARE)
-  const choices = run.reward && run.reward !== 'heal' ? choicesOf(chance, run.reward, hero!.upgrades) : null
-  if (run.depth === LAST - 1) return { choices, offers: ['boss', null] }
-  const kinds: RewardKind[] = hero!.health < maxHealth * 0.6 ? ['heal', ...UPGRADE_KINDS] : [...UPGRADE_KINDS]
-  const offers = shuffled(chance, kinds).slice(0, 2)
-  // Whoever is badly hurt is always offered a heal.
-  if (hero!.health < maxHealth * 0.35 && !offers.includes('heal')) offers[0] = 'heal'
-  return { choices, offers }
-}
+// One for each door, null for one that stays shut.
+export const offersOf = ({ floor, rooms }: Run): (DoorOffer | null)[] =>
+  floor === LAST_FLOOR && rooms.length === ROOMS_PER_FLOOR - 1 ? ['boss', null] : ['heal', 'heal']
 
-export const takeUpgrade = (world: World, index: number, id: UpgradeId): void => {
-  const hero = world.heroes[index]!
-  const before = statsOf(hero.upgrades)
-  hero.upgrades.push(id)
-  const after = statsOf(hero.upgrades)
-  hero.health += after.maxHealth - before.maxHealth
-  hero.dashes += after.dashes - before.dashes
-}
-
-export const goThrough = (run: Run, world: World, offer: DoorOffer, rooms: readonly RoomJson[]): Run => {
+export const goThrough = (run: Run, world: World, offer: DoorOffer, stock: readonly RoomJson[]): Run => {
   const chance = { state: (run.chance.state + 0x6d2b79f5) >>> 0 }
-  const depth = run.depth + 1
   return {
     ...run,
-    depth,
-    floor: FLOORS_OF_RUN[depth]!,
-    rooms: [...run.rooms, drawRoom(chance, rooms, depth, run.rooms)],
+    ...withNextRoom(chance, isFloorDone(run) ? climb(run) : run, stock),
     chance,
     reward: offer === 'boss' ? null : offer,
-    heroes: world.heroes.map(({ health, upgrades, revivesUsed }) => ({ health, upgrades: [...upgrades], revivesUsed })),
+    heroes: world.heroes.map(({ health }) => ({ health })),
     time: run.time + world.time,
     kills: run.kills + world.kills,
   }
