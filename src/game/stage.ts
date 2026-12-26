@@ -5,6 +5,7 @@ import { APPEAR_SECONDS, moveOf } from '../shared/world/rules.ts'
 import type { DoorOffer } from '../shared/world/run.ts'
 import type { Enemy, GameEvent, World } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
+import { ARMS } from './arms.ts'
 import { heroAttitude } from './attitudes.ts'
 import type { Projected } from './edge.ts'
 import { Figure } from './figure.ts'
@@ -127,8 +128,8 @@ export class Stage {
     })
     this.scene.add(this.room.group)
     this.light(room)
-    for (const _ of world.heroes) {
-      const figure = new Figure('hero', PERSON)
+    for (const { weapon } of world.heroes) {
+      const figure = new Figure('hero', PERSON, 1, weapon)
       this.heroes.push(figure)
       this.scene.add(figure.group)
     }
@@ -164,6 +165,7 @@ export class Stage {
   private react(event: GameEvent): void {
     switch (event.type) {
       case 'swing':
+        this.shake = Math.max(this.shake, ARMS[event.weapon].blows[event.blow]!.shake)
         return this.trails.swing(event)
       case 'special':
         this.shake = Math.max(this.shake, 0.22)

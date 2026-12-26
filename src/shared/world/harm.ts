@@ -26,8 +26,16 @@ const kill = (world: World, hero: Hero, { id, kind, isSummoned, facing, x, y }: 
   world.shots = []
 }
 
-export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number, push: number, strong: boolean): void => {
-  const { staggers, pushed } = traitsOf(enemy)
+interface Strike {
+  damage: number
+  push: number
+  // Nothing for a graze, which interrupts no one.
+  weight: number
+  strong: boolean
+}
+
+export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, { damage, push, weight, strong }: Strike): void => {
+  const { poise, pushed } = traitsOf(enemy)
   const stats = statsOf(hero)
   const critical = draw(world.chance) < stats.critical
   const dealt = damage * (critical ? stats.criticalDamage : 1)
@@ -47,8 +55,7 @@ export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, damage: number
     world.events.push({ type: 'enraged', id: enemy.id, x: enemy.x, y: enemy.y })
     return
   }
-  // A blow that does not push is only a graze.
-  if (!staggers || !push) return
+  if (weight < poise) return
   enemy.move = null
   enemy.stun = STAGGER_SECONDS
   enter(enemy, 'stunned')

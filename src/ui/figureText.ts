@@ -1,6 +1,7 @@
 import { T } from '../i18n/texts.ts'
 import type { Figure } from '../shared/world/attributes.ts'
-import { BLOWS, DASH, SPECIAL } from '../shared/world/rules.ts'
+import { DASH, SPECIAL } from '../shared/world/rules.ts'
+import { WEAPONS, type WeaponName } from '../shared/world/weapons.ts'
 
 const formatOf = (options: Intl.NumberFormatOptions) => {
   const { format } = new Intl.NumberFormat(T.locale, options)
@@ -11,8 +12,8 @@ export const amount = formatOf({ maximumFractionDigits: 0 })
 const points = formatOf({ maximumFractionDigits: 1 })
 const seconds = formatOf({ style: 'unit', unit: 'second', maximumFractionDigits: 2 })
 
-const TEXTS: Record<Figure, (value: number) => string> = {
-  damage: (value) => points(value * BLOWS[0]!.damage),
+const TEXTS: Record<Figure, (value: number, weapon: WeaponName) => string> = {
+  damage: (value, weapon) => points(value * WEAPONS[weapon].blows[0]!.damage),
   maxHealth: points,
   push: percent,
   haste: percent,
@@ -26,4 +27,4 @@ const TEXTS: Record<Figure, (value: number) => string> = {
   recharge: (value) => seconds(value * SPECIAL.recharge),
 }
 
-export const figureText = (figure: Figure, value: number): string => TEXTS[figure](value)
+export const figureText = (figure: Figure, value: number, weapon: WeaponName): string => TEXTS[figure](value, weapon)

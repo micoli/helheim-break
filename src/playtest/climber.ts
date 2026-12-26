@@ -16,6 +16,7 @@ import {
   startRun,
 } from '../shared/world/run.ts'
 import type { HeroSheet } from '../shared/world/state.ts'
+import { WEAPONS, type WeaponName } from '../shared/world/weapons.ts'
 import { playRoom } from './bot.ts'
 import { typicalAttributes } from './typical.ts'
 
@@ -31,7 +32,7 @@ export interface Climb {
   halts: { floor: number; held: number; canAfford: boolean; bought: boolean }[]
 }
 
-const shareOf = ({ health, attributes }: HeroSheet): number => health / figuresOf(attributes).maxHealth
+const shareOf = ({ health, attributes, weapon }: HeroSheet): number => health / figuresOf(attributes, WEAPONS[weapon].attribute).maxHealth
 
 const pointsAfter = (floor: number): Attributes => {
   const [before, after] = [typicalAttributes(floor), typicalAttributes(floor + 1)]
@@ -44,8 +45,8 @@ const choose = (offers: (DoorOffer | null)[], share: number): DoorOffer => {
 }
 
 // A whole run of the simulated player, through the very steps of the game.
-export const playRun = (seed: number): Climb => {
-  let run = startRun(seed, ROOMS)
+export const playRun = (seed: number, weapon: WeaponName = 'sword'): Climb => {
+  let run = startRun(seed, ROOMS, weapon)
   const taken: DoorOffer[] = []
   const halts: Climb['halts'] = []
   const end = (won: boolean): Climb => ({

@@ -1,6 +1,7 @@
 import { Frame, Heading, Icon, IconButton, type IconName, Stack } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import { type Attribute, type Figures, figuresUnder } from '../shared/world/attributes.ts'
+import { WEAPONS, type WeaponName } from '../shared/world/weapons.ts'
 import { Change } from './Change.tsx'
 import { figureText } from './figureText.ts'
 
@@ -11,6 +12,7 @@ interface Props {
   value: number
   // Those tried out on it.
   points: number
+  weapon: WeaponName
   before: Figures
   after: Figures
   canAdd: boolean
@@ -18,7 +20,7 @@ interface Props {
   onChange: (points: number) => void
 }
 
-export const AttributeCard = ({ attribute, value, points, before, after, canAdd, isOpen, onChange }: Props) => {
+export const AttributeCard = ({ attribute, value, points, weapon, before, after, canAdd, isOpen, onChange }: Props) => {
   const name = T.attributes[attribute]
   return (
     <Frame className="attribute" frame={points > 0 ? 'double' : 'plain'} size="s">
@@ -38,11 +40,11 @@ export const AttributeCard = ({ attribute, value, points, before, after, canAdd,
         )}
       </Stack>
       <dl className="figures">
-        {figuresUnder(attribute).map((figure) => (
+        {figuresUnder(attribute, WEAPONS[weapon].attribute).map((figure) => (
           <div key={figure}>
             <dt>{T.figures[figure]}</dt>
             <dd>
-              <Change before={figureText(figure, before[figure])} after={figureText(figure, after[figure])} />
+              <Change before={figureText(figure, before[figure], weapon)} after={figureText(figure, after[figure], weapon)} />
             </dd>
           </div>
         ))}

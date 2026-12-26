@@ -5,11 +5,12 @@ import { isFree, type Room } from '../room/compile.ts'
 import { hurtEnemy } from './harm.ts'
 import type { Intent } from './intent.ts'
 import { slide } from './motion.ts'
-import { AIM, BLOWS, DASH, HERO, SPECIAL, STEP } from './rules.ts'
+import { AIM, DASH, HERO, SPECIAL, STEP } from './rules.ts'
 import type { Enemy, Hero, HeroSheet, World } from './state.ts'
 import { type Stats, statsOf, type UpgradeId } from './upgrades.ts'
+import { isLastBlow, WEAPONS } from './weapons.ts'
 
-export const createHero = (at: Point, { health, attributes }: HeroSheet, upgrades: UpgradeId[] = [], revivesUsed = 0): Hero => ({
+export const createHero = (at: Point, { health, attributes, weapon }: HeroSheet, upgrades: UpgradeId[] = [], revivesUsed = 0): Hero => ({
   x: at.x,
   y: at.y,
   radius: HERO.radius,
@@ -17,12 +18,13 @@ export const createHero = (at: Point, { health, attributes }: HeroSheet, upgrade
   facing: (-3 * Math.PI) / 4,
   health,
   attributes: { ...attributes },
+  weapon,
   upgrades: [...upgrades],
   revivesUsed,
   action: null,
   asked: null,
   combo: { next: 0, left: 0 },
-  dashes: statsOf({ attributes, upgrades }).dashes,
+  dashes: statsOf({ attributes, weapon, upgrades }).dashes,
   dashRecharge: 0,
   specialRecharge: 0,
   safe: 0,
@@ -71,19 +73,20 @@ const startDash = (world: World, room: Room, hero: Hero, index: number, move: Po
 }
 
 const landBlow = (world: World, hero: Hero, index: number, blowIndex: number, riposte: boolean, stats: Stats): void => {
-  const blow = BLOWS[blowIndex]!
-  const isLast = blowIndex === BLOWS.length - 1
+  const { weapon } = hero
+  const { push, weight, half, ...blow } = WEAPONS[weapon].blows[blowIndex]!
+  const strong = isLastBlow(weapon, blowIndex)
   const reach = blow.reach * stats.reach
-  const damage = blow.damage * stats.damage * (isLast ? stats.finisher : 1) * (riposte ? stats.riposte : 1)
+  const damage = blow.damage * stats.damage * (strong ? stats.finisher : 1) * (riposte ? stats.riposte : 1)
   const { x, y, facing: angle } = hero
-  world.events.push({ type: 'swing', hero: index, blow: blowIndex, angle, reach, half: blow.half, x, y })
+  world.events.push({ type: 'swing', hero: index, weapon, blow: blowIndex, angle, reach, half, x, y })
   for (const enemy of [...world.enemies]) {
     if (!isHittable(enemy)) continue
     const gap = distance(hero, enemy)
     if (gap > reach + enemy.radius) continue
     // Whoever is against the hero is hit whatever the angle.
-    if (gap > hero.radius + enemy.radius + 0.1 && Math.abs(angleGap(angleTo(hero, enemy), angle)) > blow.half) continue
-    hurtEnemy(world, hero, enemy, damage, blow.push, isLast)
+    if (gap > hero.radius + enemy.radius + 0.1 && Math.abs(angleGap(angleTo(hero, enemy), angle)) > half) continue
+    hurtEnemy(world, hero, enemy, { damage, push, weight, strong })
   }
 }
 
@@ -91,7 +94,8 @@ const landSpecial = (world: World, hero: Hero, index: number, stats: Stats): voi
   const radius = SPECIAL.radius * stats.radius
   world.events.push({ type: 'special', hero: index, radius, x: hero.x, y: hero.y })
   const hit = world.enemies.filter((enemy) => isHittable(enemy) && distance(hero, enemy) <= radius + enemy.radius)
-  for (const enemy of hit) hurtEnemy(world, hero, enemy, SPECIAL.damage * stats.special, SPECIAL.push, true)
+  const { push, weight } = SPECIAL
+  for (const enemy of hit) hurtEnemy(world, hero, enemy, { damage: SPECIAL.damage * stats.special, push, weight, strong: true })
   world.shots = world.shots.filter((shot) => distance(hero, shot) > radius)
   hero.health = Math.min(stats.maxHealth, hero.health + hit.length * stats.leech)
 }
@@ -116,7 +120,7 @@ const advanceAction = (world: World, room: Room, hero: Hero, index: number, stat
         if (!isHittable(enemy) || action.struck.includes(enemy.id)) continue
         if (distanceToSegment({ a: from, b: hero }, enemy) > DASH.reach + enemy.radius) continue
         action.struck.push(enemy.id)
-        hurtEnemy(world, hero, enemy, DASH.damage * stats.dashDamage, 0, false)
+        hurtEnemy(world, hero, enemy, { damage: DASH.damage * stats.dashDamage, push: 0, weight: 0, strong: false })
       }
     }
     hero.sinceDash = 0
@@ -131,7 +135,8 @@ const advanceAction = (world: World, room: Room, hero: Hero, index: number, stat
     if (action.age >= SPECIAL.ends) hero.action = null
     return
   }
-  const blow = BLOWS[action.blow]!
+  const { blows } = WEAPONS[hero.weapon]
+  const blow = blows[action.blow]!
   const age = action.age * stats.haste
   if (!action.landed && !isBlocked(world, hero)) {
     const length = blow.lunge * STEP
@@ -142,7 +147,7 @@ const advanceAction = (world: World, room: Room, hero: Hero, index: number, stat
     landBlow(world, hero, index, action.blow, action.riposte, stats)
   }
   if (age < blow.ends) return
-  hero.combo = { next: (action.blow + 1) % BLOWS.length, left: HERO.comboSeconds }
+  hero.combo = { next: (action.blow + 1) % blows.length, left: HERO.comboSeconds }
   hero.action = null
 }
 

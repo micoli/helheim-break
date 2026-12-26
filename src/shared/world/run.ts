@@ -8,6 +8,7 @@ import { createHero } from './hero.ts'
 import { HALT, HEAL_SHARE } from './rules.ts'
 import type { Hero, HeroSheet, World } from './state.ts'
 import { statsOf } from './upgrades.ts'
+import type { WeaponName } from './weapons.ts'
 import { createWorld } from './world.ts'
 
 export const LAST_FLOOR = BOSS_FLOOR
@@ -54,17 +55,18 @@ const withNextRoom = (chance: Chance, { floor, rooms, before }: Place, stock: re
   return { floor, rooms: [...rooms, oneOf(chance, fresh.length ? fresh : left).id], before }
 }
 
-const maxHealthOf = (attributes: Attributes): number => statsOf({ attributes, upgrades: [] }).maxHealth
+const maxHealthOf = (sheet: Omit<HeroSheet, 'health'>): number => statsOf({ ...sheet, upgrades: [] }).maxHealth
 
-export const startRun = (seed: number, stock: readonly RoomJson[]): Run => {
+export const startRun = (seed: number, stock: readonly RoomJson[], weapon: WeaponName = 'sword'): Run => {
   const chance = chanceOf(seed)
+  const hero = { attributes: BERSERKER, weapon }
   return {
     version: 4,
     chance,
     ...withNextRoom(chance, { floor: 1, rooms: [], before: [] }, stock),
     reward: 'hacksilver',
     halt: null,
-    heroes: [{ health: maxHealthOf(BERSERKER), attributes: BERSERKER }],
+    heroes: [{ ...hero, health: maxHealthOf(hero) }],
     hacksilver: STARTING_HACKSILVER,
     time: 0,
     kills: 0,
@@ -97,9 +99,9 @@ export const offersOf = ({ floor, rooms, chance }: Run): (DoorOffer | null)[] =>
   return shuffled({ state: (chance.state ^ 0x51ed270b) >>> 0 }, REWARDS)
 }
 
-const sheetOf = ({ health, attributes }: Hero): HeroSheet => ({ health, attributes })
+const sheetOf = ({ health, attributes, weapon }: Hero): HeroSheet => ({ health, attributes, weapon })
 
-const rested = (sheet: HeroSheet): HeroSheet => ({ ...sheet, health: healed(sheet, maxHealthOf(sheet.attributes), HALT.heal) })
+const rested = (sheet: HeroSheet): HeroSheet => ({ ...sheet, health: healed(sheet, maxHealthOf(sheet), HALT.heal) })
 
 // To the next room, or to the halt once the floor is done.
 export const goThrough = (run: Run, world: World, offer: DoorOffer, stock: readonly RoomJson[]): Run => {
@@ -118,8 +120,8 @@ export const goThrough = (run: Run, world: World, offer: DoorOffer, stock: reado
 }
 
 const strengthened = (sheet: HeroSheet, points: Attributes): HeroSheet => {
-  const attributes = withPoints(sheet.attributes, points)
-  return { attributes, health: sheet.health + maxHealthOf(attributes) - maxHealthOf(sheet.attributes) }
+  const stronger = { ...sheet, attributes: withPoints(sheet.attributes, points) }
+  return { ...stronger, health: sheet.health + maxHealthOf(stronger) - maxHealthOf(sheet) }
 }
 
 // For good: nothing takes a point back afterwards.
@@ -134,7 +136,7 @@ export type HealRefusal = 'healthy' | 'poor'
 // Null when a full heal can be bought.
 export const healRefusalOf = ({ floor, heroes, hacksilver }: Run): HealRefusal | null => {
   // As shown, where health is rounded up.
-  if (heroes.every(({ health, attributes }) => Math.ceil(health) >= maxHealthOf(attributes))) return 'healthy'
+  if (heroes.every((sheet) => Math.ceil(sheet.health) >= maxHealthOf(sheet))) return 'healthy'
   return hacksilver < healPriceOn(floor) ? 'poor' : null
 }
 
@@ -143,7 +145,7 @@ export const buyHeal = (run: Run): Run => {
   return {
     ...run,
     hacksilver: run.hacksilver - healPriceOn(run.floor),
-    heroes: run.heroes.map((sheet) => ({ ...sheet, health: maxHealthOf(sheet.attributes) })),
+    heroes: run.heroes.map((sheet) => ({ ...sheet, health: maxHealthOf(sheet) })),
   }
 }
 

@@ -1,5 +1,6 @@
 import type { MoveName } from '../shared/world/rules.ts'
 import type { GameEvent } from '../shared/world/state.ts'
+import type { WeaponName } from '../shared/world/weapons.ts'
 
 const MUTED = 'helheim-break.muted'
 
@@ -26,6 +27,14 @@ interface Recipe {
 const RECIPES = {
   swing: { noise: { from: 900, to: 2600, seconds: 0.13, gain: 0.22 } },
   heavy: { noise: { from: 500, to: 1800, seconds: 0.2, gain: 0.32 } },
+  sweep: {
+    noise: { from: 260, to: 1100, seconds: 0.26, gain: 0.42 },
+    tones: [{ wave: 'sine', from: 130, to: 85, seconds: 0.22, gain: 0.16 }],
+  },
+  cleave: {
+    noise: { from: 700, to: 90, seconds: 0.3, gain: 0.55 },
+    tones: [{ wave: 'sine', from: 110, to: 38, seconds: 0.3, gain: 0.4 }],
+  },
   special: {
     noise: { from: 300, to: 2400, seconds: 0.35, gain: 0.35 },
     tones: [{ wave: 'sawtooth', from: 180, to: 520, seconds: 0.3, gain: 0.12 }],
@@ -111,10 +120,12 @@ export type SoundName = keyof typeof RECIPES
 
 const STRUCK: Partial<Record<MoveName, SoundName>> = { shot: 'shot', leap: 'boom', howl: 'roar' }
 
+const SWINGS: Record<WeaponName, readonly SoundName[]> = { sword: ['swing', 'swing', 'heavy'], axe: ['sweep', 'cleave'] }
+
 const soundOf = (event: GameEvent): SoundName | null => {
   switch (event.type) {
     case 'swing':
-      return event.blow === 2 ? 'heavy' : 'swing'
+      return SWINGS[event.weapon][event.blow]!
     case 'enemy-hit':
       if (event.critical) return 'critical'
       return event.strong ? 'crush' : 'hit'

@@ -19,7 +19,7 @@ export interface Motion<S extends Stance = Stance> {
   // Of the step, in radians, two steps to a turn.
   phase: number
   time: number
-  armed: 'rifle' | 'blade'
+  armed: 'rifle' | 'blade' | 'axe'
   // Some tread softly, others walk upright.
   soft: boolean
   // How far into its gesture the stance is, from 0 to 1.
@@ -38,7 +38,8 @@ export interface Pose<J extends string = string> {
   pitch: number
   // How far the body is thrown ahead of its place.
   ahead: number
-  rifle?: { grip: THREE.Vector3; turn: THREE.Quaternion }
+  // What both hands hold.
+  held?: { grip: THREE.Vector3; turn: THREE.Quaternion }
 }
 
 // How a kind of body is made and moves: all a figure knows of the model it animates.
@@ -59,7 +60,7 @@ export const mix = (pose: Pose, other: Pose, t: number): void => {
   pose.height = lerp(pose.height, other.height, t)
   pose.pitch = lerp(pose.pitch, other.pitch, t)
   pose.ahead = lerp(pose.ahead, other.ahead, t)
-  if (!pose.rifle || !other.rifle) return
-  pose.rifle.grip.lerp(other.rifle.grip, t)
-  pose.rifle.turn.slerp(other.rifle.turn, t)
+  if (!pose.held || !other.held) return
+  pose.held.grip.lerp(other.held.grip, t)
+  pose.held.turn.slerp(other.held.turn, t)
 }

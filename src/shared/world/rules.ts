@@ -1,5 +1,4 @@
 import type { EnemyKind } from '../room/schema.ts'
-import type { Attribute } from './attributes.ts'
 
 export const STEP = 1 / 60
 
@@ -16,29 +15,7 @@ export const HERO = {
   comboSeconds: 0.5,
 }
 
-// The attribute the damage of the attack follows.
-export const ATTACK: { attribute: Attribute } = { attribute: 'strength' }
-
-export interface Blow {
-  // When it lands, then when the next one may start.
-  lands: number
-  ends: number
-  reach: number
-  // Half of the arc, in radians.
-  half: number
-  damage: number
-  push: number
-  // Speed of the step made forward until it lands.
-  lunge: number
-}
-
-export const BLOWS: readonly Blow[] = [
-  { lands: 0.09, ends: 0.3, reach: 1.9, half: degrees(70), damage: 11, push: 3.5, lunge: 7 },
-  { lands: 0.09, ends: 0.3, reach: 1.9, half: degrees(70), damage: 11, push: 3.5, lunge: 7 },
-  { lands: 0.14, ends: 0.46, reach: 2.3, half: degrees(95), damage: 20, push: 8, lunge: 9 },
-]
-
-export const SPECIAL = { lands: 0.16, ends: 0.42, radius: 2.8, damage: 28, push: 9, recharge: 6 }
+export const SPECIAL = { lands: 0.16, ends: 0.42, radius: 2.8, damage: 28, push: 9, weight: 1, recharge: 6 }
 export const DASH = { seconds: 0.18, speed: 19, recharge: 0.75, damage: 18, reach: 0.9 }
 
 export const AIM = { reach: 5, half: degrees(75), nearby: 2.8 }
@@ -103,14 +80,14 @@ export interface EnemyRules {
   radius: number
   // How much a push moves them.
   pushed: number
-  // Whether a hit interrupts them.
-  staggers: boolean
+  // The least weight of a blow that interrupts them.
+  poise: number
 }
 
 export const ENEMIES: Record<Exclude<EnemyKind, 'boss'>, EnemyRules & { speed: number }> = {
-  rusher: { health: 30, speed: 3.7, radius: 0.35, pushed: 1, staggers: true },
-  shooter: { health: 24, speed: 3, radius: 0.35, pushed: 1.1, staggers: true },
-  brute: { health: 95, speed: 2.2, radius: 0.55, pushed: 0.3, staggers: false },
+  rusher: { health: 30, speed: 3.7, radius: 0.35, pushed: 1, poise: 1 },
+  shooter: { health: 24, speed: 3, radius: 0.35, pushed: 1.1, poise: 1 },
+  brute: { health: 95, speed: 2.2, radius: 0.55, pushed: 0.3, poise: 2 },
 }
 
 export const APPEAR_SECONDS = 0.9

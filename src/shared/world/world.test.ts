@@ -6,9 +6,10 @@ import { createEnemy } from './enemy.ts'
 import { type Fight, fightOf } from './fight.ts'
 import { createHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
-import { BLOWS, DASH, ENEMIES, HERO, MOVES, SPECIAL, STEP } from './rules.ts'
+import { DASH, ENEMIES, HERO, MOVES, SPECIAL, STEP } from './rules.ts'
 import type { GameEvent, World } from './state.ts'
 import type { UpgradeId } from './upgrades.ts'
+import { WEAPONS, type WeaponName } from './weapons.ts'
 import { createWorld, doorReached, stepWorld } from './world.ts'
 
 const JSON_ROOM: RoomJson = {
@@ -46,8 +47,8 @@ const JSON_ROOM: RoomJson = {
 const ROOM = compileRoom(JSON_ROOM)
 const FIGHT: Fight = { floor: 1, waves: [{ rusher: 1 }, { rusher: 1 }], boss: 'garm', health: 1, damage: 1 }
 
-const setUp = (upgrades: UpgradeId[] = [], fight = FIGHT, attributes = BERSERKER) => {
-  const world = createWorld([createHero(ROOM.entry, { health: HERO.health, attributes }, upgrades)], fight, { state: 2 })
+const setUp = (upgrades: UpgradeId[] = [], fight = FIGHT, attributes = BERSERKER, weapon: WeaponName = 'sword') => {
+  const world = createWorld([createHero(ROOM.entry, { health: HERO.health, attributes, weapon }, upgrades)], fight, { state: 2 })
   // No wave comes unless asked for.
   world.untilWave = Infinity
   return world
@@ -178,14 +179,58 @@ describe('the attributes', () => {
     const [few, many] = [criticalsOf(4), criticalsOf(29)]
     expect(few.length).toBeGreaterThan(0)
     expect(many.length).toBeGreaterThan(3 * few.length)
-    expect(few.find(({ strong }) => !strong)!.damage).toBeCloseTo(BLOWS[0]!.damage * 2)
-    expect(many.find(({ strong }) => !strong)!.damage).toBeCloseTo(BLOWS[0]!.damage * 3)
+    expect(few.find(({ strong }) => !strong)!.damage).toBeCloseTo(WEAPONS.sword.blows[0]!.damage * 2)
+    expect(many.find(({ strong }) => !strong)!.damage).toBeCloseTo(WEAPONS.sword.blows[0]!.damage * 3)
   })
 
   it('do not let a dash interrupt whoever it grazes', () => {
     const { hits, enemy } = hitsOf({}, DASH.seconds, { dash: true, move: { x: 1, y: 0 } }, 'rusher')
     expect(hits).toHaveLength(1)
     expect(enemy.state).not.toBe('stunned')
+  })
+})
+
+describe('the weapons', () => {
+  const strike = (weapon: WeaponName, seconds: number, at: { kind: EnemyKind; x: number; y?: number }, strength = BERSERKER.strength) => {
+    const world = setUp([], FIGHT, { ...BERSERKER, strength, dexterity: 0 }, weapon)
+    const enemy = Object.assign(enemyAt(world, at.kind, at.x, at.y ?? 0), { health: 1e6, maxHealth: 1e6 })
+    const events = play(world, seconds, { attack: true, aim: 0 })
+    return { world, enemy, events, hits: events.filter((event) => event.type === 'enemy-hit') }
+  }
+
+  it('follow strength for their damage, whichever is held', () => {
+    for (const weapon of ['sword', 'axe'] as const) {
+      const { blows } = WEAPONS[weapon]
+      const damageWith = (strength: number) =>
+        strike(weapon, 1.2, { kind: 'boss', x: 1.5 }, strength)
+          .hits.filter(({ critical }) => !critical)
+          .map(({ damage }) => damage)[0]!
+      expect(damageWith(BERSERKER.strength), weapon).toBeCloseTo(blows[0]!.damage)
+      expect(damageWith(BERSERKER.strength + 25), weapon).toBeCloseTo(blows[0]!.damage * 2)
+    }
+  })
+
+  it('have a chain of their own: three quick blows, or two slow ones', () => {
+    const chainOf = (weapon: WeaponName) =>
+      strike(weapon, 3, { kind: 'boss', x: 1.5 }).events.flatMap((event) => (event.type === 'swing' ? [event.blow] : []))
+    expect(chainOf('sword').slice(0, 4)).toEqual([0, 1, 2, 0])
+    expect(chainOf('axe').slice(0, 3)).toEqual([0, 1, 0])
+    expect(chainOf('sword').length).toBeGreaterThan(1.5 * chainOf('axe').length)
+  })
+
+  it('reach further and wider with the axe', () => {
+    const isHit = (weapon: WeaponName, x: number, y: number) => strike(weapon, 0.3, { kind: 'rusher', x, y }).hits.length > 0
+    expect([isHit('sword', 3.4, 0), isHit('axe', 3.4, 0)]).toEqual([false, true])
+    expect([isHit('sword', 0.8, 1.8), isHit('axe', 0.8, 1.8)]).toEqual([false, true])
+  })
+
+  it('interrupt a brute with the second blow of the axe only, and never a boss', () => {
+    const stuns = (weapon: WeaponName, kind: EnemyKind) => {
+      const { hits, enemy } = strike(weapon, 1.15, { kind, x: 1.6 })
+      expect(hits.at(-1)!.strong).toBe(true)
+      return enemy.state === 'stunned'
+    }
+    expect([stuns('sword', 'brute'), stuns('axe', 'brute'), stuns('axe', 'boss')]).toEqual([false, true, false])
   })
 })
 

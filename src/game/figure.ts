@@ -1,8 +1,11 @@
 import * as THREE from 'three'
 import { angleGap } from '../shared/geometry/angle.ts'
 import type { Point } from '../shared/geometry/polygon.ts'
+import type { WeaponName } from '../shared/world/weapons.ts'
+import { ARMS } from './arms.ts'
 import { loadModel, meshesOf } from './models.ts'
 import { type Anatomy, type Attitude, type Motion, mix, type Pose, type Stance } from './motion.ts'
+import { HAND } from './person.ts'
 import { createBlob } from './shapes.ts'
 
 const BLEND_SECONDS = 0.09
@@ -27,7 +30,9 @@ export class Figure {
   private readonly anatomy: Anatomy
   private readonly seed = Math.random() * 100
   private material: THREE.MeshLambertMaterial | null = null
-  private rifle: THREE.Object3D | undefined
+  // What both hands hold, placed by the pose.
+  private held: THREE.Object3D | undefined
+  private armed: Motion['armed'] = 'blade'
   private stance: Stance = 'stand'
   private shown: Pose | null = null
   // The pose left behind when the stance changed, and how long ago.
@@ -38,24 +43,43 @@ export class Figure {
   private flash = 0
   private isDisposed = false
 
-  constructor(model: string, anatomy: Anatomy, scale = 1) {
+  constructor(model: string, anatomy: Anatomy, scale = 1, weapon?: WeaponName) {
     this.scale = scale
     this.anatomy = anatomy
     this.posture.scale.setScalar(scale)
     this.blob = createBlob(anatomy.shadow.width * scale, anatomy.shadow.length * scale)
     this.group.add(this.posture, this.blob)
-    void loadModel(model).then((shared) => {
-      if (!this.isDisposed) this.dress(shared.clone())
+    void Promise.all([model, ...(weapon ? [weapon] : [])].map(loadModel)).then(([body, arm]) => {
+      if (this.isDisposed) return
+      this.dress(body!.clone())
+      if (weapon) this.arm(arm!.clone(), weapon)
     })
   }
 
-  private dress(model: THREE.Object3D): void {
-    for (const mesh of meshesOf(model)) {
+  private paint(object: THREE.Object3D): void {
+    for (const mesh of meshesOf(object)) {
       this.material ??= (mesh.material as THREE.MeshLambertMaterial).clone()
       mesh.material = this.material
     }
+  }
+
+  private arm(model: THREE.Object3D, weapon: WeaponName): void {
+    this.paint(model)
+    this.armed = ARMS[weapon].held
+    if (this.armed === 'blade') {
+      model.position.copy(HAND)
+      this.joints.get('forearm-right')?.add(model)
+      return
+    }
+    this.held = model
+    this.joints.get('torso')?.add(model)
+  }
+
+  private dress(model: THREE.Object3D): void {
+    this.paint(model)
     for (const joint of this.anatomy.joints) this.joints.set(joint, model.getObjectByName(joint)!)
-    this.rifle = model.getObjectByName('rifle')
+    this.held = model.getObjectByName('rifle')
+    if (this.held) this.armed = 'rifle'
     this.posture.add(model)
   }
 
@@ -82,7 +106,7 @@ export class Figure {
       gait: 'still',
       phase: this.phase,
       time: time + this.seed,
-      armed: this.rifle ? 'rifle' : 'blade',
+      armed: this.armed,
       soft: true,
     }
     const pose = this.anatomy.poseOf(this.walking > 0 ? { ...motion, gait } : motion)
@@ -103,11 +127,11 @@ export class Figure {
     mix(pose, left.pose, 1 - smooth(done))
   }
 
-  private show({ joints, height, pitch, ahead, rifle }: Pose, sunk: number): void {
+  private show({ joints, height, pitch, ahead, held }: Pose, sunk: number): void {
     for (const [joint, object] of this.joints) object.quaternion.copy(joints[joint]!)
-    if (rifle) {
-      this.rifle?.position.copy(rifle.grip)
-      this.rifle?.quaternion.copy(rifle.turn)
+    if (held) {
+      this.held?.position.copy(held.grip)
+      this.held?.quaternion.copy(held.turn)
     }
     // Turned around the hips, and centred on where they lie.
     const { hip } = this.anatomy

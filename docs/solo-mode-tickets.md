@@ -77,8 +77,8 @@ _Needs: 1.5_
 
 The weapon decides the chain, reach, arc and pace of the attack, as plain data.
 
-- [ ] The two weapons are clearly different to play, and both are visible in the hands of the hero.
-- [ ] Their damage follows strength.
+- [x] The two weapons are clearly different to play, and both are visible in the hands of the hero.
+- [x] Their damage follows strength.
 
 ### 1.8 Prepare a run
 

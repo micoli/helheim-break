@@ -1,4 +1,4 @@
-import { machete, maul, sword } from '../blades.ts'
+import { machete, maul } from '../blades.ts'
 import { helmet, mask, plateCarrier, pouches } from '../gear.ts'
 import { box, cyl, oval, spread } from '../kit.ts'
 import { person } from '../person.ts'
@@ -16,7 +16,6 @@ export const hero = () =>
       box(0.06, 0.16, 1.02, 0.1, 0.03, 0.4, 'red', [0.8, 1]),
       ...spread([-0.1, 0.1], (x) => box(x, -0.14, 0.95, 0.05, 0.03, 0.34, 'wood_dark')),
     ],
-    weapon: sword(),
   })
 export const rusher = () =>
   person({

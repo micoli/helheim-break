@@ -27,7 +27,7 @@ export const BOSSES: Record<BossName, BossRules> = {
     health: 1800,
     radius: 0.95,
     pushed: 0,
-    staggers: false,
+    poise: Infinity,
     reach: 3.4,
     calm: { speed: 2.7, near: [['bite'], ['bite'], ['whirl'], ['leap']], far: [['leap'], ['rush']] },
     enraged: {

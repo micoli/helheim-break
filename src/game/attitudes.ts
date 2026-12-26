@@ -1,19 +1,26 @@
 import { warningOf } from '../shared/world/enemy.ts'
-import { BLOWS, DASH, moveOf, SPECIAL } from '../shared/world/rules.ts'
+import { DASH, moveOf, SPECIAL } from '../shared/world/rules.ts'
 import type { Enemy, Hero } from '../shared/world/state.ts'
+import { type Blow, WEAPONS } from '../shared/world/weapons.ts'
+import { ARMS } from './arms.ts'
 import type { Attitude } from './motion.ts'
 import type { PersonStance } from './person.ts'
 
 const STRIKE_SECONDS = 0.4
 const at = (stance: PersonStance, progress = 0, mirrored = false): Attitude => ({ stance, progress, mirrored, gait: 'run', fierce: false })
 
-export const heroAttitude = ({ action, isDown }: Hero, haste: number): Attitude => {
+// How far into its gesture a blow lands, however long its weapon is drawn back.
+const LANDED = 0.3
+const gestureAt = (age: number, { lands, ends }: Blow): number =>
+  age < lands ? (age / lands) * LANDED : LANDED + ((age - lands) / (ends - lands)) * (1 - LANDED)
+
+export const heroAttitude = ({ action, isDown, weapon }: Hero, haste: number): Attitude => {
   if (isDown) return at('down')
   if (!action) return at('fight')
   if (action.kind === 'dash') return at('dash', action.age / DASH.seconds)
   if (action.kind === 'special') return at('spin', action.age / SPECIAL.ends)
-  const progress = (action.age * haste) / BLOWS[action.blow]!.ends
-  return action.blow === 2 ? at('smash', progress) : at('slash', progress, action.blow === 1)
+  const { gesture, mirrored } = ARMS[weapon].blows[action.blow]!
+  return at(gesture, gestureAt(action.age * haste, WEAPONS[weapon].blows[action.blow]!), mirrored)
 }
 
 const gestureOf = (enemy: Enemy): Attitude => {

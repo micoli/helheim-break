@@ -5,16 +5,25 @@ import { HERO } from './rules.ts'
 // Those of the 99 halts of a whole climb.
 const ALL_POINTS = 198
 const FEWER_IS_BETTER: Figure[] = ['dashRecharge', 'recharge']
-const withAll = (attribute: Attribute, points: number) => figuresOf(withPoints(BERSERKER, { ...NO_POINTS, [attribute]: points }))
+const withAll = (attribute: Attribute, points: number) =>
+  figuresOf(withPoints(BERSERKER, { ...NO_POINTS, [attribute]: points }), 'strength')
 
 describe('attributes', () => {
   it('leave the figures of the rules to a starting berserker', () => {
-    expect(figuresOf(BERSERKER)).toMatchObject({ damage: 1, maxHealth: HERO.health, push: 1, haste: 1, speed: 1, special: 1, radius: 1 })
+    expect(figuresOf(BERSERKER, 'strength')).toMatchObject({
+      damage: 1,
+      maxHealth: HERO.health,
+      push: 1,
+      haste: 1,
+      speed: 1,
+      special: 1,
+      radius: 1,
+    })
   })
 
   it('improve all of their figures with each point, and no other', () => {
     for (const attribute of ATTRIBUTES) {
-      const mine = figuresUnder(attribute)
+      const mine = figuresUnder(attribute, 'strength')
       for (let points = 1; points <= ALL_POINTS; points++) {
         const [before, after] = [withAll(attribute, points - 1), withAll(attribute, points)]
         for (const figure of Object.keys(after) as Figure[]) {

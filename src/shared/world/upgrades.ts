@@ -1,5 +1,6 @@
 import { type Figure, type Figures, figuresOf } from './attributes.ts'
 import type { Hero } from './state.ts'
+import { WEAPONS } from './weapons.ts'
 
 type UpgradeKind = 'attack' | 'special' | 'dash' | 'health'
 
@@ -54,8 +55,8 @@ const UPGRADES = {
 
 export type UpgradeId = keyof typeof UPGRADES
 
-export const statsOf = ({ attributes, upgrades }: Pick<Hero, 'attributes' | 'upgrades'>): Stats => {
-  const stats = { ...BASE, ...figuresOf(attributes) }
+export const statsOf = ({ attributes, weapon, upgrades }: Pick<Hero, 'attributes' | 'weapon' | 'upgrades'>): Stats => {
+  const stats = { ...BASE, ...figuresOf(attributes, WEAPONS[weapon].attribute) }
   for (const id of upgrades) UPGRADES[id].apply(stats)
   return stats
 }

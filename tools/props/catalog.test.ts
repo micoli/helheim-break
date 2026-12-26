@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PROPS } from '../../src/shared/room/catalog.ts'
 import { ENEMY_KINDS } from '../../src/shared/room/schema.ts'
 import { BOSS_NAMES } from '../../src/shared/world/bosses.ts'
+import { WEAPON_NAMES } from '../../src/shared/world/weapons.ts'
 import { MODELS } from './models.ts'
 
 const extent = (name: string, axis: 0 | 1) => {
@@ -12,8 +13,8 @@ const extent = (name: string, axis: 0 | 1) => {
 const OVERHANGING = ['lamppost']
 
 describe('the models', () => {
-  it('has one for each character and each prop', () => {
-    for (const name of ['hero', ...ENEMY_KINDS.filter((kind) => kind !== 'boss'), ...BOSS_NAMES, ...Object.keys(PROPS)])
+  it('has one for each character, weapon and prop', () => {
+    for (const name of ['hero', ...ENEMY_KINDS.filter((kind) => kind !== 'boss'), ...BOSS_NAMES, ...WEAPON_NAMES, ...Object.keys(PROPS)])
       expect(MODELS[name], name).toBeDefined()
   })
 

@@ -6,6 +6,7 @@ import type { BossName } from './bosses.ts'
 import type { Fight } from './fight.ts'
 import type { MoveName } from './rules.ts'
 import type { UpgradeId } from './upgrades.ts'
+import type { WeaponName } from './weapons.ts'
 
 export interface Body extends Point {
   radius: number
@@ -22,6 +23,7 @@ export type HeroAction =
 export interface HeroSheet {
   health: number
   attributes: Attributes
+  weapon: WeaponName
 }
 
 export interface Hero extends Body, HeroSheet {
@@ -80,7 +82,7 @@ export interface Shot extends Point {
 
 // What happened during a step, for the drawing and the sounds.
 export type GameEvent =
-  | { type: 'swing'; hero: number; blow: number; angle: number; reach: number; half: number; x: number; y: number }
+  | { type: 'swing'; hero: number; weapon: WeaponName; blow: number; angle: number; reach: number; half: number; x: number; y: number }
   | { type: 'special'; hero: number; radius: number; x: number; y: number }
   | { type: 'dash'; hero: number; x: number; y: number }
   | { type: 'enemy-hit'; id: number; damage: number; strong: boolean; critical: boolean; x: number; y: number }

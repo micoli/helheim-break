@@ -32,6 +32,8 @@ const SHIN = 0.38
 const SOLE = 0.09
 const UPPER_ARM = 0.28
 const FOREARM = 0.31
+// Where the right one closes, from the elbow.
+export const HAND = new THREE.Vector3(0, -0.32, 0.01)
 const SHOULDER = { x: 0.222, y: 0.46 }
 
 const JOINTS: Joint[] = [
@@ -67,7 +69,7 @@ class Draft implements PersonPose {
   height = HIP
   pitch = 0
   ahead = 0
-  rifle = { grip: at(0, 0, 0), turn: new THREE.Quaternion() }
+  held = { grip: at(0, 0, 0), turn: new THREE.Quaternion() }
   private readonly bends = { left: [0, 0], right: [0, 0] }
 
   turn(joint: Joint, x: number, y = 0, z = 0): this {
@@ -108,11 +110,27 @@ class Draft implements PersonPose {
   hold(grip: Angles, towards: Angles, out = 0.5): this {
     const [x, y, z] = grip
     const barrel = at(...towards).normalize()
-    this.rifle = { grip: at(x, y, z), turn: new THREE.Quaternion().setFromUnitVectors(FRONT, barrel) }
+    this.held = { grip: at(x, y, z), turn: new THREE.Quaternion().setFromUnitVectors(FRONT, barrel) }
     const fore = at(x, y, z).addScaledVector(barrel, 0.27)
     return this.hand('right', x, y - 0.04, z - 0.02, out).hand('left', fore.x, fore.y - 0.02, fore.z, 0.2)
   }
+
+  // Both hands on the shaft of an axe, the left one nearer to its end. `edge` is where the blade faces.
+  wield(grip: Angles, shaft: Angles, edge: Angles, apart = APART): this {
+    const along = at(...shaft).normalize()
+    const side = at(...edge)
+      .cross(along)
+      .normalize()
+    const turn = new THREE.Matrix4().makeBasis(side, along.clone().cross(side), along)
+    const right = at(...grip)
+    const left = right.clone().addScaledVector(along, -apart)
+    this.held = { grip: right, turn: new THREE.Quaternion().setFromRotationMatrix(turn) }
+    return this.hand('right', right.x, right.y, right.z, 0.6).hand('left', left.x, left.y, left.z, 0.5)
+  }
 }
+
+// How far apart the hands are on the shaft of an axe, at most.
+const APART = 0.4
 
 const GAITS = {
   walk: { swing: 0.42, lift: 0.75, knee: 0.1, lean: 0.05, arms: 0.45, bend: 0.3 },
@@ -258,15 +276,55 @@ const POSES: Record<PersonStance, (draft: Draft, motion: PersonMotion) => Draft>
       .turn('forearm-left', -0.1, 0, 0.6)
       .turn('arm-right', 0.05, 0, -0.55)
       .turn('forearm-right', -0.1, 0, 0.7)
-    draft.rifle = { grip: at(0.42, 0.2, -0.02), turn: turned([-1.4, 0.2, 0.1]) }
+    draft.held = { grip: at(0.42, 0.2, -0.02), turn: turned([-1.4, 0.2, 0.1]) }
     return draft
   },
 }
+
+// Mown from right to left, as far around as the blow reaches.
+const mow = (draft: Draft, { progress }: PersonMotion): Draft => {
+  const swing = whip(progress)
+  const turn = lerp(-1.9, 1.75, swing)
+  const twist = turn * 0.5
+  const own = turn - twist
+  return lunge(draft, 0.5 + swing * 0.5)
+    .turn('torso', 0.2, twist)
+    .turn('head', -0.1, -twist * 0.8)
+    .wield([-0.1 + sin(own) * 0.18, 0.27, 0.36], [sin(own), lerp(0.15, -0.12, swing), cos(own)], [cos(own), 0, -sin(own)])
+}
+
+// From behind the head down to the ground.
+const cleave = (draft: Draft, { progress }: PersonMotion): Draft => {
+  const swing = whip(progress)
+  const fall = lerp(-0.75, 1.85, swing)
+  return lunge(draft, 0.2 + swing)
+    .turn('torso', lerp(-0.25, 0.5, swing), lerp(-0.2, 0.05, swing))
+    .turn('head', lerp(0.1, -0.35, swing))
+    .wield(
+      [lerp(-0.08, -0.02, swing), lerp(0.75, 0.2, swing), lerp(0.18, 0.42, swing)],
+      [0, cos(fall), sin(fall)],
+      [0, -sin(fall), cos(fall)],
+      lerp(APART, 0.28, swing),
+    )
+}
+
+const AXE_POSES: Partial<typeof POSES> = {
+  fight: (draft, motion) => {
+    const sway = motion.gait === 'still' ? sin(motion.time * 1.7) * 0.015 : sin(motion.phase) * 0.04
+    return step(draft, motion).wield([-0.2, 0.2 + sway, 0.36], [-0.8, 0.4, 0.35], [0.2, 0.1, 1])
+  },
+  slash: mow,
+  smash: cleave,
+  spin: (draft) => lunge(draft, 0.8).turn('torso', 0.12).wield([-0.02, 0.28, 0.42], [0, 0, 1], [1, 0, 0], 0.28),
+  dash: (draft, motion) => POSES.dash(draft, motion).wield([-0.2, 0.15, 0.28], [-0.9, 0.15, -0.3], [-0.3, 0, 0.9]),
+}
+
+const posesOf = ({ armed }: Motion) => (armed === 'axe' ? { ...POSES, ...AXE_POSES } : POSES)
 
 export const PERSON: Anatomy = {
   joints: JOINTS,
   hip: HIP,
   pace: { still: 0, walk: 4.9, run: 2.7 },
   shadow: { width: 0.55, length: 0.55 },
-  poseOf: (motion: Motion) => POSES[motion.stance as PersonStance](new Draft(), motion as PersonMotion),
+  poseOf: (motion: Motion) => posesOf(motion)[motion.stance as PersonStance](new Draft(), motion as PersonMotion),
 }

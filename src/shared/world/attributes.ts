@@ -1,4 +1,4 @@
-import { ATTACK, HERO } from './rules.ts'
+import { HERO } from './rules.ts'
 
 export const ATTRIBUTES = ['strength', 'speed', 'dexterity', 'magic'] as const
 export type Attribute = (typeof ATTRIBUTES)[number]
@@ -40,7 +40,7 @@ const FIGURES = Object.keys(RATES) as Figure[]
 
 const attributeOf = (figure: Figure, weapon: Attribute): Attribute => RATES[figure].attribute ?? weapon
 
-export const figuresOf = (attributes: Attributes, weapon: Attribute = ATTACK.attribute): Figures => {
+export const figuresOf = (attributes: Attributes, weapon: Attribute): Figures => {
   const valueOf = (figure: Figure): number => {
     const { base, from, gain }: Rate = RATES[figure]
     const points = attributes[attributeOf(figure, weapon)] - from
@@ -49,8 +49,8 @@ export const figuresOf = (attributes: Attributes, weapon: Attribute = ATTACK.att
   return Object.fromEntries(FIGURES.map((figure) => [figure, valueOf(figure)])) as Figures
 }
 
-// The figures an attribute acts on.
-export const figuresUnder = (attribute: Attribute, weapon: Attribute = ATTACK.attribute): Figure[] =>
+// The figures an attribute acts on, `weapon` being the one the weapon follows.
+export const figuresUnder = (attribute: Attribute, weapon: Attribute): Figure[] =>
   FIGURES.filter((figure) => attributeOf(figure, weapon) === attribute)
 
 export const pointsIn = (attributes: Attributes): number => ATTRIBUTES.reduce((sum, attribute) => sum + attributes[attribute], 0)

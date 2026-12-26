@@ -77,6 +77,13 @@ describe('a run', () => {
     expect(enterRoom(next, roomOf(next)).heroes[0]!.health).toBe(40)
   })
 
+  it('keeps the weapon of its start, the sword unless told otherwise', () => {
+    expect(startRun(5, ROOMS).heroes[0]!.weapon).toBe('sword')
+    const next = nextOf(startRun(5, ROOMS, 'axe'))
+    expect(next.heroes[0]!.weapon).toBe('axe')
+    expect(enterRoom(next, roomOf(next)).heroes[0]!.weapon).toBe('axe')
+  })
+
   it('heals once a room that offers it is won, never above the most', () => {
     const run: Run = { ...startRun(5, ROOMS), reward: 'heal' }
     const world = enterRoom(run, roomOf(run))
@@ -179,7 +186,9 @@ describe('a halt', () => {
     expect(healRefusalOf({ ...reach(50), hacksilver: price - 1 })).toBe('poor')
     expect(healRefusalOf({ ...reach(90), hacksilver: price })).toBe('healthy')
     expect(() => buyHeal({ ...reach(50), hacksilver: price - 1 })).toThrow()
-    expect(() => buyHeal({ ...startRun(5, ROOMS), hacksilver: price, heroes: [{ health: 1, attributes: BERSERKER }] })).toThrow()
+    expect(() =>
+      buyHeal({ ...startRun(5, ROOMS), hacksilver: price, heroes: [{ health: 1, attributes: BERSERKER, weapon: 'sword' }] }),
+    ).toThrow()
   })
 
   it('leads to the next floor once every point is placed', () => {

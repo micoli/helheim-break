@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROOMS } from '../shared/room/rooms.ts'
 import { startRun } from '../shared/world/run.ts'
+import type { HeroSheet } from '../shared/world/state.ts'
 import { readRun } from './save.ts'
 
 describe('a saved run', () => {
@@ -26,6 +27,12 @@ describe('a saved run', () => {
   it('brings back to its halt, even when the room before is gone', () => {
     const halted = { ...run, rooms: [...run.rooms.slice(1), 'gone'], halt: { points: 2 } }
     expect(readRun(JSON.stringify(halted), ROOMS)).toEqual(halted)
+  })
+
+  it('is dropped when it dates from before the weapons, or holds an unknown one', () => {
+    const [{ weapon: _, ...hero }] = run.heroes as [HeroSheet]
+    expect(readRun(JSON.stringify({ ...run, version: 3, heroes: [hero] }), ROOMS)).toBeNull()
+    expect(readRun(JSON.stringify({ ...run, heroes: [{ ...hero, weapon: 'spoon' }] }), ROOMS)).toBeNull()
   })
 
   it('is dropped when it dates from before the attributes', () => {

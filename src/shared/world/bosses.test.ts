@@ -17,9 +17,13 @@ import { createWorld, stepWorld } from './world.ts'
 const ROOM = compileRoom(ROOMS.find(({ kind }) => kind === 'boss')!)
 
 const meet = (hero: { x: number; y: number }, move?: MoveName) => {
-  const world = createWorld([createHero(hero, { health: HERO.health, attributes: BERSERKER })], fightOf({ state: 1 }, BOSS_FLOOR, 'boss'), {
-    state: 1,
-  })
+  const world = createWorld(
+    [createHero(hero, { health: HERO.health, attributes: BERSERKER, weapon: 'sword' })],
+    fightOf({ state: 1 }, BOSS_FLOOR, 'boss'),
+    {
+      state: 1,
+    },
+  )
   const garm = createEnemy(world, 'boss', { x: 0, y: 0 }, 0)
   Object.assign(garm, { state: 'moving', cooldown: 0, next: move ? [move] : [] })
   world.enemies.push(garm)
@@ -102,9 +106,9 @@ describe('Garm', () => {
     play(world, 1.3)
     const called = world.enemies.filter(({ kind }) => kind === 'rusher')
     expect(called).toHaveLength(3)
-    hurtEnemy(world, world.heroes[0]!, called[0]!, 999, 0, false)
+    hurtEnemy(world, world.heroes[0]!, called[0]!, { damage: 999, push: 0, weight: 0, strong: false })
     expect([world.kills, world.hacksilver]).toEqual([1, 0])
-    hurtEnemy(world, world.heroes[0]!, garm, 9999, 0, false)
+    hurtEnemy(world, world.heroes[0]!, garm, { damage: 9999, push: 0, weight: 0, strong: false })
     expect(world.enemies).toEqual([])
     expect(world.hacksilver).toBe(dropOf('boss', BOSS_FLOOR))
   })

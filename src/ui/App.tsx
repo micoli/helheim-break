@@ -5,6 +5,7 @@ import { ROOMS } from '../shared/room/rooms.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { type Draft, draftSchema } from '../shared/world/draft.ts'
 import { buyHeal, climb, placePoints, type Run, startRun } from '../shared/world/run.ts'
+import { WEAPON_NAMES } from '../shared/world/weapons.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
 import { GameScreen } from './GameScreen.tsx'
@@ -18,10 +19,13 @@ interface Session {
 }
 
 const isTrial = new URLSearchParams(location.search).has('try')
+// Until the first weapon is chosen, a way to try the others while developing: `?weapon=axe`.
+const askedWeapon = WEAPON_NAMES.find((name) => name === new URLSearchParams(location.search).get('weapon'))
+const firstWeapon = import.meta.env.DEV ? askedWeapon : undefined
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 const trialOf = ({ room, floor }: Draft): Session => {
-  const run = startRun(newSeed(), ROOMS)
+  const run = startRun(newSeed(), ROOMS, firstWeapon)
   return { run: { ...run, rooms: [room.id], floor }, rooms: [room], isTrial: true }
 }
 
@@ -45,7 +49,7 @@ export const App = () => {
     setSession(next)
   }
   const start = () => {
-    if (!isTrial) return play({ run: startRun(newSeed(), ROOMS), rooms: ROOMS, isTrial: false })
+    if (!isTrial) return play({ run: startRun(newSeed(), ROOMS, firstWeapon), rooms: ROOMS, isTrial: false })
     if (draft) play(trialOf(draft))
   }
   const goOn = useCallback((run: Run) => {

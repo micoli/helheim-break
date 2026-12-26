@@ -5,10 +5,11 @@ import { isClear, isFree, type Room } from '../shared/room/compile.ts'
 import { nextOnTheWay } from '../shared/room/grid.ts'
 import { warningOf } from '../shared/world/enemy.ts'
 import { IDLE, type Intent } from '../shared/world/intent.ts'
-import { BLOWS, DASH, HERO, moveOf, SPECIAL } from '../shared/world/rules.ts'
+import { DASH, HERO, moveOf, SPECIAL } from '../shared/world/rules.ts'
 import type { Enemy, Hero, World } from '../shared/world/state.ts'
 import { isWithin, originOf } from '../shared/world/threat.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
+import { type Blow, WEAPONS } from '../shared/world/weapons.ts'
 import { stepWorld } from '../shared/world/world.ts'
 
 // How long before a blow lands it is dodged: about the time a player keeps in hand.
@@ -67,6 +68,20 @@ const isForbidden = (world: World, hero: Hero, move: Point): boolean => {
   })
 }
 
+const nextBlow = ({ weapon, combo }: Hero): Blow => WEAPONS[weapon].blows[combo.left > 0 ? combo.next : 0]!
+
+// Whether a blow started now lands before one that is announced has to be dodged.
+const hasTimeFor = (world: World, hero: Hero, blow: Blow): boolean => {
+  const lands = blow.lands / statsOf(hero).haste
+  return !world.enemies.some(
+    (enemy) =>
+      enemy.move &&
+      isNoticed(enemy) &&
+      warningOf(enemy) - enemy.age < lands + DODGE_SECONDS &&
+      isWithin(originOf(enemy), moveOf(enemy.move).shape, hero, hero.radius),
+  )
+}
+
 // Fights as a careful beginner does: walks to the closest enemy, strikes, and dodges what is announced.
 export const botIntent = (world: World, room: Room): Intent => {
   const hero = world.heroes[0]!
@@ -84,10 +99,11 @@ export const botIntent = (world: World, room: Room): Intent => {
   const gap = distance(target, hero) - target.radius
   const around = world.enemies.filter((enemy) => distance(enemy, hero) < SPECIAL.radius && enemy.state !== 'appearing').length
   const special = hero.specialRecharge <= 0 && (around > 1 || (around === 1 && target.health > 60))
-  const attack = gap < BLOWS[0]!.reach - 0.1 && target.state !== 'appearing'
+  const blow = nextBlow(hero)
+  const attack = gap < blow.reach - 0.1 && target.state !== 'appearing' && hasTimeFor(world, hero, blow)
   const next = isClear(room, hero, target, HERO.radius) ? target : nextOnTheWay(room.grid, hero, target)
   const angle = next ? angleTo(hero, next) : 0
-  const move = next && gap > 0.9 ? { x: Math.cos(angle), y: Math.sin(angle) } : { x: 0, y: 0 }
+  const move = next && gap > blow.reach - 1 ? { x: Math.cos(angle), y: Math.sin(angle) } : { x: 0, y: 0 }
   if (isForbidden(world, hero, move)) return IDLE
   return { ...IDLE, move, attack, special }
 }
