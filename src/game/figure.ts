@@ -150,6 +150,12 @@ export class Figure {
     this.material.color.setScalar(isLit ? 6 : 1)
   }
 
+  // The glow of their eyes, from 1 to 0 once out.
+  shine(share: number): void {
+    // Below zero, it takes away the bright paint under the glow, which would still look lit.
+    if (this.material?.emissiveMap) this.material.emissive.setScalar(share * 2 - 1)
+  }
+
   fade(opacity: number): void {
     if (!this.material) return
     this.material.transparent = opacity < 1

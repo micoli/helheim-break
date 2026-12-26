@@ -536,3 +536,14 @@ body,
     width: calc(100vw - 32px);
   }
 }
+/* At the bottom, between the thumbs: at the top, it would hide a boss coming from afar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud:has(.boss) .place {
+    display: none;
+  }
+  .boss {
+    top: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: min(44vw, calc(100vw - 424px - 2 * env(safe-area-inset-right)));
+  }
+}

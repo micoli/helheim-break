@@ -35,6 +35,7 @@ const THUMBS = 0.07
 const LEAN = 0.22
 const AIM_HEIGHT = 0.9
 const FALLEN_SECONDS = 1.1
+const EYES_SECONDS = 0.3
 const FALLEN: Attitude = { stance: 'down', progress: 0, mirrored: false, gait: 'walk', fierce: false }
 const BACKGROUND = 0x0b0a10
 
@@ -266,6 +267,7 @@ export class Stage {
     for (const each of this.fallen) {
       each.age += seconds
       each.figure.pose(each.at, each.facing, false, FALLEN, this.time, seconds)
+      each.figure.shine(Math.max(0, 1 - each.age / EYES_SECONDS))
       each.figure.fade(Math.min(1, (FALLEN_SECONDS - each.age) * 2.5))
       if (each.age >= FALLEN_SECONDS) each.figure.dispose()
     }
