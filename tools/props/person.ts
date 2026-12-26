@@ -17,6 +17,10 @@ export interface Outfit {
   rifle?: Part[]
   // In the right hand, drawn around the origin, hanging down.
   weapon?: Part[]
+  // In the left hand, drawn the same way.
+  offhand?: Part[]
+  // Around the hips, still while the legs move.
+  robe?: Part[]
   // A narrow waist, thinner arms, painted lips and hair down to the shoulders.
   woman?: boolean
 }
@@ -78,7 +82,7 @@ const trunkOf = ({ coat, skin = 'skin', gear = [], woman }: Outfit) => [
   ...gear,
 ]
 
-const armOf = ({ coat, skin = 'skin', hands = skin, weapon, woman }: Outfit, side: -1 | 1, name: string) => {
+const armOf = ({ coat, skin = 'skin', hands = skin, weapon, offhand, woman }: Outfit, side: -1 | 1, name: string) => {
   const x = side * 0.222
   const slim = woman ? 0.82 : 1
   const at = (z: number): Vec3 => [x, 0, z]
@@ -102,6 +106,7 @@ const armOf = ({ coat, skin = 'skin', hands = skin, weapon, woman }: Outfit, sid
       `arm-${name}`,
     ),
     ...(side < 0 && weapon ? jointed('weapon', at(WRIST), shift(weapon, x, -0.01, WRIST - 0.06), 'forearm-right') : []),
+    ...(side > 0 && offhand ? jointed('offhand', at(WRIST), shift(offhand, x, -0.01, WRIST - 0.06), 'forearm-left') : []),
   ]
 }
 
@@ -137,6 +142,7 @@ const legOf = ({ trousers, boots = 'black', kneePads }: Outfit, side: -1 | 1, na
 // About 1.75 tall.
 export const person = (outfit: Outfit): Part[] => [
   oval(0, 0, HIP - 0.08, 0.15, 0.115, 0.14, outfit.trousers, 1.12),
+  ...(outfit.robe ?? []),
   ...jointed('torso', [0, 0, WAIST], trunkOf(outfit)),
   ...jointed('head', [0, 0, NECK], headOf(outfit), 'torso'),
   ...(outfit.rifle ? jointed('rifle', [0, 0, WAIST], outfit.rifle, 'torso') : []),

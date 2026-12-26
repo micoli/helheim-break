@@ -88,6 +88,18 @@ export const shift = (parts: readonly Part[], x: number, y: number, z = 0) => pa
 export const turned = (parts: readonly Part[], degrees: number) => parts.map((part) => rotate(part, degrees, 'Z'))
 export const spread = <T>(values: readonly T[], make: (value: T, index: number) => Part[] | Part) => values.flatMap(make)
 
+// A flat shape through points given in order, seen from both sides.
+export const sheet = (vertices: readonly Vec3[], color: Color): Part => ({
+  vertices: [...vertices],
+  faces: [vertices.map((_, i) => i)],
+  color: palette.index(color),
+})
+
+export const recolored = (parts: readonly Part[], swaps: Partial<Record<Color, Color>>): Part[] => {
+  const indices = new Map(Object.entries(swaps).map(([from, to]) => [palette.index(from as Color), palette.index(to)]))
+  return parts.map((part) => ({ ...part, color: indices.get(part.color) ?? part.color }))
+}
+
 // Parts the game moves around a pivot: arms and legs.
 export const jointed = (name: string, pivot: Vec3, parts: readonly Part[], parent?: string): Part[] =>
   parts.map((part) => ({ ...part, node: { name, pivot, parent } }))

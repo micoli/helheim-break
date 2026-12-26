@@ -95,6 +95,8 @@ export const rotate = (part: Part, degrees: number, axis: 'X' | 'Y' | 'Z'): Part
   return mapVertices(part, ([x, y, z]) => [x * c - y * s, x * s + y * c, z])
 }
 
+export const grow = (part: Part, sx: number, sy = sx, sz = sx): Part => mapVertices(part, ([x, y, z]) => [x * sx, y * sy, z * sz])
+
 // Merges coincident vertices inside one part, then drops collapsed and duplicated faces.
 export const weld = (part: Part): Part => {
   const vertices: Vec3[] = []
