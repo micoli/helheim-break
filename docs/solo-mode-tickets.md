@@ -24,9 +24,9 @@ _Needs: 1.1_
 
 The generator draws the area of a room between that of the proof of concept and twice as much, whatever the floor.
 
-- [ ] Pits, blocks, props and spawns grow in number with the area.
-- [ ] The stock reaches at least 60 fight rooms, spread evenly over the range of sizes; rooms edited by hand are kept.
-- [ ] `rooms:make` no longer takes a tier.
+- [x] Pits, blocks, props and spawns grow in number with the area.
+- [x] The stock reaches at least 60 fight rooms, spread evenly over the range of sizes; rooms edited by hand are kept.
+- [x] `rooms:make` no longer takes a tier.
 - [ ] The largest rooms stay fluid on a phone.
 
 ### 1.3 Show where enemies out of sight are

@@ -20,7 +20,7 @@ A rogue-lite in a Norse setting. For now, ten floors of five rooms, a boss, a si
 
 - http://localhost:5280/editor.html, on the computer that runs the server. It is not part of the build.
 - *Try* plays the room as it is, saved or not, on the floor of your choice. *Save* writes `src/shared/room/rooms/<name>.json`, to commit.
-- `npm run rooms:make -- <base seed> [size, from 1 to 3]` generates the rooms again, except those saved from the editor.
+- `npm run rooms:make -- <base seed> [room, from 1 to 60]` generates the fight rooms again, or a single one, except those saved from the editor. They are numbered from the smallest to the largest.
 
 ## Design system
 

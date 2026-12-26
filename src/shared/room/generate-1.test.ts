@@ -1,3 +1,3 @@
-import { provesSize } from './generate.fixture.ts'
+import { provesSeeds } from './generate.fixture.ts'
 
-provesSize('1')
+provesSeeds(0)

@@ -7,7 +7,7 @@ const EPSILON = 1e-9
 
 export const cross = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 
-export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+export const distance = (a: Point, b: Point) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)
 
 export const onSegment = (a: Point, b: Point, p: Point) =>
   Math.abs(cross(a, b, p)) < EPSILON &&

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { PropName } from '../shared/room/catalog.ts'
 import { roomProblems } from '../shared/room/check.ts'
-import { generateRoom, type RoomSize } from '../shared/room/generate.ts'
+import { generateRoom } from '../shared/room/generate.ts'
 import { type RoomJson, roomSchema } from '../shared/room/schema.ts'
 import { BOSS_FLOOR } from '../shared/world/fight.ts'
 import { listRooms, loadRoom, saveRoom, shareDraft } from './api.ts'
@@ -94,9 +94,9 @@ export const Editor = () => {
     change(remove(json, selection))
     setSelection(null)
   }
-  const generate = (size: RoomSize, seed: number) => {
+  const generate = (seed: number) => {
     if (!json) return
-    change(generateRoom(json.kind === 'boss' ? 'room-new' : json.id, size, seed))
+    change(generateRoom(json.kind === 'boss' ? 'room-new' : json.id, seed))
     setSelection(null)
     fit()
   }

@@ -1,3 +1,4 @@
+import { areaOfRoom } from '../shared/room/compile.ts'
 import { GROUNDS, ROOM_KINDS, type RoomJson } from '../shared/room/schema.ts'
 
 interface Props {
@@ -31,6 +32,7 @@ export const RoomFields = ({ json, onChange }: Props) => (
         ))}
       </select>
     </label>
+    <p className="hint">{Math.round(areaOfRoom(json))} m² of ground.</p>
     <p className="hint">{json.edited ? 'Edited by hand: never overwritten.' : `Generated from seed ${json.seed}.`}</p>
   </section>
 )

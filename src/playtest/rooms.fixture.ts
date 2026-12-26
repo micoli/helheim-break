@@ -7,9 +7,10 @@ import { tryRoom } from './trial.ts'
 
 const FIGHTS = 4
 
-export const provesRooms = (kind: RoomKind, floor: number) =>
-  describe(`committed ${kind} rooms on floor ${floor}`, () => {
-    for (const json of ROOMS.filter((room) => room.kind === kind)) {
+// Vitest runs files in parallel, not the tests of one: a file may prove one room out of `parts`.
+export const provesRooms = (kind: RoomKind, floor: number, part = 1, parts = 1) =>
+  describe(`committed ${kind} rooms on floor ${floor}, part ${part} of ${parts}`, () => {
+    for (const json of ROOMS.filter((room) => room.kind === kind).filter((_, i) => i % parts === part - 1)) {
       it(`${json.id} is sound and can be won`, { timeout: 60_000 }, () => {
         expect(roomProblems(json)).toEqual([])
         const outcomes = tryRoom(compileRoom(json), floor, FIGHTS)

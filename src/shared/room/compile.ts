@@ -1,5 +1,5 @@
 import { distance, insideAny, type Point } from '../geometry/polygon.ts'
-import { areFurther, distanceBetween, distanceToSegment, edgesOf, lerp, outlineOf, type Segment } from '../geometry/segment.ts'
+import { areaOfUnion, areFurther, distanceBetween, distanceToSegment, edgesOf, lerp, outlineOf, type Segment } from '../geometry/segment.ts'
 import { PROPS } from './catalog.ts'
 import { createGrid, type Grid } from './grid.ts'
 import type { Place, RoomJson } from './schema.ts'
@@ -32,6 +32,8 @@ export type Space = Omit<Room, 'grid'>
 
 export const pointOf = ([x, y]: Place): Point => ({ x, y })
 export const placeOf = ({ x, y }: Point): Place => [x, y]
+
+export const areaOfRoom = ({ floors }: RoomJson): number => areaOfUnion(floors.map((places) => places.map(pointOf)))
 
 export const footprint = ({ model, at: [x, y], turn }: RoomJson['props'][number]): Point[] => {
   const { width, depth } = PROPS[model]

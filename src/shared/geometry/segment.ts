@@ -96,3 +96,35 @@ export const outlineOf = (polygons: Point[][]): Segment[] => {
     })
   })
 }
+
+const widthAt = (polygons: Point[][], y: number): number => {
+  const spans = polygons.flatMap((points) => {
+    const stops = edgesOf(points)
+      .filter(({ a, b }) => a.y > y !== b.y > y)
+      .map(({ a, b }) => a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y))
+      .sort((p, q) => p - q)
+    return stops.flatMap((from, i) => (i % 2 ? [] : [{ from, to: stops[i + 1]! }]))
+  })
+  let [width, end] = [0, -Infinity]
+  for (const { from, to } of spans.sort((p, q) => p.from - q.from)) {
+    width += Math.max(0, to - Math.max(from, end))
+    end = Math.max(end, to)
+  }
+  return width
+}
+
+// Ground covered twice counts once. Between two heights where edges end or cross, the width changes evenly.
+export const areaOfUnion = (polygons: Point[][]): number => {
+  const edges = polygons.flatMap(edgesOf)
+  const crossings = edges.flatMap((edge, i) =>
+    edges.slice(i + 1).flatMap((other) => {
+      const at = meetingAt(edge, other)
+      return at === null ? [] : [lerp(edge.a, edge.b, at).y]
+    }),
+  )
+  const heights = [...edges.map(({ a }) => a.y), ...crossings].sort((p, q) => p - q)
+  return heights.slice(1).reduce((area, height, i) => {
+    const below = heights[i]!
+    return area + (height - below) * widthAt(polygons, (height + below) / 2)
+  }, 0)
+}
