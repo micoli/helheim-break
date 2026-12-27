@@ -203,6 +203,9 @@ interface Texts {
   installMenu: string
   installNow: string
   installLater: string
+  newVersion: string
+  newVersionLoad: string
+  newVersionLater: string
 }
 
 const fr: Texts = {
@@ -600,6 +603,9 @@ const fr: Texts = {
   installMenu: "Ouvrez le menu de partage du navigateur, puis « Sur l'écran d'accueil ».",
   installNow: 'Installer',
   installLater: 'Ne plus proposer',
+  newVersion: 'Une nouvelle version du jeu est prête.',
+  newVersionLoad: 'Charger',
+  newVersionLater: 'Plus tard',
 }
 
 const en: Texts = {
@@ -995,6 +1001,9 @@ const en: Texts = {
   installMenu: 'Open the share menu of the browser, then “Add to Home Screen”.',
   installNow: 'Install',
   installLater: 'Do not ask again',
+  newVersion: 'A new version of the game is ready.',
+  newVersionLoad: 'Load it',
+  newVersionLater: 'Later',
 }
 
 export const T: Texts = navigator.language.toLowerCase().startsWith('fr') ? fr : en

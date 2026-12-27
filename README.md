@@ -6,7 +6,7 @@ A rogue-lite in a Norse setting. A hundred floors of five rooms in ten stretches
 
 - Online: https://micoli.github.io/helheim-break/, deployed from `main` once the checks pass.
 - `npm install`, then `npm run dev`: http://localhost:5280
-- It can be installed from the browser, and then plays offline. The service worker is only part of the build: `npm run build`, then serve `dist`.
+- It can be installed from the browser, and then plays offline. While open, it looks for a new version every ten minutes and when it comes back to the front; the title screen then offers to load it. The service worker is only part of the build: `npm run build`, then serve `dist`.
 - On a phone of the same network: stop `npm run dev`, which cannot run at the same time, then `npm run phone` and open the address it prints. The computer can use http://localhost:5281 meanwhile, editor included.
 
 | | Touch | Keyboard and mouse |

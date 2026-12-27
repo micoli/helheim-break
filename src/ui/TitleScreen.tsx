@@ -2,6 +2,7 @@ import { Button, Heading, Stack, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import type { Run } from '../shared/world/run.ts'
 import { KeysHint } from './KeysHint.tsx'
+import { NewVersionBanner } from './NewVersionBanner.tsx'
 import { placeOfRun } from './placeText.ts'
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 
 export const TitleScreen = ({ saved, startLabel, message, canStart, onStart, onResume, onSettings }: Props) => (
   <main className="title">
+    <NewVersionBanner />
     <Heading level={1}>{T.title}</Heading>
     <Text tone="soft">{message || T.tagline}</Text>
     <Stack className="buttons" row gap={3}>
