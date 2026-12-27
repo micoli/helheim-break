@@ -1,27 +1,22 @@
 import type { Point } from '../shared/geometry/polygon.ts'
 import type { Intent } from '../shared/world/intent.ts'
+import { actionOf, type KeyAction, loadKeys } from './keys.ts'
 import { onGround } from './view.ts'
 
-// Physical keys, so that the same ones serve every keyboard layout.
-const MOVES: Record<string, readonly [number, number]> = {
-  KeyW: [0, 1],
-  ArrowUp: [0, 1],
-  KeyS: [0, -1],
-  ArrowDown: [0, -1],
-  KeyA: [-1, 0],
-  ArrowLeft: [-1, 0],
-  KeyD: [1, 0],
-  ArrowRight: [1, 0],
+const MOVES: Partial<Record<KeyAction, readonly [number, number]>> = {
+  up: [0, 1],
+  down: [0, -1],
+  left: [-1, 0],
+  right: [1, 0],
 }
-const ATTACK = 'KeyJ'
-const SPECIAL = ['KeyK', 'KeyE']
-const DASH = ['Space', 'ShiftLeft', 'KeyL']
 
 export type Button = 'attack' | 'special' | 'dash'
 
 // Gathers what is held on the keyboard, the mouse or the screen into one intent.
 export class Controls {
-  private readonly held = new Set<string>()
+  private readonly keys = loadKeys()
+  // By key, since two of them may serve the same action.
+  private readonly held = new Map<string, KeyAction>()
   // Kept until the next intent, so that a tap shorter than a frame still counts.
   private readonly pressed = new Set<Button>()
   private readonly listening = new AbortController()
@@ -54,16 +49,14 @@ export class Controls {
     // Such as an Escape that has just closed a dialog.
     if (event.defaultPrevented) return
     const { code, repeat } = event
-    if (code === 'Escape' || code === 'KeyP') return repeat ? undefined : onPause()
-    if (code in MOVES || code === 'Space') event.preventDefault()
-    if (repeat) return
-    this.held.add(code)
-    if (code === ATTACK) {
-      this.isAimed = false
-      this.pressed.add('attack')
-    }
-    if (SPECIAL.includes(code)) this.pressed.add('special')
-    if (DASH.includes(code)) this.pressed.add('dash')
+    const action = code === 'Escape' ? 'pause' : actionOf(this.keys, code)
+    // Even unused, it would press the button that has the focus.
+    if (action || code === 'Space') event.preventDefault()
+    if (repeat || !action) return
+    if (action === 'pause') return onPause()
+    this.held.set(code, action)
+    if (action === 'attack') this.isAimed = false
+    if (action === 'attack' || action === 'special' || action === 'dash') this.pressed.add(action)
   }
 
   private point({ pointerType, clientX, clientY }: PointerEvent): void {
@@ -107,7 +100,7 @@ export class Controls {
 
   private get direction(): Point {
     if (this.stick.x || this.stick.y) return this.stick
-    const keys = [...this.held].flatMap((code) => (MOVES[code] ? [MOVES[code]] : []))
+    const keys = [...this.held.values()].flatMap((action) => (MOVES[action] ? [MOVES[action]] : []))
     const [x, y] = [keys.reduce((sum, [dx]) => sum + dx, 0), keys.reduce((sum, [, dy]) => sum + dy, 0)]
     const length = Math.max(1, Math.hypot(x, y))
     return { x: x / length, y: y / length }
@@ -120,7 +113,7 @@ export class Controls {
     const intent = {
       move: onGround(x, y),
       aim: target && Math.atan2(target.y - hero.y, target.x - hero.x),
-      attack: this.pressed.has('attack') || this.isAttacking || this.isMouseAttacking || this.held.has(ATTACK),
+      attack: this.pressed.has('attack') || this.isAttacking || this.isMouseAttacking || [...this.held.values()].includes('attack'),
       special: this.pressed.has('special'),
       dash: this.pressed.has('dash'),
     }

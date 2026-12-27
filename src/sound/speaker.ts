@@ -4,6 +4,7 @@ import type { SpecialName } from '../shared/world/specials.ts'
 import type { GameEvent, HazardLook } from '../shared/world/state.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
 import { AMBIENCES } from './ambiences.ts'
+import { type Channel, gainOf, loadVolumes, saveVolumes, type Volumes } from './volumes.ts'
 
 const MUTED = 'helheim-break.muted'
 
@@ -316,6 +317,8 @@ const soundOf = (event: GameEvent): SoundName | null => {
 const FADE_IN = 2.5
 const FADE_OUT = 0.6
 
+const LOUDEST = 0.7
+
 const readMuted = (): boolean => {
   try {
     return localStorage.getItem(MUTED) === 'yes'
@@ -327,21 +330,25 @@ const readMuted = (): boolean => {
 // Every sound is made on the spot from noise and simple waves.
 export class Speaker {
   private context: AudioContext | null = null
-  private out: GainNode | null = null
+  private channels: Record<Channel, GainNode> | null = null
   private hiss: AudioBuffer | null = null
   // The stretch to be heard around, and what makes it heard.
   private stretch: number | null = null
   private ambience: { level: GainNode; sources: AudioScheduledSourceNode[] } | null = null
   muted = readMuted()
+  volumes = loadVolumes()
 
   // Browsers only let sound start from a gesture of the player.
   wake(): void {
     if (!this.context) {
       this.context = new AudioContext()
       const limiter = this.context.createDynamicsCompressor()
-      this.out = this.context.createGain()
-      this.out.gain.value = this.muted ? 0 : 0.7
-      this.out.connect(limiter).connect(this.context.destination)
+      const [general, effects, ambience] = [this.context.createGain(), this.context.createGain(), this.context.createGain()]
+      general.connect(limiter).connect(this.context.destination)
+      effects.connect(general)
+      ambience.connect(general)
+      this.channels = { general, effects, ambience }
+      this.balance()
       this.hiss = this.context.createBuffer(1, this.context.sampleRate, this.context.sampleRate)
       const samples = this.hiss.getChannelData(0)
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
@@ -365,7 +372,7 @@ export class Speaker {
     const level = context.createGain()
     level.gain.setValueAtTime(0.0001, context.currentTime)
     level.gain.exponentialRampToValueAtTime(1, context.currentTime + FADE_IN)
-    level.connect(this.out!)
+    level.connect(this.channels!.ambience)
 
     const air = context.createBufferSource()
     air.buffer = this.hiss
@@ -412,10 +419,24 @@ export class Speaker {
 
   mute(muted: boolean): void {
     this.muted = muted
-    if (this.out) this.out.gain.value = muted ? 0 : 0.7
+    this.balance()
     try {
       localStorage.setItem(MUTED, muted ? 'yes' : 'no')
     } catch {}
+  }
+
+  setVolumes(volumes: Volumes): void {
+    this.volumes = volumes
+    this.balance()
+    saveVolumes(volumes)
+  }
+
+  private balance(): void {
+    if (!this.channels) return
+    const { general, effects, ambience } = this.volumes
+    this.channels.general.gain.value = this.muted ? 0 : LOUDEST * gainOf(general)
+    this.channels.effects.gain.value = gainOf(effects)
+    this.channels.ambience.gain.value = gainOf(ambience)
   }
 
   // The same sound is heard once a step, however many enemies cause it.
@@ -437,7 +458,7 @@ export class Speaker {
     node.gain.setValueAtTime(0.0001, start)
     node.gain.exponentialRampToValueAtTime(gain, start + 0.008)
     node.gain.exponentialRampToValueAtTime(0.0001, start + seconds)
-    node.connect(this.out!)
+    node.connect(this.channels!.effects)
     return node
   }
 

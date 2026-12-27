@@ -1,3 +1,4 @@
+import type { KeyAction } from '../game/keys.ts'
 import type { Problem } from '../game/profileFile.ts'
 import type { Resident, Voice } from '../shared/story/dialogues.ts'
 import type { Attribute } from '../shared/world/attributes.ts'
@@ -12,6 +13,7 @@ import type { ItemId } from '../shared/world/items.ts'
 import type { Foe } from '../shared/world/state.ts'
 import type { StatName } from '../shared/world/stats.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
+import type { Channel } from '../sound/volumes.ts'
 
 interface Texts {
   locale: 'fr' | 'en'
@@ -56,7 +58,21 @@ interface Texts {
   again: string
   title: string
   tagline: string
-  keys: string
+  // Given the names of the keys, empty where there is none.
+  keys: (keys: Record<'move' | 'attack' | 'special' | 'dash', string>) => string
+  settings: string
+  settingsNote: string
+  soundTitle: string
+  soundOn: string
+  volumes: Record<Channel, string>
+  keysTitle: string
+  keysNote: string
+  keyActions: Record<KeyAction, string>
+  keyNames: Record<string, string>
+  keySlot: (action: string, slot: number, key: string) => string
+  noKey: string
+  pressKey: string
+  resetKeys: string
   sound: string
   mute: string
   place: (floor: number, room: number, rooms: number) => string
@@ -269,7 +285,48 @@ const fr: Texts = {
   again: 'Rejouer',
   title: 'Helheim break',
   tagline: 'Cent étages, dix gardiens, une seule vie pour fuir Helheim.',
-  keys: 'WASD (ZQSD) ou flèches : bouger · Clic ou J : attaque · Clic droit ou K : spéciale · Espace : dash · Échap : pause',
+  keys: ({ move, attack, special, dash }) =>
+    [
+      move && `${move} : bouger`,
+      `Clic${attack && ` ou ${attack}`} : attaque`,
+      `Clic droit${special && ` ou ${special}`} : spéciale`,
+      dash && `${dash} : dash`,
+      'Échap : pause',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  settings: 'Réglages',
+  settingsNote: 'Conservés sur cet appareil.',
+  soundTitle: 'Son',
+  soundOn: 'Son activé',
+  volumes: { general: 'Volume général', effects: 'Effets', ambience: 'Ambiance' },
+  keysTitle: 'Touches',
+  keysNote:
+    'Choisissez une case, puis appuyez sur une touche. Retour arrière la vide, Échap annule. Une touche déjà prise est échangée. Échap met toujours en pause ; Entrée et Tab sont réservées aux menus.',
+  keyActions: {
+    up: 'Haut',
+    left: 'Gauche',
+    down: 'Bas',
+    right: 'Droite',
+    attack: 'Attaque',
+    special: 'Spéciale',
+    dash: 'Dash',
+    pause: 'Pause',
+  },
+  keyNames: {
+    Space: 'Espace',
+    ShiftLeft: 'Maj gauche',
+    ShiftRight: 'Maj droite',
+    ControlLeft: 'Ctrl gauche',
+    ControlRight: 'Ctrl droite',
+    AltLeft: 'Alt gauche',
+    AltRight: 'Alt droite',
+    CapsLock: 'Verr. maj',
+  },
+  keySlot: (action, slot, key) => `${action}, touche ${slot} : ${key}`,
+  noKey: 'aucune',
+  pressKey: 'Appuyez…',
+  resetKeys: 'Rétablir les touches',
   sound: 'Activer le son',
   mute: 'Couper le son',
   place: (floor, room, rooms) => `Étage ${floor} · ${room}/${rooms}`,
@@ -625,7 +682,48 @@ const en: Texts = {
   again: 'Play again',
   title: 'Helheim break',
   tagline: 'A hundred floors, ten wardens, a single life to flee Helheim.',
-  keys: 'WASD or arrows: move · Click or J: attack · Right click or K: special · Space: dash · Escape: pause',
+  keys: ({ move, attack, special, dash }) =>
+    [
+      move && `${move}: move`,
+      `Click${attack && ` or ${attack}`}: attack`,
+      `Right click${special && ` or ${special}`}: special`,
+      dash && `${dash}: dash`,
+      'Escape: pause',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  settings: 'Settings',
+  settingsNote: 'Kept on this device.',
+  soundTitle: 'Sound',
+  soundOn: 'Sound on',
+  volumes: { general: 'Main volume', effects: 'Effects', ambience: 'Ambience' },
+  keysTitle: 'Keys',
+  keysNote:
+    'Choose a slot, then press a key. Backspace empties it, Escape cancels. A key already in use is swapped. Escape always pauses; Enter and Tab are kept for the menus.',
+  keyActions: {
+    up: 'Up',
+    left: 'Left',
+    down: 'Down',
+    right: 'Right',
+    attack: 'Attack',
+    special: 'Special',
+    dash: 'Dash',
+    pause: 'Pause',
+  },
+  keyNames: {
+    Space: 'Space',
+    ShiftLeft: 'Left shift',
+    ShiftRight: 'Right shift',
+    ControlLeft: 'Left ctrl',
+    ControlRight: 'Right ctrl',
+    AltLeft: 'Left alt',
+    AltRight: 'Right alt',
+    CapsLock: 'Caps lock',
+  },
+  keySlot: (action, slot, key) => `${action}, key ${slot}: ${key}`,
+  noKey: 'none',
+  pressKey: 'Press…',
+  resetKeys: 'Reset the keys',
   sound: 'Turn the sound on',
   mute: 'Turn the sound off',
   place: (floor, room, rooms) => `Floor ${floor} · ${room}/${rooms}`,

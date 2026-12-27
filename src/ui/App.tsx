@@ -21,6 +21,7 @@ import { GameScreen } from './GameScreen.tsx'
 import { HaltScreen } from './HaltScreen.tsx'
 import { PreparationScreen } from './PreparationScreen.tsx'
 import { RefugeScreen } from './RefugeScreen.tsx'
+import { SettingsScreen } from './SettingsScreen.tsx'
 import { TitleScreen } from './TitleScreen.tsx'
 import { useProfile } from './useProfile.ts'
 
@@ -47,7 +48,7 @@ const trialOf = ({ room, floor }: Draft): Session => {
 export const App = () => {
   const speaker = useMemo(() => new Speaker(), [])
   const [session, setSession] = useState<Session | null>(null)
-  const [screen, setScreen] = useState<'title' | 'refuge' | 'preparation'>('title')
+  const [screen, setScreen] = useState<'title' | 'settings' | 'refuge' | 'preparation'>('title')
   const { profile, isSetAside, change } = useProfile()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [message, setMessage] = useState('')
@@ -107,6 +108,7 @@ export const App = () => {
         onQuit={() => goTo('title')}
       />
     )
+  if (!session && screen === 'settings') return <SettingsScreen speaker={speaker} onBack={() => goTo('title')} />
   if (!session) {
     return (
       <TitleScreen
@@ -116,6 +118,10 @@ export const App = () => {
         canStart={!isTrial || !!draft}
         onStart={begin}
         onResume={resume}
+        onSettings={() => {
+          speaker.wake()
+          goTo('settings')
+        }}
       />
     )
   }

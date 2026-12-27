@@ -1,6 +1,7 @@
 import { Button, Heading, Stack, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import type { Run } from '../shared/world/run.ts'
+import { KeysHint } from './KeysHint.tsx'
 import { placeOfRun } from './placeText.ts'
 
 interface Props {
@@ -10,9 +11,10 @@ interface Props {
   canStart: boolean
   onStart: () => void
   onResume: () => void
+  onSettings: () => void
 }
 
-export const TitleScreen = ({ saved, startLabel, message, canStart, onStart, onResume }: Props) => (
+export const TitleScreen = ({ saved, startLabel, message, canStart, onStart, onResume, onSettings }: Props) => (
   <main className="title">
     <Heading level={1}>{T.title}</Heading>
     <Text tone="soft">{message || T.tagline}</Text>
@@ -25,9 +27,8 @@ export const TitleScreen = ({ saved, startLabel, message, canStart, onStart, onR
       <Button look={saved ? 'secondary' : 'primary'} disabled={!canStart} onClick={onStart}>
         {startLabel}
       </Button>
+      <Button onClick={onSettings}>{T.settings}</Button>
     </Stack>
-    <Text className="keys" tone="muted" size="small">
-      {T.keys}
-    </Text>
+    <KeysHint />
   </main>
 )
