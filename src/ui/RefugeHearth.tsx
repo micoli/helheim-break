@@ -36,11 +36,13 @@ export const RefugeHearth = ({ profile, trouble, saved, onGo, onPrepare, onResum
       </Stack>
       <Stack className="refuge-places" gap={3}>
         {trouble && (
-          <Alert tone="warning" title={T.troubles[trouble].title}>
-            {T.troubles[trouble].note}
-          </Alert>
+          <Stack className="refuge-trouble" gap={3}>
+            <Alert tone="warning" title={T.troubles[trouble].title}>
+              {T.troubles[trouble].note}
+            </Alert>
+            {trouble === 'outdated' && <Button onClick={() => location.reload()}>{T.newVersionLoad}</Button>}
+          </Stack>
         )}
-        {trouble === 'outdated' && <Button onClick={() => location.reload()}>{T.newVersionLoad}</Button>}
         <div className="refuge-tiles">
           {RESIDENTS.map((resident) => (
             <Tile
