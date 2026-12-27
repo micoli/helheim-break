@@ -96,9 +96,18 @@ export const KITS: readonly (readonly EffectId[])[] = [
   }),
 ]
 
+// The share of their health a hero enters a room with, once it has outgrown that of the first floors.
+const ENTERED = 0.6
+
 // A hero seldom enters a room with all their health.
 export const typicalSheet = (floor: number, loadout: Loadout, equipment = typicalEquipment(floor)): HeroSheet => {
   const outfit = { attributes: typicalAttributes(floor, loadout), gifts: NO_GIFTS, weapon: loadout.weapon, equipment, items: [] }
   const { maxHealth } = statsOf(outfit)
-  return { class: loadout.class, health: Math.min(HERO.health, maxHealth), ...outfit, shield: 0, revivesUsed: 0 }
+  return {
+    class: loadout.class,
+    health: Math.max(Math.min(HERO.health, maxHealth), maxHealth * ENTERED),
+    ...outfit,
+    shield: 0,
+    revivesUsed: 0,
+  }
 }

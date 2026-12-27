@@ -2,6 +2,7 @@ import { compileRoom } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { ATTRIBUTES, type Attributes } from '../shared/world/attributes.ts'
 import type { Equipment } from '../shared/world/equipment.ts'
+import { firstFloorOf } from '../shared/world/gates.ts'
 import { healPriceOn } from '../shared/world/hacksilver.ts'
 import {
   buyHeal,
@@ -12,7 +13,7 @@ import {
   giveReward,
   goThrough,
   healRefusalOf,
-  isLastRoom,
+  isBossRoom,
   offersOf,
   openChest,
   pickItem,
@@ -51,9 +52,19 @@ const choose = (offers: (DoorOffer | null)[], share: number): DoorOffer => {
   return offers.find((offer) => offer !== null && (offer === 'heal') === isHurt) ?? offers.find((offer) => offer !== null)!
 }
 
-// A whole run of the simulated player, through the very steps of the game.
-export const playRun = (seed: number, loadout: Loadout, stock: readonly RoomJson[]): Climb => {
-  let run = startRun(seed, stock, purchaseOf(loadout), { unlocks: unlocksFor(loadout) })
+// Those of all the floors skipped, as someone who climbed there would have placed them.
+const pointsBefore = (stretch: number, loadout: Loadout): Attributes => {
+  const [before, after] = [typicalAttributes(1, loadout), typicalAttributes(firstFloorOf(stretch), loadout)]
+  return Object.fromEntries(ATTRIBUTES.map((attribute) => [attribute, after[attribute] - before[attribute]])) as Attributes
+}
+
+const passGate = (run: Run, stretch: number, loadout: Loadout, stock: readonly RoomJson[]): Run =>
+  climb(spend(placePoints(run, pointsBefore(stretch, loadout))).run, stock)
+
+// The whole climb of a stretch by the simulated player, through the very steps of the game: from its gate, until its boss is beaten.
+export const playRun = (seed: number, loadout: Loadout, stock: readonly RoomJson[], stretch = 1): Climb => {
+  let run = startRun(seed, stock, purchaseOf(loadout), { unlocks: unlocksFor(loadout), stretch })
+  if (run.halt) run = passGate(run, stretch, loadout, stock)
   const taken: DoorOffer[] = []
   const halts: Climb['halts'] = []
   let spent = 0
@@ -68,7 +79,7 @@ export const playRun = (seed: number, loadout: Loadout, stock: readonly RoomJson
     const room = compileRoom(stock.find(({ id }) => id === run.rooms.at(-1))!)
     const world = enterRoom(run, room)
     if (!playRoom(world, room).won) return end(false)
-    if (isLastRoom(run)) return end(true)
+    if (isBossRoom(run)) return end(true)
     giveReward(run, world)
     // Without knowing which is best: they come in a random order.
     const [item] = choicesOf(run)

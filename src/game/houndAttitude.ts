@@ -16,6 +16,8 @@ const GESTURES: Partial<Record<MoveName, Gesture>> = {
   rush: { warning: 'scrape', blow: 'gallop', seconds: 0 },
   whirl: { warning: 'coil', blow: 'spin', seconds: 0.45 },
   howl: { warning: 'inhale', blow: 'howl', seconds: 0.8 },
+  'fire-whirl': { warning: 'coil', blow: 'spin', seconds: 0.45 },
+  embers: { warning: 'inhale', blow: 'howl', seconds: 0.8 },
 }
 // What a warning needs to be told apart at a glance.
 const SET = 0.35

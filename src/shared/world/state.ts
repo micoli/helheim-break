@@ -9,7 +9,7 @@ import type { Equipment } from './equipment.ts'
 import type { Fight } from './fight.ts'
 import type { Gifts } from './gifts.ts'
 import type { ItemId } from './items.ts'
-import type { MoveName } from './rules.ts'
+import type { CommonKind, MoveName, Shape } from './rules.ts'
 import type { ArrowLook, Blow, WeaponName } from './weapons.ts'
 
 export interface Body extends Point {
@@ -19,7 +19,7 @@ export interface Body extends Point {
 }
 
 // Whoever may beat a hero: a boss goes by its name.
-export type Foe = Exclude<EnemyKind, 'boss'> | BossName
+export type Foe = CommonKind | BossName
 
 export type HeroAction =
   | { kind: 'attack'; blow: number; age: number; landed: boolean; riposte: boolean }
@@ -56,6 +56,9 @@ export interface Hero extends Body, HeroSheet {
   safe: number
   sinceDash: number
   moving: boolean
+  push: Point
+  // Seconds left during which they walk slowly.
+  chilled: number
   isDown: boolean
   // Who dealt the last blow.
   slainBy: Foe | null
@@ -87,7 +90,9 @@ export interface Enemy extends Body {
   move: MoveName | null
   // Those that follow at once.
   next: MoveName[]
-  // Where a leap comes down.
+  // How many times it called others.
+  calls: number
+  // Where a leap, or what it throws, comes down.
   aim: Point | null
   cooldown: number
   // Heroes the current move already hit.
@@ -108,6 +113,22 @@ export interface Shot extends Point {
   vy: number
   damage: number
   left: number
+  pushes: number
+  by: Foe
+}
+
+export type HazardLook = 'blow' | 'venom' | 'fire' | 'frost' | 'feather'
+
+// Something coming down on the ground, or staying there: it hurts heroes once its fuse is over, then as long as it lasts.
+export interface Hazard extends Body {
+  id: number
+  shape: Shape
+  look: HazardLook
+  age: number
+  fuse: number
+  lasts: number
+  damage: number
+  chills: number
   by: Foe
 }
 
@@ -160,7 +181,8 @@ export type GameEvent =
   | { type: 'leapt'; x: number; y: number; to: Point }
   | { type: 'absorbed' | 'hero-revived' | 'hero-died'; hero: number; x: number; y: number }
   | { type: 'warning' | 'struck'; id: number; move: MoveName; x: number; y: number }
-  | { type: 'crashed' | 'enraged'; id: number; x: number; y: number }
+  | { type: 'crashed' | 'enraged' | 'blocked'; id: number; x: number; y: number }
+  | { type: 'burst'; look: HazardLook; shape: Shape; x: number; y: number }
   | { type: 'wave'; index: number }
   | { type: 'cleared' }
 
@@ -171,6 +193,7 @@ export interface World {
   heroes: Hero[]
   enemies: Enemy[]
   shots: Shot[]
+  hazards: Hazard[]
   arrows: Arrow[]
   circles: Circle[]
   // How many waves have appeared.

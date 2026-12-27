@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { T } from '../i18n/texts.ts'
 import type { Point } from '../shared/geometry/polygon.ts'
 import type { Room } from '../shared/room/compile.ts'
+import { stretchOf } from '../shared/world/bosses.ts'
 import { COMBINATIONS, type CombinationName } from '../shared/world/elements.ts'
 import { APPEAR_SECONDS, moveOf } from '../shared/world/rules.ts'
 import type { DoorOffer } from '../shared/world/run.ts'
@@ -11,23 +12,25 @@ import { ARMS } from './arms.ts'
 import { Arrows } from './arrows.ts'
 import { heroAttitude } from './attitudes.ts'
 import { Circles } from './circles.ts'
+import { createFoe } from './createFoe.ts'
 import type { Projected } from './edge.ts'
 import { ELEMENT_LOOKS } from './elementLooks.ts'
 import { ElementMark } from './elementMark.ts'
 import { Figure } from './figure.ts'
+import type { Foe } from './foe.ts'
 import { HealthBar } from './healthBar.ts'
 import { HERO_MODELS, lookOf } from './looks.ts'
 import { Marks } from './marks.ts'
-import type { Attitude } from './motion.ts'
 import { type NumberSize, Numbers } from './numbers.ts'
 import { PERSON } from './person.ts'
 import { Resolution } from './resolution.ts'
 import { RoomMesh } from './roomMesh.ts'
+import { type Scenery, sceneryOf } from './scenery.ts'
 import { Shots } from './shots.ts'
 import { Sparks } from './sparks.ts'
 import { Trails } from './trails.ts'
 import { ELEVATION, YAW } from './view.ts'
-import { Warnings } from './warnings.ts'
+import { LEFT, Warnings } from './warnings.ts'
 
 const FOV = 26
 // How much of the ground is in view from top to bottom, on a wide screen.
@@ -42,17 +45,17 @@ const LEAN = 0.22
 const AIM_HEIGHT = 0.9
 const FALLEN_SECONDS = 1.1
 const EYES_SECONDS = 0.3
-const FALLEN: Attitude = { stance: 'down', progress: 0, mirrored: false, gait: 'walk', fierce: false }
-const BACKGROUND = 0x0b0a10
+// Beyond this in a step, someone was thrown or teleported there.
+const JUMP = 1.5
 const SHIELD = 0xebcb94
 
 interface Fighter {
-  figure: Figure
+  figure: Foe
   bar: HealthBar
   mark: ElementMark
 }
 interface Fallen {
-  figure: Figure
+  figure: Foe
   at: Point
   facing: number
   age: number
@@ -83,7 +86,9 @@ export class Stage {
   private readonly scene = new THREE.Scene()
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 120)
   private readonly raycaster = new THREE.Raycaster()
-  private readonly sun = new THREE.DirectionalLight(0xffe2bd, 2.3)
+  private readonly sun = new THREE.DirectionalLight()
+  private readonly sky = new THREE.HemisphereLight()
+  private readonly background = new THREE.Color()
   private readonly resolution: Resolution
   private readonly resizing: ResizeObserver
   private readonly heroes: Figure[] = []
@@ -101,6 +106,7 @@ export class Stage {
   private readonly right = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW))
   private readonly centre = new THREE.Vector3()
   private room: RoomMesh | null = null
+  private floor = 1
   private before: Places = new Map()
   private time = 0
   private shake = 0
@@ -112,11 +118,11 @@ export class Stage {
     this.renderer.shadowMap.enabled = true
     // Only the room casts shadows, which are drawn once.
     this.renderer.shadowMap.autoUpdate = false
-    this.scene.background = new THREE.Color(BACKGROUND)
+    this.scene.background = this.background
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(1024, 1024)
     this.sun.shadow.bias = -0.002
-    this.scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x5a4c44, 1.7), this.sun, this.sun.target)
+    this.scene.add(this.sky, this.sun, this.sun.target)
     this.scene.add(this.warnings.group, this.numbers.group, this.sparks.mesh, this.trails.group)
     this.scene.add(this.shots.mesh, this.arrows.mesh, this.circles.group)
     this.resolution = new Resolution(this.renderer)
@@ -138,11 +144,14 @@ export class Stage {
     this.room?.dispose()
     this.clear()
     this.isChestWaiting = false
-    this.room = new RoomMesh(room, () => {
+    this.floor = world.fight.floor
+    const scenery = sceneryOf(stretchOf(this.floor))
+    this.room = new RoomMesh(room, scenery, () => {
       this.renderer.shadowMap.needsUpdate = true
     })
     this.scene.add(this.room.group)
-    this.light(room)
+    this.frame(room)
+    this.light(scenery)
     for (const { class: name, weapon } of world.heroes) {
       const figure = new Figure(HERO_MODELS[name], PERSON, 1, weapon)
       this.heroes.push(figure)
@@ -153,7 +162,16 @@ export class Stage {
     this.renderer.shadowMap.needsUpdate = true
   }
 
-  private light({ floors }: Room): void {
+  private light({ light: { sun, sky }, colours }: Scenery): void {
+    this.background.setHex(colours.abyss)
+    this.sun.color.setHex(sun.color)
+    this.sun.intensity = sun.intensity
+    this.sky.color.setHex(sky.above)
+    this.sky.groundColor.setHex(sky.below)
+    this.sky.intensity = sky.intensity
+  }
+
+  private frame({ floors }: Room): void {
     const box = new THREE.Box2().setFromPoints(floors.flat().map(({ x, y }) => new THREE.Vector2(x, y)))
     const centre = box.getCenter(new THREE.Vector2())
     const reach = box.getSize(new THREE.Vector2()).length() / 2 + 2
@@ -227,6 +245,16 @@ export class Stage {
         this.shake = Math.max(this.shake, 0.3)
         return this.trails.ring(event, shape.kind === 'ring' ? shape.outer : shape.radius, 0xff6a4a)
       }
+      case 'blocked':
+        this.trails.ring(event, 0.7, SHIELD)
+        return this.sparks.burst(event, 5, SHIELD, 3)
+      case 'burst': {
+        const { shape, look } = event
+        const { border } = LEFT[look]
+        this.shake = Math.max(this.shake, 0.12)
+        if (shape.kind === 'circle') this.trails.ring(event, shape.radius, border)
+        return this.sparks.burst(event, 10, border, 5)
+      }
       case 'crashed':
         this.shake = Math.max(this.shake, 0.3)
         return this.sparks.burst(event, 16, 0xb4aea1)
@@ -272,19 +300,20 @@ export class Stage {
     this.time += seconds
     const placeOf = (key: string, { x, y }: Point): Point => {
       const from = this.before.get(key)
-      if (!from) return { x, y }
+      if (!from || Math.hypot(x - from.x, y - from.y) > JUMP) return { x, y }
       return { x: from.x + (x - from.x) * ahead, y: from.y + (y - from.y) * ahead }
     }
     world.heroes.forEach((hero, i) => {
       const at = placeOf(`hero-${i}`, hero)
       const figure = this.heroes[i]!
       figure.pose(at, hero.facing, hero.moving, heroAttitude(hero, statsOf(hero).haste), this.time, seconds)
+      figure.chill(hero.chilled > 0)
       // Blinks while nothing can hurt them.
       figure.fade(hero.safe > 0 && !hero.isDown && Math.floor(this.time * 14) % 2 ? 0.45 : 1)
     })
     for (const enemy of world.enemies) this.drawEnemy(enemy, placeOf(`enemy-${enemy.id}`, enemy), seconds)
     this.drawFallen(seconds)
-    this.warnings.update(world.enemies, (enemy) => placeOf(`enemy-${enemy.id}`, enemy))
+    this.warnings.update(world.enemies, world.hazards, (enemy) => placeOf(`enemy-${enemy.id}`, enemy))
     this.shots.update(world.shots, ahead * step)
     this.arrows.update(world.arrows, ahead * step)
     this.circles.update(world.circles, seconds)
@@ -301,19 +330,20 @@ export class Stage {
 
   private drawEnemy(enemy: Enemy, at: Point, seconds: number): void {
     const { figure, bar, mark } = this.fighters.get(enemy.id) ?? this.addFighter(enemy)
-    const { height, attitudeOf } = lookOf(enemy)
+    const { height } = lookOf(enemy, this.floor)
     const sunk = enemy.state === 'appearing' ? height * Math.max(0, 1 - enemy.age / (APPEAR_SECONDS * 0.8)) : 0
-    figure.pose(at, enemy.facing, enemy.moving, attitudeOf(enemy), this.time, seconds, sunk)
+    figure.act(enemy, at, this.time, seconds, sunk)
     mark.update(enemy.marks)
     if (enemy.kind !== 'boss') bar.update(enemy.health / enemy.maxHealth, this.right)
   }
 
   private addFighter(enemy: Enemy): Fighter {
-    const { model, anatomy, scale } = lookOf(enemy)
+    const look = lookOf(enemy, this.floor)
+    const { scale, height } = look
     const fighter = {
-      figure: new Figure(model, anatomy, scale),
-      bar: new HealthBar(2 * scale + 0.15),
-      mark: new ElementMark(lookOf(enemy).height),
+      figure: createFoe(look),
+      bar: new HealthBar(height * 1.05 + 0.15),
+      mark: new ElementMark(height),
     }
     this.fighters.set(enemy.id, fighter)
     fighter.figure.group.add(fighter.bar.group, fighter.mark.sprite)
@@ -325,7 +355,7 @@ export class Stage {
   private drawFallen(seconds: number): void {
     for (const each of this.fallen) {
       each.age += seconds
-      each.figure.pose(each.at, each.facing, false, FALLEN, this.time, seconds)
+      each.figure.fall(each.at, each.facing, this.time, seconds)
       each.figure.shine(Math.max(0, 1 - each.age / EYES_SECONDS))
       each.figure.fade(Math.min(1, (FALLEN_SECONDS - each.age) * 2.5))
       if (each.age >= FALLEN_SECONDS) each.figure.dispose()

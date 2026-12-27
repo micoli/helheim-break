@@ -210,9 +210,10 @@ describe('gates', () => {
     expect(creditFloor(NEW_PROFILE, on(100)).gate).toBe(10)
   })
 
-  it('lead nowhere until their stretch can be played', () => {
+  it('lead to every stretch whose boss before is beaten', () => {
     expect(openGates(NEW_PROFILE)).toEqual([1])
-    expect(openGates({ ...NEW_PROFILE, gate: 2 })).toEqual([1])
+    expect(openGates(creditFloor(NEW_PROFILE, on(10)))).toEqual([1, 2])
+    expect(openGates({ ...NEW_PROFILE, gate: 10 })).toHaveLength(10)
   })
 
   const third = () => startRun(5, ROOMS, SWORD, startFrom({ ...NEW_PROFILE, gate: 3 }, 3))

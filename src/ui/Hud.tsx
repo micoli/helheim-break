@@ -30,7 +30,7 @@ export const Hud = ({ view, isTrial, onPause }: Props) => {
       <div className="place" data-keep-clear>
         {!isTrial && <strong>{placeText(floor, room, isBossRoom)}</strong>}
         {phase === 'fight' && !isBossRoom && <small>{T.wave(Math.max(1, wave), waves)}</small>}
-        {phase === 'doors' && <small className="call">{view.hasChest ? T.chest : T.doors}</small>}
+        {phase === 'doors' && !isBossRoom && <small className="call">{view.hasChest ? T.chest : T.doors}</small>}
       </div>
       {view.found && <FoundItem key={view.items.length} id={view.found} />}
       <button className="pause" data-keep-clear aria-label={T.pause} onClick={onPause}>

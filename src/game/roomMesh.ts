@@ -7,6 +7,7 @@ import { ChestMesh } from './chestMesh.ts'
 import { DoorMesh } from './doorMesh.ts'
 import { loadModel, meshesOf } from './models.ts'
 import { groundShapes } from './outline.ts'
+import type { Scenery } from './scenery.ts'
 import { surfaceMaterial } from './surfaces.ts'
 
 // Walls behind the room stand whole, those in front are cut low to hide nobody.
@@ -14,7 +15,6 @@ const WALL = { tall: 2.8, low: 0.35, half: 0.16 }
 const BLOCK_HEIGHT = 1.25
 // How far down the light goes.
 const DEPTH = { cliff: 2.6, pit: 1.7 }
-const COLOURS = { wall: 0x5d5869, block: 0x777084, cliff: 0x34303d, pit: 0x2c2733, abyss: 0x0b0a10 }
 
 const boxAlong = ({ a, b }: Segment, height: number, half: number) => {
   const box = new THREE.BoxGeometry(distance(a, b) + half * 2, height, half * 2)
@@ -23,10 +23,10 @@ const boxAlong = ({ a, b }: Segment, height: number, half: number) => {
 }
 
 // A cliff that fades into the dark as it goes down.
-const cliffs = (edges: Segment[], kind: keyof typeof DEPTH): THREE.Mesh => {
-  const [lit, dark] = [new THREE.Color(COLOURS[kind]), new THREE.Color(COLOURS.abyss)]
+const cliffs = (edges: Segment[], kind: keyof typeof DEPTH, colours: Scenery['colours']): THREE.Mesh => {
+  const [lit, dark] = [new THREE.Color(colours[kind]), new THREE.Color(colours.abyss)]
   const depth = DEPTH[kind]
-  const [positions, colours]: [number[], number[]] = [[], []]
+  const [positions, tints]: [number[], number[]] = [[], []]
   for (const { a, b } of edges) {
     const corners = [
       [a, 0],
@@ -39,12 +39,12 @@ const cliffs = (edges: Segment[], kind: keyof typeof DEPTH): THREE.Mesh => {
     for (const [{ x, y }, height] of corners) {
       positions.push(x, height, y)
       const { r, g, b: blue } = height ? dark : lit
-      colours.push(r, g, blue)
+      tints.push(r, g, blue)
     }
   }
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3))
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(tints, 3))
   return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))
 }
 
@@ -66,10 +66,10 @@ export class RoomMesh {
   readonly doors: DoorMesh[]
   readonly chest: ChestMesh | null
 
-  constructor(room: Room, onReady: () => void) {
+  constructor(room: Room, { grounds, colours, props }: Scenery, onReady: () => void) {
     const ground = new THREE.Mesh(
       new THREE.ShapeGeometry(groundShapes(room.outline, room.pits)).rotateX(-Math.PI / 2),
-      surfaceMaterial(room.json.ground),
+      surfaceMaterial(grounds[room.json.ground]),
     )
     ground.receiveShadow = true
     this.doors = room.doors.map((door) => new DoorMesh(door))
@@ -81,17 +81,17 @@ export class RoomMesh {
     })
     this.group.add(
       ground,
-      cliffs(room.outline, 'cliff'),
-      cliffs(room.pits.flatMap(edgesOf), 'pit'),
-      ...solid(walls, COLOURS.wall),
-      ...solid(room.blocks.map(block), COLOURS.block),
+      cliffs(room.outline, 'cliff', colours),
+      cliffs(room.pits.flatMap(edgesOf), 'pit', colours),
+      ...solid(walls, colours.wall),
+      ...solid(room.blocks.map(block), colours.block),
       ...this.doors.map(({ group }) => group),
       ...(this.chest ? [this.chest.group] : []),
     )
-    void Promise.all([...room.json.props.map((prop) => this.place(prop)), this.chest?.ready]).then(onReady)
+    void Promise.all([...room.json.props.map((prop) => this.place(prop, props[prop.model] ?? prop.model)), this.chest?.ready]).then(onReady)
   }
 
-  private async place({ model, at: [x, y], turn }: Room['json']['props'][number]): Promise<void> {
+  private async place({ at: [x, y], turn }: Room['json']['props'][number], model: string): Promise<void> {
     const prop = (await loadModel(model)).clone()
     prop.position.set(x, 0, y)
     prop.rotation.y = -turn

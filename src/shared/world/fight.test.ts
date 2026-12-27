@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { chanceOf } from '../random.ts'
-import { BOSS, BOSS_FLOOR, FLOORS, fightOf, type Wave } from './fight.ts'
+import { STRETCH } from './bosses.ts'
+import { BOSS, BOSS_FLOOR, FLOORS, fightOf, NOVELTIES, type Wave } from './fight.ts'
+import { type CommonKind, ENEMIES } from './rules.ts'
 
 const ALL_FLOORS = Array.from({ length: FLOORS }, (_, i) => i + 1)
 const SEEDS = Array.from({ length: 30 }, (_, i) => i)
 const wavesOn = (floor: number) => SEEDS.map((seed) => fightOf(chanceOf(seed), floor, 'fight').waves)
 
-const COSTS = { rusher: 1, shooter: 2, brute: 3, boss: 0 }
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 const weightOf = (waves: Wave[]) =>
-  sum(waves.map(({ rusher = 0, shooter = 0, brute = 0 }) => rusher * COSTS.rusher + shooter * COSTS.shooter + brute * COSTS.brute))
+  sum(waves.flatMap((wave) => Object.entries(wave).map(([kind, count]) => count * ENEMIES[kind as CommonKind].cost)))
 const averageOn = (floor: number) => sum(wavesOn(floor).map(weightOf)) / SEEDS.length
 
 describe('the fight of a floor', () => {
@@ -27,13 +28,23 @@ describe('the fight of a floor', () => {
     const averages = [1, 5, 10, 20, 30].map(averageOn)
     expect(averages).toEqual([...averages].sort((a, b) => a - b))
     expect(new Set(averages).size).toBe(averages.length)
-    expect(averageOn(FLOORS)).toBe(averageOn(30))
+    expect(averageOn(FLOORS) / averageOn(30)).toBeCloseTo(1, 1)
   })
 
   it('mixes more kinds of enemies when deeper', () => {
     const has = (floor: number, kind: 'shooter' | 'brute') => wavesOn(floor).some((waves) => waves.some((wave) => wave[kind]))
     expect([has(1, 'shooter'), has(1, 'brute')]).toEqual([true, false])
     expect([has(4, 'shooter'), has(4, 'brute')]).toEqual([true, true])
+  })
+
+  it('brings one new kind of enemy with each stretch from the second, which may come back later but never earlier', () => {
+    NOVELTIES.forEach(({ kind }, i) => {
+      const first = (i + 1) * STRETCH + 1
+      const isMetOn = (floor: number) => wavesOn(floor).some((waves) => waves.some((wave) => wave[kind]))
+      expect(isMetOn(first), kind).toBe(true)
+      for (const floor of ALL_FLOORS.filter((each) => each < first)) expect(isMetOn(floor), `${kind} on floor ${floor}`).toBe(false)
+    })
+    expect(new Set(NOVELTIES.map(({ kind }) => kind)).size).toBe(9)
   })
 
   it('never has an empty wave, nor a boss out of the boss room', () => {

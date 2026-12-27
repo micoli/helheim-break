@@ -156,9 +156,11 @@ So that a stretch does not look like the one before, two of its ordinary enemies
 
 ### Bosses
 
-- Garm, the hound that guards Helheim, holds floor 10 and is built from the current boss. Hel holds floor 100, in a form of her own.
+- Garm, the hound that guards Helheim, holds floor 10. Hel holds floor 100, in a form of her own.
 - Five original bosses hold floors 10 to 50: Garm, Módgud the keeper of the bridge, Nídhögg the dragon that gnaws corpses, Hrym the giant at the helm of Naglfar, and Hræsvelg the giant eagle whose wings make the wind.
 - The first four come back on floors 60 to 90 in a stronger form, with new attacks. Hræsvelg does not. With Hel, that makes ten.
+- Their attacks share a few tools, each announced on the ground: a blow around or ahead, a charge, a leap, something thrown, a rain of blows, a pool that stays, a push. The wind of Hræsvelg is one of them: it throws the hero back, never through a wall nor into a pit.
+- Beating a boss opens a rest and the next floor, but for Hel, who ends the run.
 
 ## Between runs
 
@@ -201,11 +203,12 @@ All gifts together at most double the power of a hero. The first stretch can be 
 
 ## Playtest
 
-- At each commit, a fixed sample: each delivered class with typical equipment, on floors 1, 5 and 10 of each delivered stretch.
-- Each night, a full trial: every floor and room with each weapon, and many whole runs. It fails when a goal is missed.
+- At each commit, a fixed sample: each delivered class with typical equipment, on floors 1, 5 and 10 of each stretch. Every room is tried on those of the first stretch, one out of ten on those of the others.
+- Each night, a full trial: every floor and room of the first stretch with each weapon, many whole runs, then a sample of the other stretches and a few runs from each of their gates. It fails when a goal is missed.
 - The simulated player checks that rooms can be won, that they last 30 to 90 seconds, and that classes stay within 25 % of each other.
-- The 30 to 90 seconds are the average over the rooms of a floor, for each class and weapon. That average may be 25 % above that of the quickest, no more. A single room, larger or smaller than others, may go from 18 to 110.
-- Whole runs: 35 to 60 % are won, with 20 points at most between two classes, nearly none is lost on the first two floors, and most of the others end on floor 5 or later.
+- The 30 to 90 seconds are the average over the rooms of a floor, for each class and weapon. That average may be 25 % above that of the quickest, no more. Past the first stretch, where points and pieces add up, it may be 40 % above, and twice as long against a boss, whom some specials only hit once. A single room, larger or smaller than others, may go from 18 to 110.
+- From the gate of a later stretch, 25 to 95 % of runs beat its boss.
+- Whole climbs of the first stretch: 35 to 60 % are won, with 20 points at most between two classes, nearly none is lost on the first two floors, and most of the others end on floor 5 or later.
 - Hacksilver: one to three pieces are bought or upgraded at each halt on average, and a full heal cannot be bought at every halt.
 - Effects and combinations, each tried alone on floor 8: at least 70 % of fights are won with any of them, so that none is needed, and none spares much more health than the usual mix, so that none is enough.
 - The simulated player is no human. It never tires and sees the whole room, but notices warnings late, and later still when several come at once. It uses its dash only to dodge and never retreats to rest, but steps back with the bow when an enemy comes close. Its figures compare floors, classes and weapons; how hard the game feels is told by people playing it.
@@ -217,7 +220,7 @@ Each one can be played on its own, and is split into [tickets](solo-mode-tickets
 1. **The climb**: floors, difficulty, halts, attribute points, hacksilver. Berserker with sword and axe, floors 1 to 10, Garm.
 2. **Classes**: scout, hunter and völva with their open weapons, one at a time. The berserker is alone until then, while the loop is proved.
 3. **Equipment**: slots, rarities, effects, floor items, elements and combinations.
-4. **The refuge**: ashes, gifts, unlocks, gates, profile with export and import. No gate leads anywhere until the second stretch exists.
+4. **The refuge**: ashes, gifts, unlocks, gates, profile with export and import.
 5. **The story**: residents, dialogues, comments of Hel.
 6. **Stretches 2 to 10**, one at a time: enemies, scenery, boss.
 

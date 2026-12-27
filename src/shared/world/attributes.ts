@@ -16,7 +16,7 @@ interface Rate {
   gain: { per: number } | { most: number; half: number }
 }
 
-// What must stay playable on the hundredth floor has a limit; damage and health have none.
+// What must stay playable on the hundredth floor has a limit; what blows and health start from has none.
 const RATES = {
   damage: { attribute: null, base: 1, from: 8, gain: { per: 0.04 } },
   maxHealth: { attribute: 'strength', base: HERO.health, from: 8, gain: { per: 5 } },
@@ -26,8 +26,8 @@ const RATES = {
   dashRecharge: { attribute: 'speed', base: 1, from: 4, gain: { most: -0.35, half: 30 } },
   dashDamage: { attribute: 'speed', base: 0.2, from: 4, gain: { per: 0.05 } },
   critical: { attribute: 'dexterity', base: 0.05, from: 4, gain: { most: 0.6, half: 25 } },
-  criticalDamage: { attribute: 'dexterity', base: 2, from: 4, gain: { per: 0.04 } },
-  special: { attribute: 'magic', base: 1, from: 4, gain: { per: 0.08 } },
+  criticalDamage: { attribute: 'dexterity', base: 2, from: 4, gain: { most: 3, half: 75 } },
+  special: { attribute: 'magic', base: 1, from: 4, gain: { most: 12, half: 150 } },
   radius: { attribute: 'magic', base: 1, from: 4, gain: { most: 0.5, half: 30 } },
   recharge: { attribute: 'magic', base: 1, from: 4, gain: { most: -0.45, half: 30 } },
 } satisfies Record<string, Rate>

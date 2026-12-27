@@ -3,12 +3,14 @@ import { availableParallelism } from 'node:os'
 import { resolve } from 'node:path'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { type Climb, playRun } from '../../src/playtest/climber.ts'
-import { problemsOfFights, problemsOfKits, problemsOfRuns } from '../../src/playtest/goals.ts'
-import { type KitTrial, type Trial, tryKit, tryLoadouts } from '../../src/playtest/trial.ts'
+import { problemsOfDeepRuns, problemsOfFights, problemsOfKits, problemsOfRuns } from '../../src/playtest/goals.ts'
+import { type KitTrial, type Trial, triedFloorsOf, tryKit, tryLoadouts } from '../../src/playtest/trial.ts'
 import { KITS, LOADOUTS, type Loadout } from '../../src/playtest/typical.ts'
 import { compileRoom } from '../../src/shared/room/compile.ts'
 import { type RoomKind, roomSchema } from '../../src/shared/room/schema.ts'
+import { stretchOf } from '../../src/shared/world/bosses.ts'
 import { BOSS_FLOOR } from '../../src/shared/world/fight.ts'
+import { STRETCHES } from '../../src/shared/world/gates.ts'
 import { reportOf } from './report.ts'
 
 const DIR = resolve(import.meta.dirname, '../../src/shared/room/rooms')
@@ -17,10 +19,12 @@ const RUNS = 30
 const BOSS_ROUNDS = 20
 // One room out of so many for each effect and combination alone.
 const KIT_ROOMS = 9
+// Later stretches are sampled: the same floors as at each commit, one room out of so many, and a few runs from their gate.
+const DEEP = { rooms: 10, bossRounds: 5, runs: 3 }
 
 type Job =
   | { floor: number; room: string; round: number; loadout: Loadout }
-  | { seed: number; loadout: Loadout }
+  | { seed: number; stretch: number; loadout: Loadout }
   | { kit: KitTrial['kit']; room: string; loadout: Loadout }
 type Result = { trials: Trial[] } | { climb: Climb } | { kitTrial: KitTrial }
 
@@ -31,18 +35,33 @@ const stock = readdirSync(DIR)
 const roomsOf = (kind: RoomKind): string[] => stock.filter((room) => room.kind === kind).map(({ id }) => id)
 
 const carryOut = (job: Job): Result => {
-  if ('seed' in job) return { climb: playRun(job.seed, job.loadout, stock) }
+  if ('seed' in job) return { climb: playRun(job.seed, job.loadout, stock, job.stretch) }
   const room = compileRoom(stock.find(({ id }) => id === job.room)!)
   if ('kit' in job) return { kitTrial: tryKit(room, job.loadout, job.kit) }
   return { trials: tryLoadouts(room, job.floor, job.round, [job.loadout]) }
 }
+
+const deepJobs = (runs: number): Job[] =>
+  Array.from({ length: STRETCHES - 1 }, (_, i) => i + 2).flatMap((stretch) => {
+    const floors = triedFloorsOf(stretch)
+    const rounds = Array.from({ length: DEEP.bossRounds }, (_, round) => round)
+    const bosses = roomsOf('boss').flatMap((room) => rounds.map((round) => ({ floor: floors.at(-1)!, room, round })))
+    const fights = floors.flatMap((floor, i) =>
+      roomsOf('fight')
+        .filter((_, at) => at % DEEP.rooms === (stretch + i) % DEEP.rooms)
+        .map((room) => ({ floor, room, round: 0 })),
+    )
+    const seeds = Array.from({ length: runs }, (_, seed) => ({ seed: seed + 1, stretch }))
+    return [...seeds, ...bosses, ...fights].flatMap((job) => LOADOUTS.map((loadout) => ({ ...job, loadout })))
+  })
 
 const jobsOf = (runs: number): Job[] => {
   const floors = Array.from({ length: BOSS_FLOOR }, (_, i) => i + 1)
   const seeds = Array.from({ length: runs }, (_, i) => i + 1)
   return [
     // The longest first, so that no thread ends long after the others.
-    ...seeds.flatMap((seed) => LOADOUTS.map((loadout) => ({ seed, loadout }))),
+    ...deepJobs(Math.min(runs, DEEP.runs)),
+    ...seeds.flatMap((seed) => LOADOUTS.map((loadout) => ({ seed, stretch: 1, loadout }))),
     ...floors.flatMap((floor) => roomsOf('fight').flatMap((room) => LOADOUTS.map((loadout) => ({ floor, room, round: 0, loadout })))),
     ...Array.from({ length: BOSS_ROUNDS }, (_, round) =>
       roomsOf('boss').flatMap((room) => LOADOUTS.map((loadout) => ({ floor: BOSS_FLOOR, room, round, loadout }))),
@@ -85,12 +104,14 @@ if (isMainThread) {
   const climbs = results.flatMap((result) => ('climb' in result ? [result.climb] : []))
   const kits = results.flatMap((result) => ('kitTrial' in result ? [result.kitTrial] : []))
   const isBoss = ({ room }: Trial) => roomsOf('boss').includes(room)
+  const isFirst = ({ run }: Climb) => stretchOf(run.floor) === 1
   const [fights, bosses] = [trials.filter((trial) => !isBoss(trial)), trials.filter(isBoss)]
   const problems = [
     ...problemsOfFights(fights),
-    ...problemsOfFights(bosses).map((problem) => `Boss: ${problem}`),
+    ...problemsOfFights(bosses, true).map((problem) => `Boss: ${problem}`),
     ...problemsOfKits(kits),
-    ...problemsOfRuns(climbs),
+    ...problemsOfRuns(climbs.filter(isFirst)),
+    ...problemsOfDeepRuns(climbs.filter((climb) => !isFirst(climb))),
   ]
   const report = reportOf(fights, bosses, kits, climbs, problems)
   console.log(report)

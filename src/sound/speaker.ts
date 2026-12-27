@@ -1,8 +1,9 @@
 import type { CombinationName, Element } from '../shared/world/elements.ts'
 import type { MoveName } from '../shared/world/rules.ts'
 import type { SpecialName } from '../shared/world/specials.ts'
-import type { GameEvent } from '../shared/world/state.ts'
+import type { GameEvent, HazardLook } from '../shared/world/state.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
+import { AMBIENCES } from './ambiences.ts'
 
 const MUTED = 'helheim-break.muted'
 
@@ -168,6 +169,18 @@ const RECIPES = {
       { wave: 'square', from: 175, to: 160, seconds: 0.12, gain: 0.12 },
     ],
   },
+  blocked: {
+    noise: { from: 2200, to: 700, seconds: 0.09, gain: 0.3 },
+    tones: [{ wave: 'triangle', from: 410, to: 330, seconds: 0.18, gain: 0.18 }],
+  },
+  gust: { noise: { from: 300, to: 1900, seconds: 0.5, gain: 0.5 } },
+  screech: {
+    noise: { from: 3200, to: 1800, seconds: 0.5, gain: 0.3 },
+    tones: [{ wave: 'sawtooth', from: 1250, to: 820, seconds: 0.5, gain: 0.1 }],
+  },
+  toll: {
+    tones: [147, 220, 349].map((note) => ({ wave: 'sine' as const, from: note, to: note * 0.995, seconds: 1.1, gain: 0.2 })),
+  },
   reward: {
     tones: [523, 659, 880].map((note, i) => ({
       wave: 'sine' as const,
@@ -203,7 +216,53 @@ const RECIPES = {
 
 export type SoundName = keyof typeof RECIPES
 
-const STRUCK: Partial<Record<MoveName, SoundName>> = { shot: 'shot', leap: 'boom', howl: 'roar' }
+const STRUCK: Partial<Record<MoveName, SoundName>> = {
+  shot: 'shot',
+  leap: 'boom',
+  howl: 'roar',
+  bash: 'blocked',
+  bomb: 'boom',
+  'gale-shot': 'gust',
+  curse: 'chant',
+  raise: 'runes',
+  hammer: 'boom',
+  cleave: 'cleave',
+  blink: 'flash',
+  slide: 'frost',
+  sweep: 'sweep',
+  'echoing-sweep': 'sweep',
+  toll: 'toll',
+  muster: 'toll',
+  jaws: 'crush',
+  dive: 'boom',
+  spit: 'boil',
+  'tail-sweep': 'sweep',
+  smash: 'boom',
+  anchor: 'crush',
+  haul: 'sweep',
+  storm: 'boom',
+  gust: 'gust',
+  feathers: 'gust',
+  screech: 'screech',
+  'talon-dive': 'boom',
+  'fire-whirl': 'wildfire',
+  embers: 'roar',
+  'ghost-step': 'flash',
+  split: 'shatter',
+  'venom-rain': 'boil',
+  'belly-crash': 'boom',
+  'frost-wave': 'shatter',
+  'anchor-whirl': 'sweep',
+  'ice-stomp': 'shatter',
+  'ice-rain': 'shatter',
+  'famine-cut': 'cleave',
+  'raise-dead': 'runes',
+  'drain-life': 'drain',
+  'grave-rain': 'roar',
+  banish: 'flash',
+}
+
+const BURSTS: Record<HazardLook, SoundName> = { blow: 'crush', venom: 'boil', fire: 'fire', frost: 'frost', feather: 'stab' }
 
 const SWINGS: Record<WeaponName, readonly SoundName[]> = {
   sword: ['swing', 'swing', 'heavy'],
@@ -242,6 +301,8 @@ const soundOf = (event: GameEvent): SoundName | null => {
       return 'reward'
     case 'struck':
       return STRUCK[event.move] ?? 'heavy'
+    case 'burst':
+      return BURSTS[event.look]
     case 'crashed':
       return 'boom'
     case 'enraged':
@@ -250,6 +311,10 @@ const soundOf = (event: GameEvent): SoundName | null => {
       return event.type
   }
 }
+
+// How long an ambience takes to come and to go, in seconds.
+const FADE_IN = 2.5
+const FADE_OUT = 0.6
 
 const readMuted = (): boolean => {
   try {
@@ -264,6 +329,9 @@ export class Speaker {
   private context: AudioContext | null = null
   private out: GainNode | null = null
   private hiss: AudioBuffer | null = null
+  // The stretch to be heard around, and what makes it heard.
+  private stretch: number | null = null
+  private ambience: { level: GainNode; sources: AudioScheduledSourceNode[] } | null = null
   muted = readMuted()
 
   // Browsers only let sound start from a gesture of the player.
@@ -279,6 +347,67 @@ export class Speaker {
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
     }
     if (this.context.state !== 'running') void this.context.resume()
+    if (!this.ambience) this.startAmbience()
+  }
+
+  // Heard until told otherwise, as soon as sound may start.
+  surround(stretch: number | null): void {
+    if (stretch === this.stretch) return
+    this.stretch = stretch
+    this.stopAmbience()
+    this.startAmbience()
+  }
+
+  private startAmbience(): void {
+    if (!this.context || this.stretch === null) return
+    const { context } = this
+    const { wind, breath, notes, wave, gain } = AMBIENCES[this.stretch - 1]!
+    const level = context.createGain()
+    level.gain.setValueAtTime(0.0001, context.currentTime)
+    level.gain.exponentialRampToValueAtTime(1, context.currentTime + FADE_IN)
+    level.connect(this.out!)
+
+    const air = context.createBufferSource()
+    air.buffer = this.hiss
+    air.loop = true
+    const band = context.createBiquadFilter()
+    band.type = 'bandpass'
+    band.Q.value = 1.4
+    band.frequency.value = (wind.from + wind.to) / 2
+    const strength = context.createGain()
+    strength.gain.value = wind.gain
+    air.connect(band).connect(strength).connect(level)
+
+    const tide = context.createOscillator()
+    tide.frequency.value = breath
+    const [sway, swell] = [context.createGain(), context.createGain()]
+    sway.gain.value = (wind.to - wind.from) / 2
+    swell.gain.value = wind.gain * 0.5
+    tide.connect(sway).connect(band.frequency)
+    tide.connect(swell).connect(strength.gain)
+
+    const drones = notes.map((note) => {
+      const drone = context.createOscillator()
+      drone.type = wave
+      drone.frequency.value = note
+      const quiet = context.createGain()
+      quiet.gain.value = gain
+      drone.connect(quiet).connect(level)
+      return drone
+    })
+    const sources = [air, tide, ...drones]
+    for (const source of sources) source.start()
+    this.ambience = { level, sources }
+  }
+
+  private stopAmbience(): void {
+    if (!this.ambience || !this.context) return
+    const { level, sources } = this.ambience
+    const { currentTime } = this.context
+    this.ambience = null
+    level.gain.cancelScheduledValues(currentTime)
+    level.gain.setTargetAtTime(0, currentTime, FADE_OUT / 4)
+    for (const source of sources) source.stop(currentTime + FADE_OUT)
   }
 
   mute(muted: boolean): void {

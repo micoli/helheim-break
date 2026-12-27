@@ -9,7 +9,8 @@ import { stepCircles } from './circles.ts'
 import { createEnemy, stepEnemies } from './enemy.ts'
 import type { Fight } from './fight.ts'
 import { hurtHero, isUntouchable } from './harm.ts'
-import { stepHero } from './hero.ts'
+import { stepHazards } from './hazards.ts'
+import { stepHero, throwHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
 import { stepMarks } from './marks.ts'
 import { DOOR_REACH, HERO, SHOT_RADIUS, STEP, WAVE_PAUSE } from './rules.ts'
@@ -25,6 +26,7 @@ export const createWorld = (heroes: Hero[], fight: Fight, chance: Chance): World
   heroes,
   enemies: [],
   shots: [],
+  hazards: [],
   arrows: [],
   circles: [],
   waves: 0,
@@ -57,6 +59,7 @@ const stepWaves = (world: World, room: Room): void => {
   if (world.waves === world.fight.waves.length) {
     world.phase = 'cleared'
     world.shots = []
+    world.hazards = []
     world.events.push({ type: 'cleared' })
     return
   }
@@ -73,7 +76,7 @@ const stepShots = (world: World, { solids, floors }: Room): void => {
     if (solids.some((solid) => solid.kind !== 'pit' && distanceToSegment(solid, shot) < SHOT_RADIUS)) return false
     const hit = world.heroes.findIndex((hero) => !isUntouchable(hero) && distance(hero, shot) < HERO.radius + SHOT_RADIUS)
     if (hit < 0) return true
-    hurtHero(world, hit, shot.damage, shot.by)
+    if (hurtHero(world, hit, shot.damage, shot.by)) throwHero(world.heroes[hit]!, Math.atan2(shot.vy, shot.vx), shot.pushes)
     return false
   })
 }
@@ -89,6 +92,7 @@ export const stepWorld = (world: World, room: Room, intents: readonly Intent[]):
   if (world.phase !== 'fight') return
   stepEnemies(world, room)
   stepShots(world, room)
+  stepHazards(world)
   if (world.heroes.every(({ isDown }) => isDown)) world.phase = 'lost'
   else stepWaves(world, room)
 }

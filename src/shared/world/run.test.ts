@@ -52,17 +52,27 @@ describe('a run', () => {
   const steps = wholeRun(7)
   const floors = steps.filter(({ rooms }) => rooms.length === ROOMS_PER_FLOOR)
 
-  it('goes through ten floors of five rooms', () => {
-    expect(steps).toHaveLength(50)
+  it('goes through a hundred floors of five rooms', () => {
+    expect(steps).toHaveLength(500)
     expect(steps.map(({ floor, rooms }) => [floor, rooms.length])).toEqual(
-      Array.from({ length: 50 }, (_, i) => [Math.floor(i / 5) + 1, (i % 5) + 1]),
+      Array.from({ length: 500 }, (_, i) => [Math.floor(i / 5) + 1, (i % 5) + 1]),
     )
   })
 
-  it('ends in the boss room, met nowhere else', () => {
-    expect(steps.map(({ rooms }) => kindOf(rooms.at(-1)!))).toEqual([...Array(49).fill('fight'), 'boss'])
-    expect(steps.at(-1)!.reward).toBeNull()
-    expect(offersOf(steps.at(-2)!)).toEqual(['boss', null])
+  it('ends each stretch in the boss room, met nowhere else', () => {
+    expect(steps.map(({ rooms }) => kindOf(rooms.at(-1)!))).toEqual(steps.map((_, i) => (i % 50 === 49 ? 'boss' : 'fight')))
+    for (const [i, step] of steps.entries()) {
+      if (i % 50 === 49) expect(step.reward).toBeNull()
+      if (i % 50 === 48) expect(offersOf(step)).toEqual(['boss', null])
+    }
+  })
+
+  it('goes on past the boss of a stretch, whose room has no door, but not past the last one', () => {
+    const [tenth, last] = [steps[49]!, steps.at(-1)!]
+    expect(roomOf(tenth).doors).toHaveLength(0)
+    expect(offersOf(tenth)).toEqual(['hacksilver'])
+    expect([isLastRoom(tenth), isLastRoom(last)]).toEqual([false, true])
+    expect(goOn(tenth)).toMatchObject({ floor: 10, halt: { points: 2 } })
   })
 
   it('never meets a room twice on a floor, nor on the next one', () => {
@@ -147,14 +157,15 @@ describe('a run', () => {
   })
 
   it('always offers a heal, beside hacksilver or a floor item, on either side, the same once loaded', () => {
-    const offers = steps.slice(0, -2).map(offersOf)
+    const doored = steps.filter((_, i) => i % 50 < 48)
+    const offers = doored.map(offersOf)
     for (const offer of offers) {
       expect(offer).toHaveLength(2)
       expect(offer).toContain('heal')
     }
     expect(new Set(offers.flat())).toEqual(new Set(['heal', 'hacksilver', 'item']))
     expect(new Set(offers.map((offer) => offer.indexOf('heal'))).size).toBe(2)
-    expect(steps.slice(0, -2).map((run) => offersOf(JSON.parse(JSON.stringify(run))))).toEqual(offers)
+    expect(doored.map((run) => offersOf(JSON.parse(JSON.stringify(run))))).toEqual(offers)
   })
 
   it('offers no floor item right before a halt, neither at a door nor in a chest', () => {

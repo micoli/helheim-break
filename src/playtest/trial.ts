@@ -1,4 +1,5 @@
 import type { Room } from '../shared/room/compile.ts'
+import { STRETCH } from '../shared/world/bosses.ts'
 import type { EffectId } from '../shared/world/effects.ts'
 import type { Equipment } from '../shared/world/equipment.ts'
 import { fightOf } from '../shared/world/fight.ts'
@@ -8,7 +9,8 @@ import { createWorld } from '../shared/world/world.ts'
 import { type Outcome, playRoom } from './bot.ts'
 import { LOADOUTS, type Loadout, typicalEquipment, typicalSheet } from './typical.ts'
 
-export const TRIED_FLOORS = [1, 5, 10] as const
+// The first floor of a stretch, the one halfway and the last.
+export const triedFloorsOf = (stretch: number): number[] => [1, 5, 10].map((floor) => (stretch - 1) * STRETCH + floor)
 
 export interface Trial extends Outcome, Loadout {
   room: string
