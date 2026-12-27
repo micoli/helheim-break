@@ -93,6 +93,12 @@ export const hurtEnemy = (world: World, hero: Hero, enemy: Enemy, { damage, push
   enter(enemy, 'stunned')
 }
 
+// For each enemy hit by the special.
+export const leech = (hero: Hero, count: number): void => {
+  const stats = statsOf(hero)
+  if (stats.leech && !hero.isDown) hero.health = healedBy(hero, count * stats.leech)
+}
+
 export const isUntouchable = ({ action, safe, isDown }: Hero): boolean => isDown || safe > 0 || action?.kind === 'dash'
 
 // Tells whether it hurt, rather than being dodged or absorbed.

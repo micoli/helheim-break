@@ -153,6 +153,7 @@ export class Play {
   pick(id: ItemId): void {
     if (this.phase !== 'choice') return
     pickItem(this.run, this.world, id)
+    this.controls.release()
     this.openDoors()
   }
 
@@ -302,7 +303,6 @@ export class Play {
 
   private openDoors(): void {
     this.choices = []
-    this.controls.release()
     this.options.speaker.play('reward')
     this.offers = offersOf(this.run)
     this.stage.openDoors(this.offers)

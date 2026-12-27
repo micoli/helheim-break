@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button, Heading, Stack } from '../design/index.ts'
+import type { Trouble } from '../game/profileStore.ts'
 import { T } from '../i18n/texts.ts'
 import type { DialogueId } from '../shared/story/dialogues.ts'
 import { waitingFor } from '../shared/story/story.ts'
@@ -19,8 +20,8 @@ import { UnlockShop } from './UnlockShop.tsx'
 
 interface Props {
   profile: Profile
-  // Whether the one of the device could not be read.
-  isSetAside: boolean
+  // What went wrong with the one of the device.
+  trouble: Trouble | null
   saved: Run | null
   onChange: (edit: (profile: Profile) => Profile) => void
   onTold: (id: DialogueId) => void
@@ -29,7 +30,7 @@ interface Props {
   onQuit: () => void
 }
 
-export const RefugeScreen = ({ profile, isSetAside, saved, onChange, onTold, onPrepare, onResume, onQuit }: Props) => {
+export const RefugeScreen = ({ profile, trouble, saved, onChange, onTold, onPrepare, onResume, onQuit }: Props) => {
   const [place, setPlace] = useState<RefugePlace | null>(null)
   const [talk, setTalk] = useState<DialogueId | null>(null)
   // Closing the game right after a victory loses no conclusion.
@@ -53,7 +54,7 @@ export const RefugeScreen = ({ profile, isSetAside, saved, onChange, onTold, onP
     return (
       <RefugeHearth
         profile={profile}
-        isSetAside={isSetAside}
+        trouble={trouble}
         saved={saved}
         onGo={visit}
         onPrepare={onPrepare}

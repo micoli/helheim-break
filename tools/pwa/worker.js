@@ -11,17 +11,25 @@ const store = async () => {
   await cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })))
 }
 
+// Whoever plays in another tab still needs the files of the version before.
+const isShared = async () => {
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  return pages.filter(({ url }) => url.startsWith(self.registration.scope)).length > 1
+}
+
 const clean = async () => {
-  const names = await caches.keys()
-  await Promise.all(names.filter((name) => name.startsWith(PREFIX) && name !== CACHE).map((name) => caches.delete(name)))
+  if (!(await isShared())) {
+    const names = await caches.keys()
+    await Promise.all(names.filter((name) => name.startsWith(PREFIX) && name !== CACHE).map((name) => caches.delete(name)))
+  }
   await self.clients.claim()
 }
 
-// All from the same version, network or not.
+// All from the same version, network or not, but for a page opened before it.
 const answer = async (request) => {
   const cache = await caches.open(CACHE)
   const kept = await cache.match(request.mode === 'navigate' ? 'index.html' : request, { ignoreSearch: true })
-  return kept ?? fetch(request)
+  return kept ?? (await caches.match(request, { ignoreSearch: true })) ?? fetch(request)
 }
 
 self.addEventListener('install', (event) => event.waitUntil(store()))

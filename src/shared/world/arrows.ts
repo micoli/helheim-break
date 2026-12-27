@@ -2,7 +2,7 @@ import { distance, insideAny } from '../geometry/polygon.ts'
 import { distanceToSegment } from '../geometry/segment.ts'
 import { isClear, type Room } from '../room/compile.ts'
 import { isHittable } from './condition.ts'
-import { hurtEnemy } from './harm.ts'
+import { hurtEnemy, leech } from './harm.ts'
 import { STEP } from './rules.ts'
 import type { Arrow, World } from './state.ts'
 
@@ -27,6 +27,7 @@ const strike = (world: World, arrow: Arrow, from: { x: number; y: number }): voi
     const isNear = near !== undefined && arrow.flown < near.within - enemy.radius
     const blow = isNear ? { damage: damage * near.damage, weight: 0 } : { damage, weight }
     hurtEnemy(world, world.heroes[hero]!, enemy, { ...blow, push, strong, source })
+    if (source === 'special') leech(world.heroes[hero]!, 1)
   }
 }
 

@@ -1,5 +1,6 @@
 import type { KeyAction } from '../game/keys.ts'
 import type { Problem } from '../game/profileFile.ts'
+import type { Trouble } from '../game/profileStore.ts'
 import type { Resident, Voice } from '../shared/story/dialogues.ts'
 import type { Attribute } from '../shared/world/attributes.ts'
 import type { BossName } from '../shared/world/bosses.ts'
@@ -184,8 +185,7 @@ interface Texts {
   gatePlace: (floor: number) => string
   gateHalt: string
   gateNote: (floor: number) => string
-  setAside: string
-  setAsideNote: string
+  troubles: Record<Trouble, { title: string; note: string }>
   exportTitle: string
   exportNote: string
   exportProfile: string
@@ -579,9 +579,20 @@ const fr: Texts = {
   gatePlace: (floor) => `porte de l'étage ${floor}`,
   gateHalt: 'Devant la porte',
   gateNote: (floor) => `Équipez-vous avant l'étage ${floor}`,
-  setAside: "Votre profil n'a pas pu être lu",
-  setAsideNote:
-    "Il n'est pas effacé : il a été mis de côté sur cet appareil, et vous repartez d'un profil neuf. Si vous en avez une copie, vous pouvez la reprendre.",
+  troubles: {
+    'set-aside': {
+      title: "Votre profil n'a pas pu être lu",
+      note: "Il n'est pas effacé : il a été mis de côté sur cet appareil, et vous repartez d'un profil neuf. Si vous en avez une copie, vous pouvez la reprendre.",
+    },
+    unsaved: {
+      title: "Votre profil n'a pas pu être enregistré",
+      note: 'Vos derniers changements seront perdus en fermant la page. Libérez de la place sur cet appareil, ou gardez une copie du profil.',
+    },
+    outdated: {
+      title: 'Une version plus récente du jeu est ouverte ailleurs',
+      note: "Votre profil a changé de format : ce qui est gagné ici n'est plus enregistré. Chargez la nouvelle version pour le retrouver.",
+    },
+  },
   exportTitle: 'Garder une copie',
   exportNote: "Un fichier avec vos cendres, vos dons, vos déblocages et vos portes ouvertes. La run en cours n'en fait pas partie.",
   exportProfile: 'Exporter le profil',
@@ -978,9 +989,20 @@ const en: Texts = {
   gatePlace: (floor) => `gate of floor ${floor}`,
   gateHalt: 'Before the gate',
   gateNote: (floor) => `Get ready for floor ${floor}`,
-  setAside: 'Your profile could not be read',
-  setAsideNote:
-    'It is not erased: it was set aside on this device, and you start from a new one. If you have a copy, you can bring it back.',
+  troubles: {
+    'set-aside': {
+      title: 'Your profile could not be read',
+      note: 'It is not erased: it was set aside on this device, and you start from a new one. If you have a copy, you can bring it back.',
+    },
+    unsaved: {
+      title: 'Your profile could not be saved',
+      note: 'Your last changes will be lost once the page is closed. Make room on this device, or keep a copy of the profile.',
+    },
+    outdated: {
+      title: 'A later version of the game is open elsewhere',
+      note: 'Your profile has a new format: what is won here is no longer saved. Load the new version to get it back.',
+    },
+  },
   exportTitle: 'Keep a copy',
   exportNote: 'A file with your ashes, gifts, unlocks and open gates. The current run is not part of it.',
   exportProfile: 'Export the profile',

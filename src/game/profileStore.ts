@@ -35,10 +35,38 @@ export const loadProfile = (open = device): Loaded => {
 }
 
 // Private browsing may refuse to store anything: the profile then lasts as long as the page.
-export const saveProfile = (profile: Profile, open = device): void => {
+export const saveProfile = (profile: Profile, open = device): boolean => {
   try {
     open().setItem(KEY, JSON.stringify(profile))
-  } catch {}
+    return true
+  } catch {
+    return false
+  }
+}
+
+const isNewerStored = (open: () => Store): boolean => {
+  try {
+    const reading = readProfile(open().getItem(KEY) ?? '')
+    return 'problem' in reading && reading.problem === 'newer'
+  } catch {
+    return false
+  }
+}
+
+export type Trouble = 'set-aside' | 'unsaved' | 'outdated'
+
+export interface Held {
+  profile: Profile
+  trouble: Trouble | null
+}
+
+// Starts from what is stored, which another tab may have changed, unless the last change could not be stored.
+export const changeProfile = ({ profile, trouble }: Held, edit: (profile: Profile) => Profile, open = device): Held => {
+  // Another tab runs a later version of the game: what it stored is not to be touched.
+  if (isNewerStored(open)) return { profile: edit(profile), trouble: 'outdated' }
+  const next = edit(trouble === 'unsaved' ? profile : (loadProfile(open).profile ?? profile))
+  if (!saveProfile(next, open)) return { profile: next, trouble: 'unsaved' }
+  return { profile: next, trouble: trouble === 'set-aside' ? trouble : null }
 }
 
 // So that the browser does not make room by erasing it. Some ask the player, hence only once there is something to lose.

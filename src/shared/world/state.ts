@@ -161,6 +161,8 @@ export interface Circle extends Point {
   left: number
   untilNext: number
   damage: number
+  // Those hit already, who give health back only once.
+  struck: number[]
 }
 
 // What hurts an enemy.
