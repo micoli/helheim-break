@@ -1,16 +1,20 @@
+import type { Problem } from '../game/profileFile.ts'
+import type { Resident, Voice } from '../shared/story/dialogues.ts'
 import type { Attribute } from '../shared/world/attributes.ts'
 import type { BossName } from '../shared/world/bosses.ts'
 import type { ClassName } from '../shared/world/classes.ts'
+import type { ComfortId } from '../shared/world/comforts.ts'
 import type { EffectId } from '../shared/world/effects.ts'
 import type { CombinationName, Element, Trigger } from '../shared/world/elements.ts'
 import type { Rarity, WornSlot } from '../shared/world/equipment.ts'
+import type { GiftId } from '../shared/world/gifts.ts'
 import type { ItemId } from '../shared/world/items.ts'
 import type { Foe } from '../shared/world/state.ts'
 import type { StatName } from '../shared/world/stats.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
 
 interface Texts {
-  locale: string
+  locale: 'fr' | 'en'
   start: string
   resume: string
   restart: string
@@ -124,6 +128,63 @@ interface Texts {
   combinationsTitle: string
   combinationsNote: string
   combinations: Record<CombinationName, { name: string; effect: string }>
+  refuge: string
+  refugeNote: string
+  enterRefuge: string
+  backToHearth: string
+  prepare: string
+  places: Record<Resident | 'profile', { title: string; hint: string; note: string }>
+  voices: Record<Voice, string>
+  heroes: Record<ClassName, string>
+  hasNews: string
+  nextLine: string
+  endTalk: string
+  skipTalk: string
+  lineOf: (line: number, lines: number) => string
+  highestFloor: string
+  deaths: string
+  surrenders: string
+  timesBeaten: (boss: string) => string
+  runsAs: (hero: string) => string
+  ashesHeld: (amount: string) => string
+  ashesEarned: string
+  ashPrice: (price: string) => string
+  steps: (held: number, most: number) => string
+  owned: string
+  gifts: Record<GiftId, { name: string; text: string }>
+  comfortsTitle: string
+  comforts: Record<ComfortId, { name: string; text: string }>
+  unlockKinds: Record<'weapon' | 'effect' | 'item', string>
+  // The slots an effect may be met on, then the classes that can use a weapon.
+  foundOn: (slots: string) => string
+  usedBy: (classes: string) => string
+  freeRedraws: (left: number) => string
+  gateTitle: string
+  gateFloor: (floor: number) => string
+  gateFirst: string
+  gateGives: (points: number, hacksilver: string) => string
+  gatePlace: (floor: number) => string
+  gateHalt: string
+  gateNote: (floor: number) => string
+  setAside: string
+  setAsideNote: string
+  exportTitle: string
+  exportNote: string
+  exportProfile: string
+  importTitle: string
+  importNote: string
+  chooseFile: string
+  fileHolds: (ashes: string) => string
+  importProfile: string
+  importAsk: string
+  importWarning: (ashes: string) => string
+  imported: string
+  importProblems: Record<Problem, string>
+  install: string
+  installWhy: string
+  installMenu: string
+  installNow: string
+  installLater: string
 }
 
 const fr: Texts = {
@@ -159,6 +220,7 @@ const fr: Texts = {
       text: "Vise seul, à distance ; sa troisième flèche transperce et interrompt. De près, ses flèches blessent moins et n'arrêtent personne.",
     },
     'rune-staff': { name: 'Bâton runique', text: 'Deux larges balayages, puis une rune qui traverse tous les ennemis devant vous.' },
+    spear: { name: 'Lance', text: 'La plus longue des lames, droit devant. Son troisième coup interrompt même les brutes.' },
   },
   weaponChosen: 'Choisie',
   weaponNeeded: 'Choisissez une arme',
@@ -329,6 +391,115 @@ const fr: Texts = {
     hold: { name: 'Sang glacé', effect: "fige l'ennemi sur place" },
     drain: { name: 'Foudre vorace', effect: 'vous rend de la santé' },
   },
+  refuge: 'Le refuge',
+  refugeNote: "Sous une racine d'Yggdrasil, là où Hel ne regarde pas.",
+  enterRefuge: 'Entrer au refuge',
+  backToHearth: 'Revenir près du feu',
+  prepare: 'Préparer une run',
+  places: {
+    keeper: {
+      title: 'La gardienne',
+      hint: 'Des dons pour tous vos héros',
+      note: 'Contre des cendres, une force acquise pour toujours, que chaque héros à venir recevra.',
+    },
+    smith: {
+      title: 'Le forgeron',
+      hint: 'Armes, effets, objets et confort',
+      note: 'De quoi rencontrer davantage lors de vos prochaines runs.',
+    },
+    ratatoskr: {
+      title: 'Ratatoskr',
+      hint: 'Nouvelles et rumeurs',
+      note: "Ce que l'écureuil raconte de vous, de la racine à la cime.",
+    },
+    profile: {
+      title: 'Profil',
+      hint: 'Le sauvegarder ou le reprendre',
+      note: 'Votre progression ne vit que sur cet appareil\u00a0: gardez-en une copie.',
+    },
+  },
+  voices: {
+    keeper: 'La gardienne des cendres',
+    smith: 'Le forgeron',
+    ratatoskr: 'Ratatoskr',
+    hel: 'Hel',
+    berserker: 'Ulf',
+    scout: 'Svala',
+    hunter: 'Torleif',
+    volva: 'Yrsa',
+  },
+  heroes: {
+    berserker: 'Ulf, de la flotte du jarl. Il doit un aveu à sa mère.',
+    scout: 'Svala, messagère. Il lui reste un message à livrer.',
+    hunter: 'Torleif, de Skarnes. Il a promis à sa fille de rentrer ce soir.',
+    volva: 'Yrsa, qui a menti une fois. Elle veut dire la vraie prophétie.',
+  },
+  hasNews: 'À vous dire',
+  nextLine: 'Suite',
+  endTalk: 'Fermer',
+  skipTalk: 'Passer',
+  lineOf: (line, lines) => `${line}/${lines}`,
+  highestFloor: 'Étage le plus haut',
+  deaths: 'Morts',
+  surrenders: 'Abandons',
+  timesBeaten: (boss) => `Victoires contre ${boss}`,
+  runsAs: (hero) => `Évasions tentées par ${hero}`,
+  ashesHeld: (amount) => `Cendres : ${amount}`,
+  ashesEarned: 'Cendres gagnées',
+  ashPrice: (price) => `Prix : ${price} cendres`,
+  steps: (held, most) => `${held}/${most}`,
+  owned: 'Acquis',
+  gifts: {
+    health: { name: 'Sang des anciens', text: '+5 PV maximum à chaque palier.' },
+    strength: { name: 'Don de force', text: '+1 en force au départ.' },
+    speed: { name: 'Don de vitesse', text: '+1 en vitesse au départ.' },
+    dexterity: { name: 'Don de dextérité', text: '+1 en dextérité au départ.' },
+    magic: { name: 'Don de magie', text: '+1 en magie au départ.' },
+    dash: { name: 'Second élan', text: '+1 dash en réserve.' },
+    revival: { name: 'Dernière braise', text: 'Une fois par run, vous vous relevez de la mort.' },
+  },
+  comfortsTitle: 'Confort',
+  comforts: {
+    hacksilver: { name: 'Bourse garnie', text: "+15 d'argent haché au départ, à chaque palier." },
+    redraws: { name: 'Marchand patient', text: "Un renouvellement gratuit de l'étal à chaque halte, par palier." },
+  },
+  unlockKinds: { weapon: 'Armes', effect: "Effets d'équipement", item: "Objets d'étage" },
+  foundOn: (slots) => `À trouver sur : ${slots}.`,
+  usedBy: (classes) => `Pour : ${classes}.`,
+  freeRedraws: (left) =>
+    left > 1 ? `Encore ${left} renouvellements gratuits à cette halte.` : 'Encore un renouvellement gratuit à cette halte.',
+  gateTitle: 'Porte',
+  gateFloor: (floor) => `Étage ${floor}`,
+  gateFirst: 'Du tout début, les mains presque vides.',
+  gateGives: (points, hacksilver) =>
+    `Avant d'entrer, vous placerez ${points} points et dépenserez ${hacksilver} d'argent haché de plus dans un étal élargi. Les étages sautés ne donnent pas de cendres.`,
+  gatePlace: (floor) => `porte de l'étage ${floor}`,
+  gateHalt: 'Devant la porte',
+  gateNote: (floor) => `Équipez-vous avant l'étage ${floor}`,
+  setAside: "Votre profil n'a pas pu être lu",
+  setAsideNote:
+    "Il n'est pas effacé : il a été mis de côté sur cet appareil, et vous repartez d'un profil neuf. Si vous en avez une copie, vous pouvez la reprendre.",
+  exportTitle: 'Garder une copie',
+  exportNote: "Un fichier avec vos cendres, vos dons, vos déblocages et vos portes ouvertes. La run en cours n'en fait pas partie.",
+  exportProfile: 'Exporter le profil',
+  importTitle: 'Reprendre une copie',
+  importNote: 'Depuis un fichier exporté, sur cet appareil ou sur un autre.',
+  chooseFile: 'Choisir un fichier',
+  fileHolds: (ashes) => `Ce profil contient ${ashes} cendres`,
+  importProfile: 'Importer ce profil',
+  importAsk: 'Remplacer votre profil ?',
+  importWarning: (ashes) =>
+    `Le profil actuel (${ashes} cendres, ses dons et ses déblocages) sera perdu. Exportez-le d'abord si vous y tenez.`,
+  imported: 'Profil importé',
+  importProblems: {
+    unreadable: "Ce fichier n'est pas un profil de Helheim break, ou il est abîmé. Votre profil n'a pas changé.",
+    newer: "Ce profil vient d'une version plus récente du jeu. Rechargez la page pour la mettre à jour, puis réessayez.",
+  },
+  install: "Installer le jeu sur l'écran d'accueil",
+  installWhy: "Il se lance en plein écran, se joue sans réseau, et votre progression risque moins d'être effacée par le navigateur.",
+  installMenu: "Ouvrez le menu de partage du navigateur, puis « Sur l'écran d'accueil ».",
+  installNow: 'Installer',
+  installLater: 'Ne plus proposer',
 }
 
 const en: Texts = {
@@ -364,6 +535,7 @@ const en: Texts = {
       text: 'Aims by itself, at a distance; its third arrow pierces and interrupts. Up close, arrows hurt less and stop no one.',
     },
     'rune-staff': { name: 'Rune staff', text: 'Two wide sweeps, then a rune that goes through every enemy ahead.' },
+    spear: { name: 'Spear', text: 'The longest of blades, straight ahead. Its third thrust interrupts even brutes.' },
   },
   weaponChosen: 'Chosen',
   weaponNeeded: 'Choose a weapon',
@@ -534,6 +706,113 @@ const en: Texts = {
     hold: { name: 'Frozen blood', effect: 'holds the enemy in place' },
     drain: { name: 'Siphon', effect: 'gives you back some health' },
   },
+  refuge: 'The refuge',
+  refugeNote: 'Under a root of Yggdrasil, where Hel does not look.',
+  enterRefuge: 'Enter the refuge',
+  backToHearth: 'Back to the fire',
+  prepare: 'Prepare a run',
+  places: {
+    keeper: {
+      title: 'The keeper',
+      hint: 'Gifts for all your heroes',
+      note: 'For ashes, a strength won for good, which every later hero receives.',
+    },
+    smith: {
+      title: 'The smith',
+      hint: 'Weapons, effects, items and comfort',
+      note: 'More to come across in your next runs.',
+    },
+    ratatoskr: {
+      title: 'Ratatoskr',
+      hint: 'News and rumours',
+      note: 'What the squirrel tells of you, from root to crown.',
+    },
+    profile: {
+      title: 'Profile',
+      hint: 'Save it or bring it back',
+      note: 'Your progress only lives on this device: keep a copy of it.',
+    },
+  },
+  voices: {
+    keeper: 'The keeper of the ashes',
+    smith: 'The smith',
+    ratatoskr: 'Ratatoskr',
+    hel: 'Hel',
+    berserker: 'Ulf',
+    scout: 'Svala',
+    hunter: 'Torleif',
+    volva: 'Yrsa',
+  },
+  heroes: {
+    berserker: "Ulf, of the jarl's fleet. He owes his mother a confession.",
+    scout: 'Svala, a messenger. She has one message left to deliver.',
+    hunter: 'Torleif, from Skarnes. He promised his daughter to be back tonight.',
+    volva: 'Yrsa, who lied once. She wants to speak the true prophecy.',
+  },
+  hasNews: 'Wants to talk',
+  nextLine: 'Next',
+  endTalk: 'Close',
+  skipTalk: 'Skip',
+  lineOf: (line, lines) => `${line}/${lines}`,
+  highestFloor: 'Highest floor',
+  deaths: 'Deaths',
+  surrenders: 'Runs given up',
+  timesBeaten: (boss) => `Wins against ${boss}`,
+  runsAs: (hero) => `Escapes tried by ${hero}`,
+  ashesHeld: (amount) => `Ashes: ${amount}`,
+  ashesEarned: 'Ashes earned',
+  ashPrice: (price) => `Price: ${price} ashes`,
+  steps: (held, most) => `${held}/${most}`,
+  owned: 'Owned',
+  gifts: {
+    health: { name: 'Blood of the elders', text: '+5 maximum HP with each step.' },
+    strength: { name: 'Gift of strength', text: '+1 strength at the start.' },
+    speed: { name: 'Gift of speed', text: '+1 speed at the start.' },
+    dexterity: { name: 'Gift of dexterity', text: '+1 dexterity at the start.' },
+    magic: { name: 'Gift of magic', text: '+1 magic at the start.' },
+    dash: { name: 'Second dash', text: '+1 dash in store.' },
+    revival: { name: 'Last ember', text: 'Once per run, you rise from death.' },
+  },
+  comfortsTitle: 'Comfort',
+  comforts: {
+    hacksilver: { name: 'Heavier purse', text: '+15 hacksilver at the start with each step.' },
+    redraws: { name: 'Patient merchant', text: 'With each step, one more free renewal of the stall at each halt.' },
+  },
+  unlockKinds: { weapon: 'Weapons', effect: 'Effects of equipment', item: 'Floor items' },
+  foundOn: (slots) => `Found on: ${slots}.`,
+  usedBy: (classes) => `For: ${classes}.`,
+  freeRedraws: (left) => (left > 1 ? `${left} free renewals left at this halt.` : 'One free renewal left at this halt.'),
+  gateTitle: 'Gate',
+  gateFloor: (floor) => `Floor ${floor}`,
+  gateFirst: 'From the very start, with hardly anything.',
+  gateGives: (points, hacksilver) =>
+    `Before you enter, you will place ${points} points and spend ${hacksilver} more hacksilver at a wider stall. The floors skipped give no ashes.`,
+  gatePlace: (floor) => `gate of floor ${floor}`,
+  gateHalt: 'Before the gate',
+  gateNote: (floor) => `Get ready for floor ${floor}`,
+  setAside: 'Your profile could not be read',
+  setAsideNote:
+    'It is not erased: it was set aside on this device, and you start from a new one. If you have a copy, you can bring it back.',
+  exportTitle: 'Keep a copy',
+  exportNote: 'A file with your ashes, gifts, unlocks and open gates. The current run is not part of it.',
+  exportProfile: 'Export the profile',
+  importTitle: 'Bring back a copy',
+  importNote: 'From an exported file, on this device or another one.',
+  chooseFile: 'Choose a file',
+  fileHolds: (ashes) => `This profile holds ${ashes} ashes`,
+  importProfile: 'Import this profile',
+  importAsk: 'Replace your profile?',
+  importWarning: (ashes) => `The current one (${ashes} ashes, its gifts and unlocks) will be lost. Export it first if you care for it.`,
+  imported: 'Profile imported',
+  importProblems: {
+    unreadable: 'This file is not a profile of Helheim break, or it is damaged. Your profile has not changed.',
+    newer: 'This profile comes from a newer version of the game. Reload the page to update it, then try again.',
+  },
+  install: 'Install the game on the home screen',
+  installWhy: 'It starts full screen, plays offline, and the browser is less likely to erase your progress.',
+  installMenu: 'Open the share menu of the browser, then “Add to Home Screen”.',
+  installNow: 'Install',
+  installLater: 'Do not ask again',
 }
 
 export const T: Texts = navigator.language.toLowerCase().startsWith('fr') ? fr : en

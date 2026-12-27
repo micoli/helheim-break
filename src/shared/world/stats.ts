@@ -2,6 +2,7 @@ import { type Figure, type Figures, figuresOf } from './attributes.ts'
 import { effectOf, type Power } from './effects.ts'
 import type { Element, Trigger } from './elements.ts'
 import { FIGURES_OF, SLOTS } from './equipment.ts'
+import { applyGifts } from './gifts.ts'
 import { itemOf } from './items.ts'
 import type { HeroSheet } from './state.ts'
 import { WEAPONS } from './weapons.ts'
@@ -35,7 +36,7 @@ const BASE: Omit<Stats, Figure | 'elements'> = {
   healing: 1,
 }
 
-export type Outfit = Pick<HeroSheet, 'attributes' | 'weapon' | 'equipment' | 'items'>
+export type Outfit = Pick<HeroSheet, 'attributes' | 'gifts' | 'weapon' | 'equipment' | 'items'>
 
 const wear = (stats: Stats, { weapon, armour, boots, amulet }: Outfit['equipment']): void => {
   stats.damage *= FIGURES_OF.weapon(weapon.level).damage
@@ -58,12 +59,13 @@ const powersOf = ({ equipment, items }: Outfit): Power[] => [
 ]
 
 export const statsOf = (outfit: Outfit): Stats => {
-  const { attributes, weapon, equipment } = outfit
+  const { attributes, gifts, weapon, equipment } = outfit
   const stats: Stats = {
     ...BASE,
     ...figuresOf(attributes, WEAPONS[weapon].attribute),
     elements: { attack: [], special: [], dash: [], hurt: [] },
   }
+  applyGifts(stats, gifts)
   wear(stats, equipment)
   for (const { element, trigger, apply } of powersOf(outfit)) {
     apply(stats)

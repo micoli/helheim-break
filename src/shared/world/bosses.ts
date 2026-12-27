@@ -39,10 +39,13 @@ export const BOSSES: Record<BossName, BossRules> = {
   },
 }
 
-const STRETCH = 10
+// How many floors a boss holds.
+export const STRETCH = 10
+
+export const stretchOf = (floor: number): number => Math.ceil(floor / STRETCH)
 
 // Until every stretch has a boss of its own, the last one known holds those left.
-export const bossOn = (floor: number): BossName => BOSS_NAMES[Math.min(Math.ceil(floor / STRETCH), BOSS_NAMES.length) - 1]!
+export const bossOn = (floor: number): BossName => BOSS_NAMES[Math.min(stretchOf(floor), BOSS_NAMES.length) - 1]!
 
 export const temperOf = ({ boss, enraged }: Enemy): Temper => BOSSES[boss!][enraged ? 'enraged' : 'calm']
 

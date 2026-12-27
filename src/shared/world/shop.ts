@@ -1,6 +1,6 @@
 import { drawOffers, type Equipment, type Offer, type Slot, withOffer } from './equipment.ts'
 import { priceOf, redrawPriceOn, resaleOf, upgradePriceOf } from './hacksilver.ts'
-import type { Run } from './run.ts'
+import { isAtGate, type Run } from './run.ts'
 import type { HeroSheet } from './state.ts'
 import { statsOf } from './stats.ts'
 
@@ -59,11 +59,17 @@ export const raised = (equipment: Equipment, slot: Slot): Equipment => {
   return worn ? { ...equipment, [slot]: { ...worn, level: worn.level + 1 } } : equipment
 }
 
-export const redrawCostOf = ({ floor, halt }: Run): number => redrawPriceOn(floor, halt?.redraws ?? 0)
+// Those left at this halt before the first one paid for.
+export const freeRedrawsLeft = ({ halt, freeRedraws }: Run): number => Math.max(0, freeRedraws - (halt?.redraws ?? 0))
+
+export const redrawCostOf = (run: Run): number =>
+  freeRedrawsLeft(run) ? 0 : redrawPriceOn(run.floor, (run.halt?.redraws ?? 0) - run.freeRedraws)
 
 // Drawn from the run and the number of draws, so that closing the game changes nothing.
-export const offersAt = ({ chance, floor }: Pick<Run, 'chance' | 'floor'>, redraws: number, sheet: HeroSheet): Offer[] =>
-  drawOffers({ state: (chance.state ^ (0x2f6e2b1 + redraws * 0x9e3779b9)) >>> 0 }, floor, sheet)
+export const offersAt = (run: Run, redraws: number, sheet: HeroSheet): Offer[] => {
+  const chance = { state: (run.chance.state ^ (0x2f6e2b1 + redraws * 0x9e3779b9)) >>> 0 }
+  return drawOffers(chance, run.floor, sheet, run.unlocks, isAtGate(run))
+}
 
 export const redrawOffers = (run: Run): Run => {
   const cost = redrawCostOf(run)

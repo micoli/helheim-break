@@ -11,6 +11,8 @@ export type PersonStance =
   // From one side to the other, then downwards.
   | 'slash'
   | 'smash'
+  // Straight ahead, with both hands.
+  | 'thrust'
   // Drawn, then let go.
   | 'shoot'
   | 'spin'
@@ -241,6 +243,16 @@ const smash = (draft: Draft, { progress }: PersonMotion): Draft => {
     .hand('left', lerp(0, 0.06, swing), lerp(0.88, 0.12, swing), lerp(-0.05, 0.46, swing), 0.6)
 }
 
+const thrust = (draft: Draft, { progress }: PersonMotion): Draft => {
+  // Back to the guard at the end, for the next one to start from there.
+  const out = whip(progress) - smoothstep(progress, 0.65, 1) * 0.6
+  const twist = lerp(-0.45, 0.3, out)
+  return lunge(draft, 0.3 + out * 0.8)
+    .turn('torso', lerp(0.05, 0.3, out), twist)
+    .turn('head', -0.1, -twist * 0.8)
+    .wield([lerp(-0.2, -0.08, out), lerp(0.26, 0.34, out), lerp(0.16, 0.5, out)], [sin(-twist), lerp(0, 0.1, out), cos(twist)], [0, 1, 0])
+}
+
 const POSES: Record<PersonStance, (draft: Draft, motion: PersonMotion) => Draft> = {
   stand: (draft, motion) => {
     step(draft, motion)
@@ -266,6 +278,7 @@ const POSES: Record<PersonStance, (draft: Draft, motion: PersonMotion) => Draft>
   },
   slash,
   smash,
+  thrust,
   // Without a bow, thrown from the shoulder.
   shoot: (draft, { progress }) => {
     const swing = whip(progress)

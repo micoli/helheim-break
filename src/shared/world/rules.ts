@@ -100,5 +100,6 @@ export const SHOOTER_RANGE = { near: 4.5, far: 8.5 }
 export const SHOT_RADIUS = 0.18
 export const WAVE_PAUSE = 0.8
 export const HEAL_SHARE = 0.2
+export const ROOMS_PER_FLOOR = 5
 export const HALT = { heal: 0.3, points: 2 }
 export const DOOR_REACH = 0.9

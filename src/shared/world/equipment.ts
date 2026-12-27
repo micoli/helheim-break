@@ -1,7 +1,7 @@
 import { type Chance, draw, oneOf, shuffled } from '../random.ts'
-import { CLASSES } from './classes.ts'
-import { type EffectId, effectsFor } from './effects.ts'
+import type { EffectId } from './effects.ts'
 import type { HeroSheet } from './state.ts'
+import { openEffectsFor, type UnlockId, weaponsOf } from './unlocks.ts'
 import type { WeaponName } from './weapons.ts'
 
 export const WORN_SLOTS = ['armour', 'boots', 'amulet'] as const
@@ -46,6 +46,8 @@ export const FIGURES_OF = {
 }
 
 export const OFFERS = 3
+// At a gate, where all is bought at once: two for each slot.
+export const WIDE_OFFERS = 2 * SLOTS.length
 // The chances of each rarity on a floor, from the rarest.
 const RARE = { epic: { first: 0.04, growth: 0.02, most: 0.3 }, rare: { first: 0.3, growth: 0.02, most: 0.5 } }
 const AHEAD = 0.3
@@ -62,20 +64,20 @@ const effectsOn = (chance: Chance, floor: number): number => {
 }
 
 // A revival already used would be worth nothing.
-const drawPiece = (chance: Chance, slot: Slot, floor: number, { revivesUsed }: HeroSheet): Piece => {
-  const known = effectsFor(slot).filter((id) => id !== 'revival' || revivesUsed === 0)
+const drawPiece = (chance: Chance, slot: Slot, floor: number, { revivesUsed, gifts }: HeroSheet, unlocks: readonly UnlockId[]): Piece => {
+  const known = openEffectsFor(slot, unlocks).filter((id) => id !== 'revival' || revivesUsed <= gifts.revival)
   const level = levelOn(floor) + (draw(chance) < AHEAD ? 1 : 0)
   return { level, effects: shuffled(chance, known).slice(0, effectsOn(chance, floor)) }
 }
 
-// Pieces the class can use, for as many different slots.
-export const drawOffers = (chance: Chance, floor: number, sheet: HeroSheet): Offer[] =>
-  shuffled(chance, SLOTS)
-    .slice(0, OFFERS)
-    .map((slot) => {
-      const piece = drawPiece(chance, slot, floor, sheet)
-      return slot === 'weapon' ? { slot, weapon: oneOf(chance, CLASSES[sheet.class].weapons), piece } : { slot, piece }
-    })
+// Pieces the class can use, for as many different slots unless the shop is wide.
+export const drawOffers = (chance: Chance, floor: number, sheet: HeroSheet, unlocks: readonly UnlockId[] = [], isWide = false): Offer[] => {
+  const slots = isWide ? SLOTS.flatMap((slot) => [slot, slot]) : shuffled(chance, SLOTS).slice(0, OFFERS)
+  return slots.map((slot) => {
+    const piece = drawPiece(chance, slot, floor, sheet, unlocks)
+    return slot === 'weapon' ? { slot, weapon: oneOf(chance, weaponsOf(sheet.class, unlocks)), piece } : { slot, piece }
+  })
+}
 
 export const withOffer = (sheet: HeroSheet, offer: Offer): HeroSheet => ({
   ...sheet,

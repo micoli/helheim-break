@@ -15,7 +15,7 @@ const FIGURES = {
 export const STARTING_HACKSILVER = 100
 
 // The axe is worth more, since it alone interrupts a brute, and so is what strikes from afar.
-export const WEAPON_PRICES: Record<WeaponName, number> = { sword: 45, axe: 60, daggers: 45, bow: 60, 'rune-staff': 55 }
+export const WEAPON_PRICES: Record<WeaponName, number> = { sword: 45, axe: 60, daggers: 45, bow: 60, 'rune-staff': 55, spear: 55 }
 
 // Of a piece of the first level without any effect.
 export const SIMPLE_PRICES: Record<WornSlot, number> = { armour: 30, boots: 25, amulet: 25 }

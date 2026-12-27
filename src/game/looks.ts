@@ -26,6 +26,8 @@ const LOOKS: Record<Exclude<Enemy['kind'], 'boss'> | BossName, Look> = {
   garm: { model: 'garm', scale: 1.55, height: 3, anatomy: HOUND, attitudeOf: houndAttitude },
 }
 
+export const FOE_MODELS = Object.values(LOOKS).map(({ model }) => model)
+
 // Named after their files.
 export const HERO_MODELS: Record<ClassName, string> = { berserker: 'hero', scout: 'scout', hunter: 'hunter', volva: 'volva' }
 

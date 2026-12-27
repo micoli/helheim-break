@@ -39,7 +39,7 @@ export interface Weapon {
   blows: readonly Blow[]
 }
 
-export const WEAPON_NAMES = ['sword', 'axe', 'daggers', 'bow', 'rune-staff'] as const
+export const WEAPON_NAMES = ['sword', 'axe', 'daggers', 'bow', 'rune-staff', 'spear'] as const
 export type WeaponName = (typeof WEAPON_NAMES)[number]
 
 const SHOT: ArrowRules = { look: 'arrow', speed: 22, radius: 0.15, pierces: false, near: { within: 3, damage: 0.7 } }
@@ -102,6 +102,16 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
         lunge: 0,
         arrow: { look: 'rune', speed: 14, radius: 0.45, pierces: true },
       },
+    ],
+  },
+  // From further than any other blade, but only straight ahead; its last thrust stops even brutes.
+  spear: {
+    attribute: 'dexterity',
+    isRanged: false,
+    blows: [
+      { lands: 0.13, ends: 0.38, reach: 3, half: radians(24), damage: 12, push: 4, weight: 1, lunge: 4 },
+      { lands: 0.13, ends: 0.38, reach: 3, half: radians(24), damage: 12, push: 4, weight: 1, lunge: 4 },
+      { lands: 0.2, ends: 0.58, reach: 3.5, half: radians(20), damage: 23, push: 9, weight: 2, lunge: 8 },
     ],
   },
 }

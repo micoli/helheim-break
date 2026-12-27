@@ -118,7 +118,7 @@ Two moneys that never pay for the same things ([0006](adr/0006-hacksilver-and-as
 
 - A run starts with 100 hacksilver, whatever the class. A simple weapon costs 40 to 70 and another simple piece 20 to 40. The weapon is mandatory, and what is left is kept.
 - Doors show the reward of the next room: hacksilver, a heal, or one floor item picked among three.
-- Ashes are credited at the end of each floor, so that closing the game loses none.
+- Ashes are credited as soon as the last fight of a floor is won, so that closing the game loses none.
 
 ### The halt
 
@@ -169,8 +169,10 @@ An illustrated screen, not a place to walk through. The player talks to its resi
 Ashes buy:
 
 - **Gifts**: health, starting attributes, a second dash, one revival per run.
-- **Unlocks**: weapons, effects and floor items.
+- **Unlocks**: the spear, the daggers for the völva, four effects (riposte, leech, double dash, revival) and three floor items (storm rune, Fenrir's claw, Sleipnir's shoe).
 - **Comfort**: more starting hacksilver, new draws of the offers at halts.
+
+A gate that skips stretches first leads to a halt, where the hero places 20 points per stretch skipped and spends 60 % of the hacksilver usually won on the way, in a shop of eight offers. Skipped floors give no ashes.
 
 The four classes can be played from the first run, each with two weapons. None has to be unlocked.
 
@@ -179,9 +181,11 @@ All gifts together at most double the power of a hero. The first stretch can be 
 ### The story
 
 - The four classes are four different dead people, each with a name, a past and a reason to escape.
-- Three residents at first: a smith (equipment), a keeper of the ashes (gifts) and Ratatoskr, the squirrel messenger (news and rumours).
-- Hel is the antagonist, and comments on deaths.
-- Dialogues of two to six lines, in French and English, which can be skipped. Facts trigger them: a first death, a boss beaten, a floor reached, a class played.
+- They died in the same winter, of the same lie. Yrsa, the völva, blessed a fleet she had seen sink, for a gold ring. Ulf, the berserker, sailed with it and killed his own brother in his rage. Svala, the scout, froze on her way to warn the village of Skarnes. Torleif, the hunter, drowned under the ice while feeding it, and left a daughter there.
+- Each tells their past in three dialogues, after their first, third and sixth runs, to the resident closest to them.
+- Three residents at first: a smith (unlocks and comfort), a keeper of the ashes (gifts) and Ratatoskr, the squirrel messenger (news and rumours). A resident with something to say is marked as such, and says one thing at each visit.
+- Hel is the antagonist, and comments on deaths right after them, never from the refuge, which she cannot see.
+- Dialogues of two to six lines, in French and English, which can be skipped. Facts trigger them: a first death, a boss beaten, a floor reached, a class played. None plays twice.
 
 ### Saving
 

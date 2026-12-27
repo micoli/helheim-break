@@ -211,6 +211,7 @@ const SWINGS: Record<WeaponName, readonly SoundName[]> = {
   daggers: ['stab', 'stab', 'heavy'],
   bow: ['loose', 'loose', 'loose'],
   'rune-staff': ['sweep', 'sweep', 'chant'],
+  spear: ['stab', 'stab', 'heavy'],
 }
 
 const CASTS: Record<SpecialName, SoundName> = { whirl: 'special', flash: 'flash', fan: 'loose', runes: 'runes' }

@@ -33,6 +33,7 @@ export const ClassSection = ({ chosen, onChange }: Props) => (
           <Text tone="soft" size="small">
             {T.classes[chosen].text}
           </Text>
+          <Text size="small">{T.heroes[chosen]}</Text>
         </div>
         <StatList
           stats={ATTRIBUTES.map((attribute) => ({ label: T.attributes[attribute], value: CLASSES[chosen].attributes[attribute] }))}

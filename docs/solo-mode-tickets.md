@@ -250,8 +250,8 @@ _Needs: 1.4_
 
 A profile, apart from the run, survives death.
 
-- [ ] It is versioned and migrated; a profile that cannot be read is set aside rather than erased.
-- [ ] The game asks the browser for persistent storage.
+- [x] It is versioned and migrated; a profile that cannot be read is set aside rather than erased.
+- [x] The game asks the browser for persistent storage.
 
 ### 4.2 Earn ashes
 
@@ -259,8 +259,8 @@ _Needs: 4.1, 1.10_
 
 Each finished floor gives ashes, bosses above all, and more when deeper.
 
-- [ ] They are credited to the profile at the end of the floor, once only, even if the game is closed.
-- [ ] The summary of a run shows those earned.
+- [x] They are credited to the profile at the end of the floor, once only, even if the game is closed.
+- [x] The summary of a run shows those earned.
 
 ### 4.3 Come back to the refuge between runs
 
@@ -268,8 +268,8 @@ _Needs: 4.2_
 
 An illustrated screen replaces the way from the summary to the next run, and leads to its preparation.
 
-- [ ] It shows the ashes held.
-- [ ] It works with the phone upright and sideways.
+- [x] It shows the ashes held.
+- [x] It works with the phone upright and sideways.
 
 ### 4.4 Buy gifts with ashes
 
@@ -277,8 +277,8 @@ _Needs: 4.3_
 
 Health, starting attributes, a second dash and one revival per run can be bought for good, by steps.
 
-- [ ] All gifts together at most double the power of a hero, which a test checks.
-- [ ] The first stretch stays winnable without any.
+- [x] All gifts together at most double the power of a hero, which a test checks.
+- [x] The first stretch stays winnable without any.
 
 ### 4.5 Unlock content and comfort with ashes
 
@@ -288,9 +288,9 @@ _Models: `spear`, `daggers`_
 
 Effects, floor items, starting hacksilver and draws of offers can be bought.
 
-- [ ] The spear is unlocked for the berserker, the scout and the hunter, and the daggers for the völva. The spear is made here.
-- [ ] No class is for sale: all four are open from the start.
-- [ ] What is locked never shows up in a run.
+- [x] The spear is unlocked for the berserker, the scout and the hunter, and the daggers for the völva. The spear is made here.
+- [x] No class is for sale: all four are open from the start.
+- [x] What is locked never shows up in a run.
 
 ### 4.6 Start a run from an open gate
 
@@ -298,8 +298,8 @@ _Needs: 4.3, 3.2_
 
 Beating a boss opens the next gate for good, and the preparation of a run lets the player pick one.
 
-- [ ] The hero gets 20 points per stretch skipped, and 60 % of the usual hacksilver to spend in a wider shop.
-- [ ] No gate leads anywhere until stretch 2 exists: tests cover it meanwhile.
+- [x] The hero gets 20 points per stretch skipped, and 60 % of the usual hacksilver to spend in a wider shop.
+- [x] No gate leads anywhere until stretch 2 exists: tests cover it meanwhile.
 
 ### 4.7 Export and import the profile
 
@@ -307,7 +307,7 @@ _Needs: 4.1_
 
 The profile can be saved to a file and read back.
 
-- [ ] An import asks for confirmation before it replaces the current profile, and refuses a wrong file with a clear message.
+- [x] An import asks for confirmation before it replaces the current profile, and refuses a wrong file with a clear message.
 
 ### 4.8 Install the game on the home screen
 
@@ -315,7 +315,7 @@ _Needs: nothing_
 
 The game can be installed from the browser, starts full screen and plays offline.
 
-- [ ] The refuge, or the title screen before it exists, invites to install it, explains why, and can be dismissed.
+- [x] The refuge, or the title screen before it exists, invites to install it, explains why, and can be dismissed.
 
 ## 5. The story
 
@@ -325,8 +325,8 @@ _Needs: 4.3_
 
 The profile remembers facts, such as a first death, a boss beaten, a floor reached or a class played, and dialogues wait for them.
 
-- [ ] Two to six lines, in French and English, which can be skipped and never play twice.
-- [ ] A test checks that every line exists in both languages and that every dialogue can be reached.
+- [x] Two to six lines, in French and English, which can be skipped and never play twice.
+- [x] A test checks that every line exists in both languages and that every dialogue can be reached.
 
 ### 5.2 Meet the residents of the refuge
 
@@ -334,25 +334,25 @@ _Needs: 5.1_
 
 The smith, the keeper of the ashes and Ratatoskr, with their portraits and first dialogues.
 
-- [ ] The keeper of the ashes sells the gifts.
+- [x] The keeper of the ashes sells the gifts, and the smith the unlocks and comfort. Ratatoskr sums up past runs.
 
-### 5.3 Give the four heroes a past
+### 5.3 Give the four heroes a past (done)
 
 _Needs: 5.1, 2.3, 2.4_
 
 Each class is a dead person with a name, a past and a reason to escape, told over their runs.
 
-### 5.4 Let Hel comment on deaths
+### 5.4 Let Hel comment on deaths (done)
 
 _Needs: 5.1_
 
 Hel speaks after a death, according to who dealt it, where, and how often.
 
-### 5.5 Conclude the escapes
+### 5.5 Conclude the escapes (done)
 
 _Needs: 5.3, 6.10_
 
-Beating Hel ends the story of the hero, and the escape of all four gives the true ending.
+Beating Hel ends the story of the hero, and the escape of all four gives the true ending. The hundredth floor cannot be played until 6.10: tests cover it meanwhile.
 
 ## 6. Stretches 2 to 10
 
@@ -532,8 +532,35 @@ Batches done:
 - [x] Stretch 9, for 6.9.
 - [x] Stretch 10, for 6.10.
 
+### 7.2 Remodel the enemies of the first stretch
+
+_Needs: nothing. Comes before 6.2._
+
+_Models: `rusher`, `shooter`, `brute`_
+
+The three ordinary enemies date from the proof of concept: a balaclava and a machete, a bolt rifle, a plate carrier. They become the dead who crowd the gates of Helheim. Later stretches show them too, wherever they have no look of their own.
+
+- [x] `rusher` is a dead raider with a notched blade, `shooter` a hooded dead with a crossbow, `brute` a horned dead with a maul.
+- [x] No firearm or modern gear is left on these three.
+- [x] File names, bones, builds, main colours and rules do not change.
+- [x] The three are told apart by their outline, not by colour alone, at the size of a phone.
+- [x] Each model stays within the triangle budget of `npm run models`.
+
+### 7.3 Remodel the props of the first stretch
+
+_Needs: nothing. Comes before 6.1._
+
+_Models: `crate`, `crate-long`, `crate-stack`, `barrel`, `barrels`, `sacks`, `logs`, `well`, `statue`, `lamppost`_
+
+These props date from the proof of concept: an electric lamppost, steel drums, sandbags, a copper statue. They become what the dead brought to the gates of Helheim. Later stretches show them too, wherever they have no prop of their own. `rock` and `big-rock` stay as they are.
+
+- [x] `lamppost` is a carved post with a fire lantern, `barrel` and `barrels` are wooden casks, `sacks` are shrouded bodies, `statue` is a rune stone.
+- [x] `well` has crossed gables, crates have iron fittings, `logs` is a funeral pyre.
+- [x] File names, footprints, rooms and rules do not change.
+- [x] No crate is mistaken for the chest that gives items.
+- [x] Each model stays within the triangle budget of `npm run models`.
+
 ## Still to be decided in their ticket
 
 - 6.2 to 6.5: the attacks of the four other original bosses. The clips of their models are proposals. The wind of Hræsvelg is tried in a prototype before the rest of his fight.
 - 6.2 to 6.10: the order of enemies above, their looks and the props are a proposal. Bosses are settled.
-- 5.3: names and pasts of the heroes.
