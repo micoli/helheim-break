@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { HOUND } from '../../src/game/hound.ts'
+import { HERO_MODELS } from '../../src/game/looks.ts'
 import { PERSON } from '../../src/game/person.ts'
-import { PROPS } from '../../src/shared/room/catalog.ts'
+import { CHEST, PROPS } from '../../src/shared/room/catalog.ts'
 import { ENEMY_KINDS } from '../../src/shared/room/schema.ts'
 import { BOSS_NAMES } from '../../src/shared/world/bosses.ts'
 import { WEAPON_NAMES } from '../../src/shared/world/weapons.ts'
@@ -40,17 +41,29 @@ const STAND_INS: Record<string, keyof typeof PROPS> = {
 const kebab = (name: string) => name.replace(/[A-Z]/g, (upper) => `-${upper.toLowerCase()}`)
 const FOES = ['rusher', 'shooter', 'brute', 'whelp', ...Object.keys(foes).map(kebab)]
 const BOSSES = ['garm', 'garm-unbound', ...Object.keys(bosses).map(kebab)]
+const HEROES = Object.values(HERO_MODELS)
 const HOUNDS = ['garm', 'garm-unbound', 'whelp']
 const BEASTS = ['nidhogg', 'nidhogg-gorged', 'hraesvelg']
 const bonesOf = (name: string) => new Set(MODELS[name]!().flatMap(({ node }) => (node ? [node.name] : [])))
 
 describe('the models', () => {
   it('has one for each character, weapon and prop', () => {
-    for (const name of ['hero', ...ENEMY_KINDS.filter((kind) => kind !== 'boss'), ...BOSS_NAMES, ...WEAPON_NAMES, ...Object.keys(PROPS)])
+    for (const name of [
+      ...HEROES,
+      ...ENEMY_KINDS.filter((kind) => kind !== 'boss'),
+      ...BOSS_NAMES,
+      ...WEAPON_NAMES,
+      ...Object.keys(PROPS),
+      'chest',
+    ])
       expect(MODELS[name], name).toBeDefined()
   })
 
-  const footprints = [...Object.entries(PROPS), ...Object.entries(STAND_INS).map(([name, prop]) => [name, PROPS[prop]] as const)]
+  const footprints = [
+    ...Object.entries(PROPS),
+    ['chest', CHEST] as const,
+    ...Object.entries(STAND_INS).map(([name, prop]) => [name, PROPS[prop]] as const),
+  ]
 
   it('keeps props inside their footprint and near its size', () => {
     for (const [name, { width, depth }] of footprints) {
@@ -68,7 +81,7 @@ describe('the models', () => {
   })
 
   it('gives characters every bone the game moves', () => {
-    for (const name of [...FOES, ...BOSSES].filter((each) => !BEASTS.includes(each)))
+    for (const name of [...HEROES, ...FOES, ...BOSSES].filter((each) => !BEASTS.includes(each)))
       expect([...bonesOf(name)], name).toEqual(expect.arrayContaining([...(HOUNDS.includes(name) ? HOUND : PERSON).joints]))
   })
 
