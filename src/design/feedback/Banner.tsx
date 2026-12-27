@@ -10,14 +10,16 @@ interface Props {
   tone?: Tone
   closeLabel: string
   onClose: () => void
+  action?: ReactNode
   children: ReactNode
 }
 
 // Runs across the whole page, above the header.
-export const Banner = ({ tone = 'info', closeLabel, onClose, children }: Props) => (
+export const Banner = ({ tone = 'info', closeLabel, onClose, action, children }: Props) => (
   <div className={cx(styles.banner, tones[tone])} role="status">
     <Icon name={TONE_ICONS[tone]} size="s" />
     <span>{children}</span>
+    {action}
     <IconButton icon="close" label={closeLabel} onClick={onClose} />
   </div>
 )

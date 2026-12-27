@@ -42,6 +42,12 @@ body,
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
 }
+.new-version {
+  position: absolute;
+  inset: env(safe-area-inset-top) 0 auto;
+  text-align: start;
+  text-shadow: none;
+}
 .game {
   position: absolute;
   inset: 0;

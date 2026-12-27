@@ -12,6 +12,6 @@
 .banner > svg {
   color: var(--tone);
 }
-.banner span {
+.banner > span {
   flex: 1;
 }
