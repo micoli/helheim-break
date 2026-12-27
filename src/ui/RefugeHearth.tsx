@@ -1,18 +1,19 @@
-import { Alert, Button, Heading, type IconName, Stack, Text, Tile } from '../design/index.ts'
+import { Alert, Button, Heading, Stack, Text, Tile } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
+import { RESIDENTS, type Resident } from '../shared/story/dialogues.ts'
+import { waitingFor } from '../shared/story/story.ts'
+import type { Profile } from '../shared/world/profile.ts'
 import type { Run } from '../shared/world/run.ts'
 import { AshesHeld } from './AshesHeld.tsx'
 import { InstallInvite } from './InstallInvite.tsx'
+import { Portrait } from './Portrait.tsx'
 import { placeOfRun } from './placeText.ts'
 import { RefugeScene } from './RefugeScene.tsx'
 
-export const REFUGE_PLACES = ['gifts', 'unlocks', 'profile'] as const
-export type RefugePlace = (typeof REFUGE_PLACES)[number]
-
-const ICONS: Record<RefugePlace, IconName> = { gifts: 'ashes', unlocks: 'chest', profile: 'scroll' }
+export type RefugePlace = Resident | 'profile'
 
 interface Props {
-  ashes: number
+  profile: Profile
   isSetAside: boolean
   saved: Run | null
   onGo: (place: RefugePlace) => void
@@ -21,7 +22,7 @@ interface Props {
   onQuit: () => void
 }
 
-export const RefugeHearth = ({ ashes, isSetAside, saved, onGo, onPrepare, onResume, onQuit }: Props) => (
+export const RefugeHearth = ({ profile, isSetAside, saved, onGo, onPrepare, onResume, onQuit }: Props) => (
   <main className="refuge">
     <RefugeScene />
     <div className="refuge-body">
@@ -30,7 +31,7 @@ export const RefugeHearth = ({ ashes, isSetAside, saved, onGo, onPrepare, onResu
           {T.refuge}
         </Heading>
         <Text tone="soft">{T.refugeNote}</Text>
-        <AshesHeld ashes={ashes} />
+        <AshesHeld ashes={profile.ashes} />
       </Stack>
       <Stack className="refuge-places" gap={3}>
         {isSetAside && (
@@ -39,9 +40,17 @@ export const RefugeHearth = ({ ashes, isSetAside, saved, onGo, onPrepare, onResu
           </Alert>
         )}
         <div className="refuge-tiles">
-          {REFUGE_PLACES.map((place) => (
-            <Tile key={place} icon={ICONS[place]} title={T.places[place].title} text={T.places[place].hint} onClick={() => onGo(place)} />
+          {RESIDENTS.map((resident) => (
+            <Tile
+              key={resident}
+              icon={<Portrait voice={resident} />}
+              title={T.places[resident].title}
+              text={T.places[resident].hint}
+              badge={waitingFor(profile, resident) ? T.hasNews : undefined}
+              onClick={() => onGo(resident)}
+            />
           ))}
+          <Tile icon="scroll" title={T.places.profile.title} text={T.places.profile.hint} onClick={() => onGo('profile')} />
         </div>
         <InstallInvite />
       </Stack>

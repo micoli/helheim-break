@@ -791,7 +791,7 @@ body,
 }
 .refuge-tiles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-3);
 }
 .refuge-tiles > button {
@@ -804,6 +804,76 @@ body,
 }
 .refuge-tiles strong {
   font-size: var(--size-small);
+}
+.refuge-tiles .portrait {
+  width: 56px;
+  height: 56px;
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .refuge-tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.portrait {
+  flex: none;
+  border: 1px solid var(--gold-500);
+  border-radius: var(--radius-m);
+}
+.dialogue {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(transparent, #0b0a10d9 60%);
+  animation: summed 0.5s;
+}
+.dialogue-card {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  width: calc(100% - var(--page-left) - var(--page-right));
+  max-width: 780px;
+  /* Room for four lines, so that nothing moves from one to the next. */
+  min-height: 168px;
+  margin: auto auto var(--space-4);
+  padding: var(--space-4);
+}
+.dialogue .portrait {
+  width: clamp(88px, 24vw, 136px);
+  height: auto;
+  animation: summed 0.3s;
+}
+.dialogue-line {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.dialogue-line p {
+  max-width: none;
+}
+/* The words below the face, where they would be too narrow beside it. */
+@media (orientation: portrait) and (max-width: 700px) {
+  .dialogue-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: start;
+    min-height: 260px;
+  }
+  .dialogue-line {
+    display: contents;
+  }
+  .dialogue-line p {
+    grid-column: 1 / -1;
+  }
+}
+.dialogue-actions {
+  justify-content: center;
+  padding: var(--space-2) var(--page-right) max(var(--space-2), env(safe-area-inset-bottom)) var(--page-left);
+  background: var(--surface-sunken);
+  border-top: 1px solid var(--line);
 }
 /* Shortened to its title where there is no room, the place itself saying the rest. */
 @media (max-width: 700px), (max-height: 500px) {
@@ -820,6 +890,10 @@ body,
     grid-template-columns: auto auto;
     justify-content: center;
     padding: var(--space-2);
+  }
+  .refuge-tiles svg:not([data-corner]) {
+    grid-row: 1 / span 2;
+    grid-column: 1;
   }
   .refuge-tiles strong {
     grid-row: 1 / span 2;

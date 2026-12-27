@@ -114,6 +114,14 @@ _Avoid_: Hub, home, lobby, camp
 Someone who lives in the refuge and speaks to the heroes.
 _Avoid_: NPC, villager, merchant
 
+**Dialogue**:
+Two to six lines said by residents, heroes or Hel, played once for good.
+_Avoid_: Cutscene, conversation, talk
+
+**Fact**:
+Something the profile remembers of past runs, which a dialogue may wait for.
+_Avoid_: Flag, achievement, statistic
+
 **Ashes**:
 What a player keeps from every run, earned by finishing floors and beating bosses, and spent only at the refuge.
 _Avoid_: Souls, experience, currency
@@ -131,7 +139,7 @@ A lasting ease bought with ashes, which makes no hero stronger by itself: more s
 _Avoid_: Convenience, bonus
 
 **Profile**:
-All that outlives a run: ashes, gifts, unlocks, comfort and open gates. It can be saved to a file.
+All that outlives a run: ashes, gifts, unlocks, comfort, open gates, facts and the dialogues played. It can be saved to a file.
 _Avoid_: Account, save, progress
 
 ### Fight

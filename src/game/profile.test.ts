@@ -11,6 +11,17 @@ const RICH: Profile = {
   unlocks: ['spear', 'revival'],
   gate: 2,
   credited: { run: 7, floor: 4, ashes: 46 },
+  facts: {
+    runs: { berserker: 3, volva: 1 },
+    deaths: 2,
+    surrenders: 1,
+    slainBy: { rusher: 1, garm: 1 },
+    beaten: { garm: 1 },
+    reached: 10,
+    escaped: [],
+    last: { class: 'volva', floor: 10, ending: 'lost', slainBy: 'garm' },
+  },
+  told: ['keeper-welcome', 'a dialogue removed since'],
 }
 const KEY = 'helheim-break.profile'
 
@@ -67,6 +78,15 @@ describe('the migration of a profile', () => {
   it('goes through every version up to the current one', () => {
     expect(migrated({ version: 1, ash: 5 }, migrations, 3)).toEqual({ version: 3, ashes: 5, gate: 1 })
     expect(migrated({ version: 3, ashes: 5 }, migrations, 3)).toEqual({ version: 3, ashes: 5 })
+  })
+
+  it('keeps all of a profile from before the story, and what can be told of its past', () => {
+    const { facts, told, ...before } = RICH
+    expect(readProfile(JSON.stringify({ ...before, version: 1 }))).toEqual({
+      profile: { ...RICH, told: [], facts: { ...NEW_PROFILE.facts, beaten: { garm: 1 }, reached: 10 } },
+    })
+    const fresh = { ...before, version: 1, gate: 1, credited: null }
+    expect(readProfile(JSON.stringify(fresh))).toEqual({ profile: { ...NEW_PROFILE, ...fresh, version: 2 } })
   })
 
   it('gives up when a version is unknown', () => {

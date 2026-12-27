@@ -1,11 +1,14 @@
 import { useSyncExternalStore } from 'react'
-import type { Ending, Phase, Play } from '../game/play.ts'
+import type { Phase, Play } from '../game/play.ts'
+import type { DialogueId } from '../shared/story/dialogues.ts'
+import type { Ending } from '../shared/world/facts.ts'
+import type { Profile } from '../shared/world/profile.ts'
 import type { Speaker } from '../sound/speaker.ts'
 import { EnemyMarks } from './EnemyMarks.tsx'
 import { Hud } from './Hud.tsx'
 import { ItemChoice } from './ItemChoice.tsx'
 import { PauseMenu } from './PauseMenu.tsx'
-import { Summary } from './Summary.tsx'
+import { RunEnd } from './RunEnd.tsx'
 import { TouchControls } from './TouchControls.tsx'
 
 interface Props {
@@ -13,13 +16,15 @@ interface Props {
   speaker: Speaker
   isTrial: boolean
   ashes: number
+  profile: Profile
+  onTold: (id: DialogueId) => void
   onAgain: () => void
   onQuit: () => void
 }
 
 const endingOf = (phase: Phase): Ending | null => (phase === 'won' || phase === 'lost' || phase === 'abandoned' ? phase : null)
 
-export const PlayView = ({ play, speaker, isTrial, ashes, onAgain, onQuit }: Props) => {
+export const PlayView = ({ play, speaker, isTrial, onQuit, ...rest }: Props) => {
   const view = useSyncExternalStore(play.subscribe, play.view)
   const { phase, paused } = view
   const ending = endingOf(phase)
@@ -40,7 +45,7 @@ export const PlayView = ({ play, speaker, isTrial, ashes, onAgain, onQuit }: Pro
           onQuit={onQuit}
         />
       )}
-      {ending && <Summary view={view} ending={ending} isTrial={isTrial} ashes={ashes} onAgain={onAgain} onQuit={onQuit} />}
+      {ending && <RunEnd view={view} ending={ending} isTrial={isTrial} onQuit={onQuit} {...rest} />}
     </>
   )
 }

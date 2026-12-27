@@ -181,9 +181,11 @@ All gifts together at most double the power of a hero. The first stretch can be 
 ### The story
 
 - The four classes are four different dead people, each with a name, a past and a reason to escape.
-- Three residents at first: a smith (equipment), a keeper of the ashes (gifts) and Ratatoskr, the squirrel messenger (news and rumours).
-- Hel is the antagonist, and comments on deaths.
-- Dialogues of two to six lines, in French and English, which can be skipped. Facts trigger them: a first death, a boss beaten, a floor reached, a class played.
+- They died in the same winter, of the same lie. Yrsa, the völva, blessed a fleet she had seen sink, for a gold ring. Ulf, the berserker, sailed with it and killed his own brother in his rage. Svala, the scout, froze on her way to warn the village of Skarnes. Torleif, the hunter, drowned under the ice while feeding it, and left a daughter there.
+- Each tells their past in three dialogues, after their first, third and sixth runs, to the resident closest to them.
+- Three residents at first: a smith (unlocks and comfort), a keeper of the ashes (gifts) and Ratatoskr, the squirrel messenger (news and rumours). A resident with something to say is marked as such, and says one thing at each visit.
+- Hel is the antagonist, and comments on deaths right after them, never from the refuge, which she cannot see.
+- Dialogues of two to six lines, in French and English, which can be skipped. Facts trigger them: a first death, a boss beaten, a floor reached, a class played. None plays twice.
 
 ### Saving
 

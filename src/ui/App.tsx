@@ -4,12 +4,16 @@ import { loadRun, saveRun } from '../game/save.ts'
 import { T } from '../i18n/texts.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
+import type { DialogueId } from '../shared/story/dialogues.ts'
+import { tell } from '../shared/story/story.ts'
 import { CLASS_NAMES } from '../shared/world/classes.ts'
 import { type Draft, draftSchema } from '../shared/world/draft.ts'
-import { creditFloor, earnedIn, startFrom } from '../shared/world/profile.ts'
+import type { Ending } from '../shared/world/facts.ts'
+import { creditFloor, earnedIn, endRun, startFrom } from '../shared/world/profile.ts'
 import type { ArmedPurchase } from '../shared/world/purchase.ts'
 import { buyHeal, climb, placePoints, type Run, startRun } from '../shared/world/run.ts'
 import { buyOffer, redrawOffers, upgradePiece } from '../shared/world/shop.ts'
+import type { Foe } from '../shared/world/state.ts'
 import { UNLOCK_IDS, weaponsOf } from '../shared/world/unlocks.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
@@ -75,6 +79,11 @@ export const App = () => {
     setSession((current) => current && { ...current, run })
   }, [])
   const creditWon = useCallback((run: Run) => change((current) => creditFloor(current, run)), [change])
+  const conclude = useCallback(
+    (run: Run, ending: Ending, slainBy: Foe | null) => change((current) => endRun(current, run, ending, slainBy)),
+    [change],
+  )
+  const markTold = (id: DialogueId) => change((current) => tell(current, id))
   const saved = !session && !isTrial ? loadRun(ROOMS) : null
 
   const resume = () => saved && play({ run: saved, rooms: ROOMS, isTrial: false })
@@ -92,6 +101,7 @@ export const App = () => {
           change(edit)
           speaker.play('reward')
         }}
+        onTold={markTold}
         onPrepare={() => goTo('preparation')}
         onResume={resume}
         onQuit={() => goTo('title')}
@@ -139,7 +149,10 @@ export const App = () => {
       speaker={speaker}
       ashes={earnedIn(profile, run)}
       onHalt={goOn}
+      profile={profile}
       onFloorWon={creditWon}
+      onRunOver={conclude}
+      onTold={markTold}
       onAgain={begin}
       onQuit={quit}
     />

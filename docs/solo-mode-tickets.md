@@ -325,8 +325,8 @@ _Needs: 4.3_
 
 The profile remembers facts, such as a first death, a boss beaten, a floor reached or a class played, and dialogues wait for them.
 
-- [ ] Two to six lines, in French and English, which can be skipped and never play twice.
-- [ ] A test checks that every line exists in both languages and that every dialogue can be reached.
+- [x] Two to six lines, in French and English, which can be skipped and never play twice.
+- [x] A test checks that every line exists in both languages and that every dialogue can be reached.
 
 ### 5.2 Meet the residents of the refuge
 
@@ -334,25 +334,25 @@ _Needs: 5.1_
 
 The smith, the keeper of the ashes and Ratatoskr, with their portraits and first dialogues.
 
-- [ ] The keeper of the ashes sells the gifts.
+- [x] The keeper of the ashes sells the gifts, and the smith the unlocks and comfort. Ratatoskr sums up past runs.
 
-### 5.3 Give the four heroes a past
+### 5.3 Give the four heroes a past (done)
 
 _Needs: 5.1, 2.3, 2.4_
 
 Each class is a dead person with a name, a past and a reason to escape, told over their runs.
 
-### 5.4 Let Hel comment on deaths
+### 5.4 Let Hel comment on deaths (done)
 
 _Needs: 5.1_
 
 Hel speaks after a death, according to who dealt it, where, and how often.
 
-### 5.5 Conclude the escapes
+### 5.5 Conclude the escapes (done)
 
 _Needs: 5.3, 6.10_
 
-Beating Hel ends the story of the hero, and the escape of all four gives the true ending.
+Beating Hel ends the story of the hero, and the escape of all four gives the true ending. The hundredth floor cannot be played until 6.10: tests cover it meanwhile.
 
 ## 6. Stretches 2 to 10
 
@@ -564,4 +564,3 @@ These props date from the proof of concept: an electric lamppost, steel drums, s
 
 - 6.2 to 6.5: the attacks of the four other original bosses. The clips of their models are proposals. The wind of Hræsvelg is tried in a prototype before the rest of his fight.
 - 6.2 to 6.10: the order of enemies above, their looks and the props are a proposal. Bosses are settled.
-- 5.3: names and pasts of the heroes.

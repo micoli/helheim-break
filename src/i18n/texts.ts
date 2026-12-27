@@ -1,4 +1,5 @@
 import type { Problem } from '../game/profileFile.ts'
+import type { Resident, Voice } from '../shared/story/dialogues.ts'
 import type { Attribute } from '../shared/world/attributes.ts'
 import type { BossName } from '../shared/world/bosses.ts'
 import type { ClassName } from '../shared/world/classes.ts'
@@ -13,7 +14,7 @@ import type { StatName } from '../shared/world/stats.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
 
 interface Texts {
-  locale: string
+  locale: 'fr' | 'en'
   start: string
   resume: string
   restart: string
@@ -132,7 +133,19 @@ interface Texts {
   enterRefuge: string
   backToHearth: string
   prepare: string
-  places: Record<'gifts' | 'unlocks' | 'profile', { title: string; hint: string; note: string }>
+  places: Record<Resident | 'profile', { title: string; hint: string; note: string }>
+  voices: Record<Voice, string>
+  heroes: Record<ClassName, string>
+  hasNews: string
+  nextLine: string
+  endTalk: string
+  skipTalk: string
+  lineOf: (line: number, lines: number) => string
+  highestFloor: string
+  deaths: string
+  surrenders: string
+  timesBeaten: (boss: string) => string
+  runsAs: (hero: string) => string
   ashesHeld: (amount: string) => string
   ashesEarned: string
   ashPrice: (price: string) => string
@@ -384,15 +397,20 @@ const fr: Texts = {
   backToHearth: 'Revenir près du feu',
   prepare: 'Préparer une run',
   places: {
-    gifts: {
-      title: 'Dons',
-      hint: 'Des forces pour tous vos héros',
-      note: 'Une force acquise pour toujours, que chaque héros à venir recevra.',
+    keeper: {
+      title: 'La gardienne',
+      hint: 'Des dons pour tous vos héros',
+      note: 'Contre des cendres, une force acquise pour toujours, que chaque héros à venir recevra.',
     },
-    unlocks: {
-      title: 'Déblocages',
+    smith: {
+      title: 'Le forgeron',
       hint: 'Armes, effets, objets et confort',
       note: 'De quoi rencontrer davantage lors de vos prochaines runs.',
+    },
+    ratatoskr: {
+      title: 'Ratatoskr',
+      hint: 'Nouvelles et rumeurs',
+      note: "Ce que l'écureuil raconte de vous, de la racine à la cime.",
     },
     profile: {
       title: 'Profil',
@@ -400,6 +418,32 @@ const fr: Texts = {
       note: 'Votre progression ne vit que sur cet appareil\u00a0: gardez-en une copie.',
     },
   },
+  voices: {
+    keeper: 'La gardienne des cendres',
+    smith: 'Le forgeron',
+    ratatoskr: 'Ratatoskr',
+    hel: 'Hel',
+    berserker: 'Ulf',
+    scout: 'Svala',
+    hunter: 'Torleif',
+    volva: 'Yrsa',
+  },
+  heroes: {
+    berserker: 'Ulf, de la flotte du jarl. Il doit un aveu à sa mère.',
+    scout: 'Svala, messagère. Il lui reste un message à livrer.',
+    hunter: 'Torleif, de Skarnes. Il a promis à sa fille de rentrer ce soir.',
+    volva: 'Yrsa, qui a menti une fois. Elle veut dire la vraie prophétie.',
+  },
+  hasNews: 'À vous dire',
+  nextLine: 'Suite',
+  endTalk: 'Fermer',
+  skipTalk: 'Passer',
+  lineOf: (line, lines) => `${line}/${lines}`,
+  highestFloor: 'Étage le plus haut',
+  deaths: 'Morts',
+  surrenders: 'Abandons',
+  timesBeaten: (boss) => `Victoires contre ${boss}`,
+  runsAs: (hero) => `Évasions tentées par ${hero}`,
   ashesHeld: (amount) => `Cendres : ${amount}`,
   ashesEarned: 'Cendres gagnées',
   ashPrice: (price) => `Prix : ${price} cendres`,
@@ -668,15 +712,20 @@ const en: Texts = {
   backToHearth: 'Back to the fire',
   prepare: 'Prepare a run',
   places: {
-    gifts: {
-      title: 'Gifts',
-      hint: 'Strengths for all your heroes',
-      note: 'A strength won for good, which every later hero receives.',
+    keeper: {
+      title: 'The keeper',
+      hint: 'Gifts for all your heroes',
+      note: 'For ashes, a strength won for good, which every later hero receives.',
     },
-    unlocks: {
-      title: 'Unlocks',
+    smith: {
+      title: 'The smith',
       hint: 'Weapons, effects, items and comfort',
       note: 'More to come across in your next runs.',
+    },
+    ratatoskr: {
+      title: 'Ratatoskr',
+      hint: 'News and rumours',
+      note: 'What the squirrel tells of you, from root to crown.',
     },
     profile: {
       title: 'Profile',
@@ -684,6 +733,32 @@ const en: Texts = {
       note: 'Your progress only lives on this device: keep a copy of it.',
     },
   },
+  voices: {
+    keeper: 'The keeper of the ashes',
+    smith: 'The smith',
+    ratatoskr: 'Ratatoskr',
+    hel: 'Hel',
+    berserker: 'Ulf',
+    scout: 'Svala',
+    hunter: 'Torleif',
+    volva: 'Yrsa',
+  },
+  heroes: {
+    berserker: "Ulf, of the jarl's fleet. He owes his mother a confession.",
+    scout: 'Svala, a messenger. She has one message left to deliver.',
+    hunter: 'Torleif, from Skarnes. He promised his daughter to be back tonight.',
+    volva: 'Yrsa, who lied once. She wants to speak the true prophecy.',
+  },
+  hasNews: 'Wants to talk',
+  nextLine: 'Next',
+  endTalk: 'Close',
+  skipTalk: 'Skip',
+  lineOf: (line, lines) => `${line}/${lines}`,
+  highestFloor: 'Highest floor',
+  deaths: 'Deaths',
+  surrenders: 'Runs given up',
+  timesBeaten: (boss) => `Wins against ${boss}`,
+  runsAs: (hero) => `Escapes tried by ${hero}`,
   ashesHeld: (amount) => `Ashes: ${amount}`,
   ashesEarned: 'Ashes earned',
   ashPrice: (price) => `Price: ${price} ashes`,

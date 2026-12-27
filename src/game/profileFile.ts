@@ -1,17 +1,37 @@
 import type { Profile } from '../shared/world/profile.ts'
 import { profileSchema } from './profileSchema.ts'
 
-export const PROFILE_VERSION = 1
+export const PROFILE_VERSION = 2
 
 type Json = Record<string, unknown>
+const isJson = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
+
 // Each one brings a profile of the version it is filed under to the next one.
 export type Migrations = Record<number, (old: Json) => Json>
-const MIGRATIONS: Migrations = {}
+const MIGRATIONS: Migrations = {
+  // What can be told of the past from the gates and the last floor paid.
+  1: (old) => {
+    const bossesBeaten = Number(old.gate) - 1
+    const lastFloor = isJson(old.credited) ? Number(old.credited.floor) : 0
+    return {
+      ...old,
+      facts: {
+        runs: {},
+        deaths: 0,
+        surrenders: 0,
+        slainBy: {},
+        beaten: bossesBeaten > 0 ? { garm: 1 } : {},
+        reached: Math.max(bossesBeaten * 10, lastFloor),
+        escaped: [],
+        last: null,
+      },
+      told: [],
+    }
+  },
+}
 
 export type Problem = 'unreadable' | 'newer'
 export type Reading = { profile: Profile } | { problem: Problem }
-
-const isJson = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 // Null when a step is missing.
 export const migrated = (data: Json, migrations: Migrations, version: number): Json | null => {

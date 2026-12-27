@@ -5,6 +5,7 @@ import type { BossName } from '../shared/world/bosses.ts'
 import { specialOf } from '../shared/world/cast.ts'
 import type { ClassName } from '../shared/world/classes.ts'
 import type { Equipment } from '../shared/world/equipment.ts'
+import type { Ending } from '../shared/world/facts.ts'
 import { IDLE } from '../shared/world/intent.ts'
 import type { ItemId } from '../shared/world/items.ts'
 import { STEP } from '../shared/world/rules.ts'
@@ -38,7 +39,6 @@ const LEAVE_SECONDS = 0.35
 const REWARD_SECONDS = 0.9
 const OVER_SECONDS = 1.8
 
-export type Ending = 'won' | 'lost' | 'abandoned'
 export type Phase = 'fight' | 'choice' | 'doors' | 'leaving' | 'left' | Ending
 
 // All the interface shows, renewed only when something in it changes.
@@ -86,6 +86,8 @@ export interface PlayOptions {
   onHalt: (run: Run) => void
   // As soon as the last fight of a floor is won, so that closing the game loses nothing. Stays the same as well.
   onFloorWon: (run: Run) => void
+  // Once, as soon as the run is decided. Stays the same as well.
+  onRunOver: (run: Run, ending: Ending, slainBy: Foe | null) => void
   // A room tried from the editor is neither saved nor followed by another.
   isTrial: boolean
 }
@@ -153,6 +155,8 @@ export class Play {
 
   giveUp(): void {
     if (this.isOver) return
+    // Once decided, the run already has its ending.
+    if (!this.isDecided) this.conclude('abandoned')
     this.paused = false
     this.finish('abandoned')
   }
@@ -228,7 +232,7 @@ export class Play {
   private settle(): void {
     if (this.options.isTrial || !isFloorDone(this.run)) return
     this.options.onFloorWon(this.run)
-    if (this.isLast) this.forget()
+    if (this.isLast) this.conclude('won')
   }
 
   private followPhase(): void {
@@ -236,7 +240,7 @@ export class Play {
     if (phase === 'leaving') return age >= LEAVE_SECONDS ? this.leave() : undefined
     if (world.phase === 'lost' && phase === 'fight') {
       // At once, so that closing the game does not undo a death.
-      if (this.endedAt === null) this.forget()
+      if (this.endedAt === null) this.conclude('lost')
       return this.afterwards(OVER_SECONDS, () => this.finish('lost'))
     }
     if (world.phase === 'cleared' && phase === 'fight') {
@@ -264,8 +268,12 @@ export class Play {
     if (!this.options.isTrial) forgetRun()
   }
 
-  private finish(phase: Ending): void {
+  private conclude(ending: Ending): void {
     this.forget()
+    if (!this.options.isTrial) this.options.onRunOver(this.run, ending, this.world.heroes[0]!.slainBy)
+  }
+
+  private finish(phase: Ending): void {
     this.options.speaker.play(phase === 'won' ? 'won' : 'lost')
     this.go(phase)
   }
