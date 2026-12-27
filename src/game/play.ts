@@ -1,7 +1,7 @@
 import { compileRoom, type Room } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import type { Attributes } from '../shared/world/attributes.ts'
-import type { BossName } from '../shared/world/bosses.ts'
+import { type BossName, stretchOf } from '../shared/world/bosses.ts'
 import { specialOf } from '../shared/world/cast.ts'
 import type { ClassName } from '../shared/world/classes.ts'
 import type { Equipment } from '../shared/world/equipment.ts'
@@ -38,6 +38,8 @@ const LEAVE_SECONDS = 0.35
 // Time enough to see the last enemy fall.
 const REWARD_SECONDS = 0.9
 const OVER_SECONDS = 1.8
+// A room without doors is left by itself.
+const DEPART_SECONDS = 1.1
 
 export type Phase = 'fight' | 'choice' | 'doors' | 'leaving' | 'left' | Ending
 
@@ -143,6 +145,7 @@ export class Play {
   pause(paused: boolean): void {
     if (this.isOver || this.isDecided) return
     this.paused = paused
+    this.options.speaker.surround(paused ? null : stretchOf(this.run.floor))
     this.controls.release()
     this.publish()
   }
@@ -182,6 +185,7 @@ export class Play {
     this.offer = null
     this.found = null
     this.stage.enter(this.room, this.world)
+    this.options.speaker.surround(stretchOf(this.run.floor))
     if (!isTrial) saveRun(this.run)
     this.go('fight')
   }
@@ -248,10 +252,14 @@ export class Play {
       return this.afterwards(REWARD_SECONDS, () => this.reward())
     }
     if (phase !== 'doors') return
+    if (!this.room.doors.length) return age >= DEPART_SECONDS ? this.leaveBy(this.offers[0]!) : undefined
     if (isChestReached(world, this.room)) this.takeFromChest()
     const door = doorReached(world, this.room)
     const offer = door === null ? null : (this.offers[door] ?? null)
-    if (!offer) return
+    if (offer) this.leaveBy(offer)
+  }
+
+  private leaveBy(offer: DoorOffer): void {
     this.offer = offer
     this.options.speaker.play('door')
     this.go('leaving')
@@ -357,6 +365,7 @@ export class Play {
     cancelAnimationFrame(this.frame)
     this.listening.abort()
     this.controls.dispose()
+    this.options.speaker.surround(null)
     this.stage.dispose()
   }
 }

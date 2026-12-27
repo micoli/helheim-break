@@ -1,7 +1,21 @@
 import { z } from 'zod'
 import { PROP_NAMES } from './catalog.ts'
 
-export const ENEMY_KINDS = ['rusher', 'shooter', 'brute', 'boss'] as const
+export const ENEMY_KINDS = [
+  'rusher',
+  'shooter',
+  'brute',
+  'shield-bearer',
+  'venom-rusher',
+  'bomber',
+  'gale-shooter',
+  'summoner',
+  'iron-brute',
+  'wraith',
+  'frost-rusher',
+  'hall-brute',
+  'boss',
+] as const
 export type EnemyKind = (typeof ENEMY_KINDS)[number]
 
 export const GROUNDS = ['concrete', 'tile', 'dirt', 'grass'] as const

@@ -1,6 +1,7 @@
 import { type Chance, oneOf } from '../random.ts'
 import type { EnemyKind, RoomKind } from '../room/schema.ts'
-import { type BossName, bossOn } from './bosses.ts'
+import { type BossName, bossOn, stretchOf } from './bosses.ts'
+import { type CommonKind, ENEMIES } from './rules.ts'
 
 export const FLOORS = 100
 // The first floor held by a boss, which its figures are set for.
@@ -18,12 +19,44 @@ export interface Fight {
   damage: number
 }
 
-const GROWTH = { health: 0.08, damage: 0.53 }
+// What each floor adds, from the one given on. Heroes gain health more slowly than they learn to strike.
+type Growth = readonly { from: number; rate: number }[]
+const GROWTH: Record<'health' | 'damage', Growth> = {
+  health: [
+    { from: 1, rate: 0.08 },
+    { from: 50, rate: 0.14 },
+  ],
+  damage: [
+    { from: 1, rate: 0.53 },
+    { from: 10, rate: 0.28 },
+  ],
+}
 // What the equipment gathered on the way makes of its figures in the rules.
 export const BOSS = { health: 1.7, damage: 2 }
-const COSTS = { rusher: 1, shooter: 2, brute: 3 }
 const BUDGET = { first: 26, most: 60, until: 30 }
 const MOST_RUSHERS = 8
+
+type Role = 'rusher' | 'shooter' | 'brute'
+
+interface Novelty {
+  kind: CommonKind
+  // Whose places it takes in a wave, and the most of them it takes.
+  role: Role
+  most: number
+}
+
+// What each stretch brings, from the second to the last.
+export const NOVELTIES: readonly Novelty[] = [
+  { kind: 'shield-bearer', role: 'rusher', most: 3 },
+  { kind: 'venom-rusher', role: 'rusher', most: 4 },
+  { kind: 'bomber', role: 'shooter', most: 2 },
+  { kind: 'gale-shooter', role: 'shooter', most: 3 },
+  { kind: 'summoner', role: 'shooter', most: 1 },
+  { kind: 'iron-brute', role: 'brute', most: 2 },
+  { kind: 'wraith', role: 'rusher', most: 3 },
+  { kind: 'frost-rusher', role: 'rusher', most: 4 },
+  { kind: 'hall-brute', role: 'brute', most: 2 },
+]
 
 interface Mix {
   from: number
@@ -54,26 +87,40 @@ const MIXES: readonly Mix[] = [
   { from: 1, shooters: 2, brutes: 0, splits: FOUR_WAVES },
 ]
 
-const grown = (floor: number, rate: number) => 1 + (floor - 1) * rate
+const grown = (floor: number, growth: Growth): number =>
+  growth.reduce((sum, { from, rate }, i) => sum + Math.max(0, Math.min(floor, growth[i + 1]?.from ?? Infinity) - from) * rate, 1)
 
 export const budgetOf = (floor: number): number => {
   const share = Math.min(1, (floor - 1) / (BUDGET.until - 1))
   return BUDGET.first + (BUDGET.most - BUDGET.first) * share
 }
 
+const BASE: readonly Novelty[] = (['rusher', 'shooter', 'brute'] as const).map((role) => ({ kind: role, role, most: Infinity }))
+
+// The novelty of the stretch, and one from an earlier stretch.
+const metOn = (chance: Chance, floor: number): readonly Novelty[] => {
+  const stretch = stretchOf(floor)
+  if (stretch < 2) return BASE
+  const own = NOVELTIES[stretch - 2]!
+  const earlier = NOVELTIES.slice(0, stretch - 2)
+  return [...BASE, own, ...(earlier.length ? [oneOf(chance, earlier)] : [])]
+}
+
 const wavesOf = (chance: Chance, floor: number): Wave[] => {
   const { shooters, brutes, splits } = MIXES.find(({ from }) => floor >= from)!
+  const met = metOn(chance, floor)
   return oneOf(chance, splits).map((share, i) => {
-    const wave = { rusher: 0, shooter: 0, brute: 0 }
-    const most = { rusher: MOST_RUSHERS, shooter: shooters, brute: i === 0 ? Math.min(1, brutes) : brutes }
+    const wave: Wave = {}
+    const places = { rusher: MOST_RUSHERS, shooter: shooters, brute: i === 0 ? Math.min(1, brutes) : brutes }
     for (let left = Math.round(budgetOf(floor) * share); left > 0; ) {
-      const kinds = (['rusher', 'shooter', 'brute'] as const).filter((kind) => COSTS[kind] <= left && wave[kind] < most[kind])
-      if (!kinds.length) break
-      const kind = oneOf(chance, kinds)
-      wave[kind]++
-      left -= COSTS[kind]
+      const fitting = met.filter(({ kind, role, most }) => ENEMIES[kind].cost <= left && places[role] > 0 && (wave[kind] ?? 0) < most)
+      if (!fitting.length) break
+      const { kind, role } = oneOf(chance, fitting)
+      wave[kind] = (wave[kind] ?? 0) + 1
+      places[role]--
+      left -= ENEMIES[kind].cost
     }
-    return Object.fromEntries(Object.entries(wave).filter(([, count]) => count > 0))
+    return wave
   })
 }
 

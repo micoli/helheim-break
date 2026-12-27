@@ -7,8 +7,8 @@ import { ATTRIBUTES, type Attributes, pointsIn, withPoints } from './attributes.
 import { STRETCH } from './bosses.ts'
 import { CLASSES } from './classes.ts'
 import type { Offer } from './equipment.ts'
-import { BOSS_FLOOR, fightOf } from './fight.ts'
-import { firstFloorOf, gateHacksilver, gatePoints } from './gates.ts'
+import { FLOORS, fightOf } from './fight.ts'
+import { firstFloorOf, gateHacksilver, gatePoints, isBossFloor } from './gates.ts'
 import { type Gifts, giftedAttributes, NO_GIFTS } from './gifts.ts'
 import { healPriceOn, rewardOn, STARTING_HACKSILVER, wholeOf } from './hacksilver.ts'
 import { createHero } from './hero.ts'
@@ -22,7 +22,7 @@ import { canUse, openItems, type UnlockId } from './unlocks.ts'
 import { createWorld } from './world.ts'
 
 export { ROOMS_PER_FLOOR }
-export const LAST_FLOOR = BOSS_FLOOR
+export const LAST_FLOOR = FLOORS
 export const PLAYABLE_STRETCHES = LAST_FLOOR / STRETCH
 
 export const REWARDS = ['hacksilver', 'heal', 'item'] as const
@@ -48,7 +48,7 @@ export interface Run {
   rooms: string[]
   // Those of the floor before.
   before: string[]
-  // What the current room gives, or the next one at a halt; nothing for the boss.
+  // What the current room gives, or the next one at a halt; nothing for a boss.
   reward: Reward | null
   // After the last room of the floor, before the next floor.
   halt: Halt | null
@@ -66,7 +66,9 @@ type Place = Pick<Run, 'floor' | 'rooms' | 'before'>
 
 export const isFloorDone = ({ rooms }: Pick<Place, 'rooms'>) => rooms.length === ROOMS_PER_FLOOR
 
-export const isLastRoom = (place: Place) => place.floor === LAST_FLOOR && isFloorDone(place)
+export const isBossRoom = (place: Pick<Place, 'floor' | 'rooms'>) => isBossFloor(place.floor) && isFloorDone(place)
+
+export const isLastRoom = (place: Pick<Place, 'floor' | 'rooms'>) => place.floor === LAST_FLOOR && isFloorDone(place)
 
 const orAll = <T>(values: T[], accepts: (value: T) => boolean): T[] => {
   const accepted = values.filter(accepts)
@@ -74,7 +76,7 @@ const orAll = <T>(values: T[], accepts: (value: T) => boolean): T[] => {
 }
 
 const withNextRoom = (chance: Chance, { floor, rooms, before }: Place, stock: readonly RoomJson[]): Place => {
-  const kind = isLastRoom({ floor, rooms: [...rooms, ''], before }) ? 'boss' : 'fight'
+  const kind = isBossRoom({ floor, rooms: [...rooms, ''] }) ? 'boss' : 'fight'
   const left = stock.filter((room) => room.kind === kind && !rooms.includes(room.id)).sort((a, b) => (a.id < b.id ? -1 : 1))
   if (!left.length) throw new Error(`No ${kind} room left`)
   const fresh = orAll(left, ({ id }) => !before.includes(id))
@@ -181,9 +183,11 @@ export const openChest = (run: Run, world: World): ItemId => {
 // The share of doors with a floor item instead of hacksilver, where there may be one.
 const ITEM_DOORS = 0.5
 
-// One for each door, null for one that stays shut. A heal is always among them, for whoever needs it.
+// One for each door, null for one that stays shut. A heal is always among them, for whoever needs it, but past a boss,
+// whose room has no door: what it gives is the only way on.
 export const offersOf = ({ floor, rooms, chance }: Run): (DoorOffer | null)[] => {
-  if (floor === LAST_FLOOR && rooms.length === ROOMS_PER_FLOOR - 1) return ['boss', null]
+  if (isBossRoom({ floor, rooms })) return ['hacksilver']
+  if (isBossRoom({ floor, rooms: [...rooms, ''] })) return ['boss', null]
   const own = { state: (chance.state ^ 0x51ed270b) >>> 0 }
   // The reward of the last room comes right before the halt, where a floor item would be gone.
   const isItem = rooms.length !== ROOMS_PER_FLOOR - 1 && draw(own) < ITEM_DOORS

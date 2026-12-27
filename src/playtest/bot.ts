@@ -9,7 +9,7 @@ import { isHittable } from '../shared/world/condition.ts'
 import { SHOT_LIFE, warningOf } from '../shared/world/enemy.ts'
 import { IDLE, type Intent } from '../shared/world/intent.ts'
 import { DASH, HERO, moveOf, STEP } from '../shared/world/rules.ts'
-import type { Enemy, Hero, Shot, World } from '../shared/world/state.ts'
+import type { Enemy, Hazard, Hero, Shot, World } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/stats.ts'
 import { isWithin, originOf } from '../shared/world/threat.ts'
 import { type Blow, WEAPONS } from '../shared/world/weapons.ts'
@@ -22,6 +22,7 @@ const WALK_OUT_SECONDS = 0.6
 const SHOT_SECONDS = 0.3
 // A player only sees a warning after a while, now and then too late for the shortest ones, and later still when busy with others.
 const REACTION_SECONDS = { least: 0.25, most: 0.6, busy: 0.15 }
+const HAZARD_SECONDS = 0.45
 const LOOK_AHEAD = 0.1
 const SIDESTEP = 1.2
 
@@ -50,8 +51,17 @@ const isInTheWay = (shot: Shot, point: Point, radius: number): boolean => {
   return distanceToSegment(path, point) < radius + 0.25
 }
 
+// What stays on the ground is seen at once, what comes down on it takes as long to see as a warning.
+const isSeen = ({ age, fuse }: Hazard): boolean => age >= Math.min(fuse, HAZARD_SECONDS)
+
+const covers = (hazard: Hazard, point: Point, radius: number): boolean => isSeen(hazard) && isWithin(hazard, hazard.shape, point, radius)
+
+const isBurning = ({ fuse, age }: Hazard, { dashes }: Hero): boolean => fuse - age < (dashes > 0 ? DODGE_SECONDS : WALK_OUT_SECONDS)
+
 const isInDanger = (world: World, hero: Hero): boolean =>
-  world.enemies.some((enemy) => threatens(world, enemy, hero)) || world.shots.some((shot) => isInTheWay(shot, hero, hero.radius))
+  world.enemies.some((enemy) => threatens(world, enemy, hero)) ||
+  world.shots.some((shot) => isInTheWay(shot, hero, hero.radius)) ||
+  world.hazards.some((hazard) => isBurning(hazard, hero) && covers(hazard, hero, hero.radius))
 
 // Out of every blow known to come if possible, and onto free ground.
 const escape = (world: World, room: Room, hero: Hero, length: number, overPits: boolean): Point | null => {
@@ -65,7 +75,8 @@ const escape = (world: World, room: Room, hero: Hero, length: number, overPits: 
     const blows = known.filter((enemy) => isWithin(originOf(enemy), moveOf(enemy.move!).shape, end, hero.radius))
     const shots = world.shots.filter((shot) => isInTheWay(shot, end, hero.radius))
     const gap = Math.min(...world.enemies.map((enemy) => distance(enemy, end)), 6)
-    const score = gap - (blows.length + shots.length) * 10
+    const hazards = world.hazards.filter((hazard) => covers(hazard, end, hero.radius))
+    const score = gap - (blows.length + shots.length + hazards.length) * 10
     if (!best || score > best.score) best = { x, y, score }
   }
   return best
@@ -74,6 +85,7 @@ const escape = (world: World, room: Room, hero: Hero, length: number, overPits: 
 // Whether a step would lead into a blow that is announced or landing.
 const isForbidden = (world: World, hero: Hero, step: Point): boolean => {
   const ahead = { x: hero.x + step.x, y: hero.y + step.y }
+  if (world.hazards.some((hazard) => covers(hazard, ahead, hero.radius) && !covers(hazard, hero, hero.radius))) return true
   return world.enemies.some((enemy) => {
     if (!enemy.move || (enemy.state !== 'striking' && !isNoticed(world, enemy))) return false
     const { shape } = moveOf(enemy.move)

@@ -13,7 +13,7 @@ describe('the game without a network', () => {
       expect(existsSync(resolve(PUBLIC, `models/${model}.glb`)), model).toBe(true)
       expect(isNeeded(`models/${model}.glb`)).toBe(true)
     }
-    expect(isNeeded('models/hel.glb')).toBe(false)
+    expect(isNeeded('models/unmade.glb')).toBe(false)
     expect(isNeeded('index.html')).toBe(true)
   })
 

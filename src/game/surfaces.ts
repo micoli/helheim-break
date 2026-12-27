@@ -1,20 +1,6 @@
 import * as THREE from 'three'
-import type { Ground } from '../shared/room/schema.ts'
+import type { GroundLook } from './scenery.ts'
 
-interface Look {
-  base: string
-  specks: string[]
-  // Draws joints every so many cells.
-  joints?: { every: number; color: string; staggered?: boolean }
-  blades?: string[]
-}
-
-const LOOKS: Record<Ground, Look> = {
-  grass: { base: '#54693f', specks: ['#4a5d37', '#5f7549', '#465a34'], blades: ['#465a34', '#6a8152'] },
-  dirt: { base: '#77634a', specks: ['#6a5741', '#847055'] },
-  concrete: { base: '#7d7a74', specks: ['#73706a', '#88857f'], joints: { every: 2, color: '#64615b' } },
-  tile: { base: '#6d6a7a', specks: ['#646172', '#777485'], joints: { every: 1, color: '#514e5e' } },
-}
 const CELLS = 4
 const PIXELS_PER_CELL = 48
 const SIZE = CELLS * PIXELS_PER_CELL
@@ -60,7 +46,7 @@ const drawBlade = (pen: CanvasRenderingContext2D, color: string) => {
   })
 }
 
-const paint = ({ base, specks, joints, blades }: Look) => {
+const paint = ({ base, specks, joints, blades }: GroundLook) => {
   const canvas = document.createElement('canvas')
   canvas.width = SIZE
   canvas.height = SIZE
@@ -80,18 +66,18 @@ const paint = ({ base, specks, joints, blades }: Look) => {
   return canvas
 }
 
-const textures = new Map<Ground, THREE.Texture>()
+const textures = new Map<GroundLook, THREE.Texture>()
 
-const textureOf = (kind: Ground) => {
-  const known = textures.get(kind)
+const textureOf = (look: GroundLook) => {
+  const known = textures.get(look)
   if (known) return known
-  const texture = new THREE.CanvasTexture(paint(LOOKS[kind]))
+  const texture = new THREE.CanvasTexture(paint(look))
   texture.colorSpace = THREE.SRGBColorSpace
   texture.wrapS = THREE.RepeatWrapping
   texture.wrapT = THREE.RepeatWrapping
   texture.repeat.setScalar(1 / CELLS)
   texture.anisotropy = 4
-  textures.set(kind, texture)
+  textures.set(look, texture)
   return texture
 }
 
@@ -108,8 +94,8 @@ const NOISE = `
     return mix(mix(scatter(cell), scatter(cell + vec2(1.0, 0.0)), t.x), mix(scatter(cell + vec2(0.0, 1.0)), scatter(cell + 1.0), t.x), t.y);
   }`
 
-export const surfaceMaterial = (kind: Ground): THREE.MeshLambertMaterial => {
-  const material = new THREE.MeshLambertMaterial({ map: textureOf(kind) })
+export const surfaceMaterial = (look: GroundLook): THREE.MeshLambertMaterial => {
+  const material = new THREE.MeshLambertMaterial({ map: textureOf(look) })
   material.customProgramCacheKey = () => 'surface'
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${NOISE}`).replace(

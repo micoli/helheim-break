@@ -9,10 +9,12 @@ import { isHittable } from './condition.ts'
 import { hurtEnemy } from './harm.ts'
 import type { Intent } from './intent.ts'
 import { slide } from './motion.ts'
-import { DASH, HERO, STEP } from './rules.ts'
+import { CHILLED, DASH, HERO, STEP } from './rules.ts'
 import type { Hero, HeroSheet, World } from './state.ts'
 import { type Stats, statsOf } from './stats.ts'
 import { isLastBlow, WEAPONS } from './weapons.ts'
+
+const PUSH_DECAY = 6
 
 export const createHero = (at: Point, sheet: HeroSheet): Hero => ({
   ...structuredClone(sheet),
@@ -30,6 +32,8 @@ export const createHero = (at: Point, sheet: HeroSheet): Hero => ({
   safe: 0,
   sinceDash: Infinity,
   moving: false,
+  push: { x: 0, y: 0 },
+  chilled: 0,
   isDown: false,
   slainBy: null,
 })
@@ -170,13 +174,29 @@ const walk = (room: Room, hero: Hero, { move }: Intent, stats: Stats): void => {
   hero.moving = !hero.action && length > 0.1
   if (!hero.moving) return
   const angle = Math.atan2(move.y, move.x)
-  const pace = HERO.speed * stats.speed * length * STEP
+  const pace = HERO.speed * stats.speed * (hero.chilled > 0 ? CHILLED : 1) * length * STEP
   hero.facing = angle
   slide(room, hero, hero.radius, Math.cos(angle) * pace, Math.sin(angle) * pace)
 }
 
+// Below zero, it draws them closer.
+export const throwHero = (hero: Hero, angle: number, force: number): void => {
+  if (force) hero.push = { x: Math.cos(angle) * force, y: Math.sin(angle) * force }
+}
+
+// Never into a pit, unlike a dash that goes over it.
+const settle = (room: Room, hero: Hero): void => {
+  const { push } = hero
+  if (Math.hypot(push.x, push.y) < 0.2) return
+  slide(room, hero, hero.radius, push.x * STEP, push.y * STEP)
+  const left = Math.exp(-PUSH_DECAY * STEP)
+  push.x *= left
+  push.y *= left
+}
+
 const recharge = (hero: Hero, stats: Stats): void => {
   hero.safe = Math.max(0, hero.safe - STEP)
+  hero.chilled = Math.max(0, hero.chilled - STEP)
   hero.specialRecharge = Math.max(0, hero.specialRecharge - STEP)
   hero.combo.left = Math.max(0, hero.combo.left - STEP)
   hero.sinceDash += STEP
@@ -196,4 +216,5 @@ export const stepHero = (world: World, room: Room, index: number, intent: Intent
   advanceAction(world, room, hero, index, intent, stats)
   startAsked(world, room, hero, index, intent, stats)
   walk(room, hero, intent, stats)
+  if (hero.action?.kind !== 'dash') settle(room, hero)
 }

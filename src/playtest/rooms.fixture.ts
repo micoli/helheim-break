@@ -5,7 +5,7 @@ import { ROOMS } from '../shared/room/rooms.ts'
 import type { RoomKind } from '../shared/room/schema.ts'
 import { UNLOCK_IDS, weaponsOf } from '../shared/world/unlocks.ts'
 import { problemsOfFights } from './goals.ts'
-import { type Trial, tryLoadouts } from './trial.ts'
+import { type Trial, triedFloorsOf, tryLoadouts } from './trial.ts'
 import { LOADOUTS } from './typical.ts'
 
 // Rooms go from the smallest to the largest: one out of `every` covers all sizes. Vitest runs files in parallel, not the tests of one.
@@ -21,5 +21,14 @@ export const provesRooms = (kind: RoomKind, floor: number, every = 1, from = 0, 
         for (let round = 0; round < rounds; round++) trials.push(...tryLoadouts(compileRoom(json), floor, round, loadouts))
       })
     }
-    it('last as long as they should', () => expect(problemsOfFights(trials)).toEqual([]))
+    it('last as long as they should', () => expect(problemsOfFights(trials, kind === 'boss')).toEqual([]))
   })
+
+// One room out of so many, since the rooms themselves are all tried on the floors of the first stretch.
+const SAMPLE = 10
+
+export const provesStretch = (stretch: number) => {
+  const floors = triedFloorsOf(stretch)
+  floors.forEach((floor, i) => provesRooms('fight', floor, SAMPLE, (stretch * 3 + i) % SAMPLE))
+  provesRooms('boss', floors.at(-1)!, 1, 0, 5)
+}

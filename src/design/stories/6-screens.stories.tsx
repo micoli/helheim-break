@@ -29,7 +29,7 @@ export const Title = {
     <main className={styles.title}>
       <div>
         <Heading level={1}>Helheim break</Heading>
-        <Text tone="soft">Dix étages, Garm aux aguets, une seule vie pour fuir Helheim.</Text>
+        <Text tone="soft">Cent étages, dix gardiens, une seule vie pour fuir Helheim.</Text>
       </div>
       <MainMenu label="Menu principal" items={MAIN_MENU} />
     </main>

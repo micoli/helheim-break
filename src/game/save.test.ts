@@ -19,7 +19,7 @@ describe('a saved run', () => {
     expect(readRun('{', ROOMS)).toBeNull()
     expect(readRun(JSON.stringify({ ...run, rooms: ['gone'] }), ROOMS)).toBeNull()
     expect(readRun(JSON.stringify({ ...run, floor: undefined }), ROOMS)).toBeNull()
-    expect(readRun(JSON.stringify({ ...run, floor: 11 }), ROOMS)).toBeNull()
+    expect(readRun(JSON.stringify({ ...run, floor: 101 }), ROOMS)).toBeNull()
   })
 
   it('adds up the time and kills of every room, across halts, however often it is resumed', () => {

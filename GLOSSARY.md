@@ -18,6 +18,10 @@ _Avoid_: Level, stage, storey
 Ten floors in a row that share a scenery and end with a boss. There are ten of them.
 _Avoid_: Zone, biome, chapter
 
+**Scenery**:
+What a stretch looks and sounds like: grounds, colours, light, ambience, looks and props. Rooms and rules do not depend on it.
+_Avoid_: Theme, biome, tileset
+
 **Gate**:
 The start of a stretch, from which a run may begin. Beating the boss of a stretch opens the gate of the next one for good.
 _Avoid_: Checkpoint, shortcut, portal
@@ -171,6 +175,34 @@ _Avoid_: Archer, ranged
 **Brute**:
 A slow, sturdy enemy who charges in a straight line.
 _Avoid_: Tank, heavy
+
+**Shield bearer**:
+An enemy whose shield stops most of what comes from the front, until a strong blow opens it.
+_Avoid_: Tank, knight
+
+**Bomber**:
+An enemy who throws at the ground, where the hero stands.
+_Avoid_: Grenadier, artillery
+
+**Summoner**:
+An enemy who stays far and calls others, twice at most.
+_Avoid_: Necromancer, spawner
+
+**Wraith**:
+An enemy who vanishes, then comes back on the hero.
+_Avoid_: Ghost, teleporter
+
+**Variant**:
+A rusher, a shooter or a brute with one more trait, met from a given stretch on.
+_Avoid_: Elite, subtype
+
+**Look**:
+Another model a stretch gives to a kind of enemy, which keeps its rules.
+_Avoid_: Skin, reskin
+
+**Hazard**:
+What comes down on the ground, or stays there for a while: a bomb, a pool of venom, embers.
+_Avoid_: Trap, area effect
 
 **Wave**:
 Enemies of a room who appear together. The next wave comes once the last one is beaten.

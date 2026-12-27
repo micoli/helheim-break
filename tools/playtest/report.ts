@@ -2,6 +2,7 @@ import type { Climb } from '../../src/playtest/climber.ts'
 import { type FloorFigures, figuresOfFloors, figuresOfKits, figuresOfRuns } from '../../src/playtest/goals.ts'
 import { KIT_FLOOR, type KitTrial, type Trial } from '../../src/playtest/trial.ts'
 import { isSame, LOADOUTS, nameOf } from '../../src/playtest/typical.ts'
+import { stretchOf } from '../../src/shared/world/bosses.ts'
 
 const percent = (share: number): string => `${(share * 100).toFixed(0)} %`
 
@@ -23,8 +24,13 @@ const runsRow = (name: string, climbs: Climb[]) => {
   return [name, runs, percent(won), ends.join(' '), minutes.toFixed(1), deals.toFixed(1), percent(heals), percent(bought)]
 }
 
-export const reportOf = (fights: Trial[], bosses: Trial[], kits: KitTrial[], climbs: Climb[], problems: string[]): string =>
-  [
+export const reportOf = (fights: Trial[], bosses: Trial[], kits: KitTrial[], climbs: Climb[], problems: string[]): string => {
+  const { true: first = [], false: later = [] } = Object.groupBy(
+    climbs,
+    (climb) => String(stretchOf(climb.run.floor) === 1) as 'true' | 'false',
+  )
+  const gates = [...Map.groupBy(later, ({ run }) => stretchOf(run.floor))].sort(([a], [b]) => a - b)
+  return [
     '# Full trial of the simulated player',
     problems.length ? `**Out of the goals:**\n\n${problems.map((problem) => `- ${problem}`).join('\n')}` : '**Within every goal.**',
     '## Fights',
@@ -32,7 +38,7 @@ export const reportOf = (fights: Trial[], bosses: Trial[], kits: KitTrial[], cli
       ['Floor', 'Hero', 'Fights', 'Won', 'Average', 'Won in', 'Health lost'],
       [
         ...figuresOfFloors(fights).map((figures) => rowOf(String(figures.floor), figures)),
-        ...figuresOfFloors(bosses).map((figures) => rowOf('Boss', figures)),
+        ...figuresOfFloors(bosses).map((figures) => rowOf(`Boss of ${figures.floor}`, figures)),
       ],
     ),
     `## One effect or combination only, on floor ${KIT_FLOOR}`,
@@ -46,7 +52,7 @@ export const reportOf = (fights: Trial[], bosses: Trial[], kits: KitTrial[], cli
         'Hero',
         'Runs',
         'Won',
-        'Lost on floors 1 to 10',
+        'Lost on each floor of the stretch',
         'Minutes of fight when won',
         'Pieces bought or upgraded at each halt',
         'Halts able to pay a heal each time',
@@ -56,10 +62,12 @@ export const reportOf = (fights: Trial[], bosses: Trial[], kits: KitTrial[], cli
         ...LOADOUTS.map((loadout) =>
           runsRow(
             nameOf(loadout),
-            climbs.filter((climb) => isSame(climb, loadout)),
+            first.filter((climb) => isSame(climb, loadout)),
           ),
         ),
-        runsRow('all', climbs),
+        runsRow('all', first),
+        ...gates.map(([stretch, own]) => runsRow(`all, from the gate of stretch ${stretch}`, own)),
       ],
     ),
   ].join('\n\n')
+}

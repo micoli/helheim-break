@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { resolve } from 'node:path'
 import { isMainThread, Worker, workerData } from 'node:worker_threads'
-import { TRIED_FLOORS, tryRoom } from '../../src/playtest/trial.ts'
+import { triedFloorsOf, tryRoom } from '../../src/playtest/trial.ts'
 import { compileRoom } from '../../src/shared/room/compile.ts'
 import { formatRoom } from '../../src/shared/room/format.ts'
 import { areaFrom, generateRoom, ROOM_AREA } from '../../src/shared/room/generate.ts'
@@ -36,7 +36,7 @@ const makeRoom = (number: number, base: number): string => {
   for (let seed = first; seed < first + SEEDS; seed++) {
     if (!hasAreaOf(number, seed)) continue
     const json = generateRoom(id, seed)
-    const outcomes = TRIED_FLOORS.map((floor) => tryRoom(compileRoom(json), floor, FIGHTS))
+    const outcomes = triedFloorsOf(1).map((floor) => tryRoom(compileRoom(json), floor, FIGHTS))
     if (outcomes.some((fights) => fights.filter(({ won }) => won).length < WINS)) continue
     writeFileSync(file, formatRoom(json))
     const told = outcomes.flat().map(({ won, seconds, health }) => `${won ? 'won' : 'lost'} ${seconds}s ${health}hp`)

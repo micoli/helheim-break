@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { distance } from '../geometry/polygon.ts'
 import { compileRoom, isFree } from '../room/compile.ts'
 import { ROOMS } from '../room/rooms.ts'
-import { BOSSES, bossOn } from './bosses.ts'
+import { BOSS_NAMES, BOSSES, bossOn } from './bosses.ts'
 import { createEnemy } from './enemy.ts'
 import { BOSS_FLOOR, FLOORS, fightOf } from './fight.ts'
 import { dropOf } from './hacksilver.ts'
@@ -35,8 +35,25 @@ const isHurt = ({ heroes }: World) => heroes[0]!.health < HERO.health
 
 describe('bosses', () => {
   it('are found by floor, whatever the floor', () => {
-    expect(bossOn(BOSS_FLOOR)).toBe('garm')
+    expect([10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(bossOn)).toEqual([...BOSS_NAMES])
     for (let floor = 1; floor <= FLOORS; floor++) expect(BOSSES[bossOn(floor)]).toBeDefined()
+  })
+
+  it('come back in a stronger form, with moves of their own', () => {
+    const movesOf = (name: keyof typeof BOSSES) => {
+      const { calm, enraged, opening } = BOSSES[name]
+      return new Set([...calm.near, ...calm.far, ...enraged.near, ...enraged.far, opening].flat())
+    }
+    for (const [first, again] of [
+      ['garm', 'garm-unbound'],
+      ['modgud', 'modgud-doubled'],
+      ['nidhogg', 'nidhogg-gorged'],
+      ['hrym', 'hrym-rimed'],
+    ] as const) {
+      expect(BOSSES[again].health).toBeGreaterThan(BOSSES[first].health)
+      const known = movesOf(first)
+      expect([...movesOf(again)].filter((move) => !known.has(move)).length, again).toBeGreaterThanOrEqual(2)
+    }
   })
 
   it('announce every move long enough to be read, even enraged', () => {

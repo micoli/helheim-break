@@ -1,12 +1,13 @@
 import type { EnemyKind } from '../room/schema.ts'
 import type { Piece, Slot, WornSlot } from './equipment.ts'
+import { ENEMIES } from './rules.ts'
 import type { WeaponName } from './weapons.ts'
 
-const DROPS: Record<EnemyKind, number> = { rusher: 0.25, shooter: 0.5, brute: 0.75, boss: 60 }
+const DROP = { perCost: 0.25, boss: 60 }
 
 // What it is on the first floor, and what each floor adds to it, as a share of that.
 const FIGURES = {
-  drop: { first: DROPS, growth: 0.03 },
+  drop: { growth: 0.03 },
   reward: { first: 12, growth: 0.08 },
   heal: { first: 100, growth: 0.085 },
   redraw: { first: 8, growth: 0.085 },
@@ -30,7 +31,8 @@ const RESALE_SHARE = 0.5
 const on = (floor: number, first: number, growth: number): number => first * (1 + (floor - 1) * growth)
 
 // Weighed rather than counted: small enemies give less than one, which adds up over a room.
-export const dropOf = (kind: EnemyKind, floor: number): number => on(floor, FIGURES.drop.first[kind], FIGURES.drop.growth)
+export const dropOf = (kind: EnemyKind, floor: number): number =>
+  on(floor, kind === 'boss' ? DROP.boss : ENEMIES[kind].cost * DROP.perCost, FIGURES.drop.growth)
 
 export const rewardOn = (floor: number): number => Math.round(on(floor, FIGURES.reward.first, FIGURES.reward.growth))
 

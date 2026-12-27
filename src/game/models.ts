@@ -26,8 +26,9 @@ const lighten = (object: THREE.Object3D): void => {
 export const loadModel = (name: string): Promise<THREE.Object3D> => {
   const cached = cache.get(name)
   if (cached) return cached
-  const model = loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then(({ scene }) => {
+  const model = loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then(({ scene, animations }) => {
     lighten(scene)
+    scene.animations = animations
     scene.updateMatrixWorld(true)
     return scene
   })

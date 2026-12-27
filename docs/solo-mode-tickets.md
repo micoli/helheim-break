@@ -362,9 +362,9 @@ _Needs: 1.2_
 
 Ground, props, light, sounds and the look of ordinary enemies depend on the stretch rather than on the room.
 
-- [ ] The same room is recognisable but looks different from one stretch to another.
+- [x] The same room is recognisable but looks different from one stretch to another.
 - [x] The stock grows towards 100 rooms.
-- [ ] A stretch may give a kind of enemy another model, and a prop another one of the same footprint, without touching rules or rooms.
+- [x] A stretch may give a kind of enemy another model, and a prop another one of the same footprint, without touching rules or rooms.
 
 ### 6.2 Open stretch 2: floors 11 to 20
 
@@ -374,8 +374,8 @@ _Models: `shield-bearer`; looks `oathbreaker`, `bridge-watcher`; boss `modgud`; 
 
 A new enemy, the shield bearer, and Módgud, the keeper of the bridge, on floor 20.
 
-- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
-- [ ] The simulated player checks floors 11, 15 and 20.
+- [x] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [x] The simulated player checks floors 11, 15 and 20.
 
 ### 6.3 Open stretch 3: floors 21 to 30
 
@@ -385,8 +385,8 @@ _Models: `venom-rusher`; looks `drowned`, `bloated`; boss `nidhogg`; props `bone
 
 A variant of the rusher, and Nídhögg, the dragon that gnaws corpses, on floor 30.
 
-- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
-- [ ] The simulated player checks floors 21, 25 and 30.
+- [x] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [x] The simulated player checks floors 21, 25 and 30.
 
 ### 6.4 Open stretch 4: floors 31 to 40
 
@@ -396,8 +396,8 @@ _Models: `bomber`; looks `deckhand`, `oarsman`; boss `hrym`; props `keel-ribs`, 
 
 A new enemy, the bomber, and Hrym, the giant at the helm of Naglfar, on floor 40.
 
-- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
-- [ ] The simulated player checks floors 31, 35 and 40.
+- [x] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [x] The simulated player checks floors 31, 35 and 40.
 
 ### 6.5 Open stretch 5: floors 41 to 50
 
@@ -407,8 +407,8 @@ _Models: `gale-shooter`; looks `plucked`, `crag-breaker`; boss `hraesvelg`; prop
 
 A variant of the shooter, and Hræsvelg, the giant eagle, on floor 50.
 
-- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
-- [ ] The simulated player checks floors 41, 45 and 50.
+- [x] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [x] The simulated player checks floors 41, 45 and 50.
 
 ### 6.6 Open stretch 6: floors 51 to 60
 
@@ -418,8 +418,8 @@ _Models: `summoner`; looks `whelp`, `cave-watcher`; boss `garm-unbound`; props `
 
 A new enemy, the summoner, and Garm in a stronger form on floor 60.
 
-- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
-- [ ] The simulated player checks floors 51, 55 and 60.
+- [x] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [x] The simulated player checks floors 51, 55 and 60.
 
 ### 6.7 Open stretch 7: floors 61 to 70
 
@@ -429,8 +429,8 @@ _Models: `iron-brute`; looks `wolfskin`, `wood-stalker`; boss `modgud-doubled`; 
 
 A variant of the brute, and Módgud in a stronger form on floor 70.
 
-- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
-- [ ] The simulated player checks floors 61, 65 and 70.
+- [x] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [x] The simulated player checks floors 61, 65 and 70.
 
 ### 6.8 Open stretch 8: floors 71 to 80
 
@@ -440,8 +440,8 @@ _Models: `wraith`; looks `root-seer`, `barkskin`; boss `nidhogg-gorged`; props `
 
 A new enemy, the teleporting wraith, and Nídhögg in a stronger form on floor 80.
 
-- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
-- [ ] The simulated player checks floors 71, 75 and 80.
+- [x] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [x] The simulated player checks floors 71, 75 and 80.
 
 ### 6.9 Open stretch 9: floors 81 to 90
 
@@ -451,8 +451,8 @@ _Models: `frost-rusher`; looks `ice-watcher`, `rime-brute`; boss `hrym-rimed`; p
 
 A second variant of the rusher, and Hrym in a stronger form on floor 90.
 
-- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
-- [ ] The simulated player checks floors 81, 85 and 90.
+- [x] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [x] The simulated player checks floors 81, 85 and 90.
 
 ### 6.10 Open stretch 10: floors 91 to 100
 
@@ -462,8 +462,8 @@ _Models: `hall-brute`; looks `hall-servant`, `hall-guard`; boss `hel`; props `ha
 
 A second variant of the brute, and Hel, in a form of her own on floor 100.
 
-- [ ] The stretch has its own scenery, and its gate opens once the boss before is beaten.
-- [ ] The simulated player checks floors 91, 95 and 100.
+- [x] The stretch has its own scenery, and its gate opens once the boss before is beaten.
+- [x] The simulated player checks floors 91, 95 and 100.
 
 ## 7. Models
 
@@ -506,13 +506,13 @@ How they are made:
 - `modgud`, `hrym` and `hel` start from `person`, at another scale, and new enemies too.
 - `nidhogg` and `hraesvelg` need bones and moves of their own, as Garm did. The model of `hraesvelg` came before the prototype of his wind, which may change his moves.
 
-Each enemy and each boss also has clips in its file, written in `tools/props/clips`: `idle`, `move`, then at least two moves of its own for an enemy and three for a boss. `npm run glb-viewer` plays them. The game does not: it still draws its poses itself, so each ticket of a stretch either plays the clips or takes its poses from them.
+Each enemy and each boss also has clips in its file, written in `tools/props/clips`: `idle`, `move`, then at least two moves of its own for an enemy and three for a boss. `npm run glb-viewer` plays them, and so does the game from the second stretch on. It draws the poses of heroes, of both forms of Garm and of the three first enemies itself.
 
 For every batch:
 
 - [x] A model stays within the triangle budget of `npm run models`, or the branch says why not.
-- [ ] Enemies of a stretch are told apart by their outline, not by colour alone, at the size of a phone. To check in the game, once they are in it.
-- [ ] A look is still recognised as its kind: same build, same way of holding its weapon. `whelp` aside.
+- [x] Enemies of a stretch are told apart by their outline, not by colour alone, at the size of a phone.
+- [x] A look is still recognised as its kind: same build, same way of holding its weapon. `whelp` aside.
 - [x] The catalog test covers the new models, and props keep the footprint of the one they replace.
 
 Batches done:
@@ -559,8 +559,3 @@ These props date from the proof of concept: an electric lamppost, steel drums, s
 - [x] File names, footprints, rooms and rules do not change.
 - [x] No crate is mistaken for the chest that gives items.
 - [x] Each model stays within the triangle budget of `npm run models`.
-
-## Still to be decided in their ticket
-
-- 6.2 to 6.5: the attacks of the four other original bosses. The clips of their models are proposals. The wind of Hræsvelg is tried in a prototype before the rest of his fight.
-- 6.2 to 6.10: the order of enemies above, their looks and the props are a proposal. Bosses are settled.

@@ -1,3 +1,4 @@
+import { STRETCH, stretchOf } from '../shared/world/bosses.ts'
 import { CLASS_NAMES } from '../shared/world/classes.ts'
 import type { Climb } from './climber.ts'
 import type { KitTrial, Trial } from './trial.ts'
@@ -12,6 +13,9 @@ export const GOALS = {
   room: [18, 110],
   // How far the average of a class with a weapon may be above that of the quickest, on the same floor.
   classes: 1.25,
+  // The same past the first stretch, where points and pieces add up, then against a boss, where only one enemy can be hit.
+  deepClasses: 1.4,
+  deepBosses: 2,
   // With one effect or one combination only: the share of fights won, since none may be needed, and how much less health
   // than with the usual mix may be lost, since none may be enough.
   kits: { won: 0.7, spared: 0.12 },
@@ -19,6 +23,8 @@ export const GOALS = {
   step: 1.2,
   // The share of whole runs that are won.
   won: [0.35, 0.6],
+  // The same from the gate of a later stretch, with what its shop gives.
+  deepWon: [0.25, 0.95],
   // Between the shares of two classes.
   wonGap: 0.2,
   // The share of runs lost on the first two floors, then that of lost runs that end on floor 5 or later.
@@ -68,7 +74,12 @@ export const figuresOfFloors = (trials: Trial[]): FloorFigures[] =>
       }),
     )
 
-export const problemsOfFights = (trials: Trial[]): string[] => {
+const mostBetween = (floor: number, isBoss: boolean): number => {
+  if (stretchOf(floor) === 1) return GOALS.classes
+  return isBoss ? GOALS.deepBosses : GOALS.deepClasses
+}
+
+export const problemsOfFights = (trials: Trial[], isBoss = false): string[] => {
   const floors = figuresOfFloors(trials)
   const problems = floors
     .filter(({ seconds }) => isOut(seconds, GOALS.floor))
@@ -76,7 +87,7 @@ export const problemsOfFights = (trials: Trial[]): string[] => {
   for (const each of floors) {
     const { floor, seconds } = each
     const quickest = floors.filter((other) => other.floor === floor).reduce((a, b) => (b.seconds < a.seconds ? b : a))
-    if (seconds > quickest.seconds * GOALS.classes)
+    if (seconds > quickest.seconds * mostBetween(floor, isBoss))
       problems.push(`floor ${floor}: fights last much longer for the ${nameOf(each)} than for the ${nameOf(quickest)}`)
     const before = floors.find((other) => other.floor === floor - 1 && isSame(other, each))
     if (before && seconds > before.seconds * GOALS.step) problems.push(`floor ${floor}, ${nameOf(each)}: fights suddenly last longer`)
@@ -131,7 +142,7 @@ const healsPaid = ({ halts }: Climb): boolean[] => {
 export interface RunFigures {
   runs: number
   won: number
-  // How many runs were lost on each floor, the first one first.
+  // How many runs were lost on each floor of their stretch, the first one first.
   ends: number[]
   minutes: number
   deals: number
@@ -144,7 +155,7 @@ export const figuresOfRuns = (climbs: Climb[]): RunFigures => {
   return {
     runs: climbs.length,
     won: won.length / climbs.length,
-    ends: Array.from({ length: 10 }, (_, i) => climbs.filter((climb) => !climb.won && climb.run.floor === i + 1).length),
+    ends: Array.from({ length: STRETCH }, (_, i) => climbs.filter((climb) => !climb.won && (climb.run.floor - 1) % STRETCH === i).length),
     minutes: average(won.map(({ run }) => run.time / 60)),
     deals: average(climbs.flatMap(({ halts }) => halts.map(({ deals }) => deals))),
     heals: shareOf(climbs.flatMap(healsPaid)),
@@ -153,6 +164,12 @@ export const figuresOfRuns = (climbs: Climb[]): RunFigures => {
 }
 
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0)
+
+export const problemsOfDeepRuns = (climbs: Climb[]): string[] =>
+  [...Map.groupBy(climbs, ({ run }) => stretchOf(run.floor))].flatMap(([stretch, own]) => {
+    const { won } = figuresOfRuns(own)
+    return isOut(won, GOALS.deepWon) ? [`${(won * 100).toFixed(0)} % of runs from the gate of stretch ${stretch} are won`] : []
+  })
 
 export const problemsOfRuns = (climbs: Climb[]): string[] => {
   const { runs, won, ends, deals, heals } = figuresOfRuns(climbs)
