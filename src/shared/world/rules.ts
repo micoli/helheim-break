@@ -1,8 +1,7 @@
+import { radians } from '../geometry/angle.ts'
 import type { EnemyKind } from '../room/schema.ts'
 
 export const STEP = 1 / 60
-
-const degrees = (value: number) => (value * Math.PI) / 180
 
 export const HERO = {
   radius: 0.35,
@@ -15,10 +14,9 @@ export const HERO = {
   comboSeconds: 0.5,
 }
 
-export const SPECIAL = { lands: 0.16, ends: 0.42, radius: 2.8, damage: 28, push: 9, weight: 1, recharge: 6 }
 export const DASH = { seconds: 0.18, speed: 19, recharge: 0.75, damage: 18, reach: 0.9 }
 
-export const AIM = { reach: 5, half: degrees(75), nearby: 2.8 }
+export const AIM = { reach: 5, half: radians(75), nearby: 2.8 }
 
 export type Shape =
   | { kind: 'arc'; reach: number; half: number }
@@ -46,7 +44,7 @@ export interface Move {
 }
 
 export const MOVES = {
-  slash: { shape: { kind: 'arc', reach: 1.5, half: degrees(50) }, warning: 0.5, lasts: 0.1, recovery: 0.5, cooldown: 0.9, damage: 8 },
+  slash: { shape: { kind: 'arc', reach: 1.5, half: radians(50) }, warning: 0.5, lasts: 0.1, recovery: 0.5, cooldown: 0.9, damage: 8 },
   shot: {
     shape: { kind: 'line', length: 9, width: 0.3 },
     warning: 0.75,
@@ -65,7 +63,7 @@ export const MOVES = {
     damage: 18,
     charge: 13,
   },
-  bite: { shape: { kind: 'arc', reach: 3, half: degrees(40) }, warning: 0.7, lasts: 0.12, recovery: 0.55, cooldown: 0.7, damage: 16 },
+  bite: { shape: { kind: 'arc', reach: 3, half: radians(40) }, warning: 0.7, lasts: 0.12, recovery: 0.55, cooldown: 0.7, damage: 16 },
   whirl: { shape: { kind: 'ring', inner: 2.4, outer: 4.6 }, warning: 0.95, lasts: 0.12, recovery: 0.7, cooldown: 0.9, damage: 17 },
   leap: { shape: { kind: 'circle', radius: 2.1 }, warning: 1.05, lasts: 0.12, recovery: 0.7, cooldown: 0.9, damage: 17, leap: 9 },
   rush: { shape: { kind: 'line', length: 10, width: 1.9 }, warning: 0.85, lasts: 0.67, recovery: 0.8, cooldown: 1, damage: 17, charge: 15 },

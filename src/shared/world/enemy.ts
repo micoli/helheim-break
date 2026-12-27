@@ -40,6 +40,7 @@ export const createEnemy = (world: World, kind: EnemyKind, at: Point, facing: nu
     struck: [],
     push: { x: 0, y: 0 },
     moving: false,
+    pace: 1,
     enraged: false,
   }
 }
@@ -53,7 +54,7 @@ const turnTo = (enemy: Enemy, angle: number): void => {
 }
 
 const advance = (room: Room, enemy: Enemy, angle: number, share = 1): void => {
-  const pace = speedOf(enemy) * share * STEP
+  const pace = speedOf(enemy) * enemy.pace * share * STEP
   enemy.moving = true
   slide(room, enemy, enemy.radius, Math.cos(angle) * pace, Math.sin(angle) * pace)
 }

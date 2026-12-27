@@ -19,7 +19,7 @@ export interface Motion<S extends Stance = Stance> {
   // Of the step, in radians, two steps to a turn.
   phase: number
   time: number
-  armed: 'rifle' | 'blade' | 'axe'
+  armed: 'rifle' | 'blade' | 'pair' | 'shaft' | 'bow'
   // Some tread softly, others walk upright.
   soft: boolean
   // How far into its gesture the stance is, from 0 to 1.

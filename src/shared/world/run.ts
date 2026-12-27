@@ -1,7 +1,8 @@
 import { type Chance, chanceOf, oneOf, shuffled } from '../random.ts'
 import type { Room } from '../room/compile.ts'
 import type { RoomJson } from '../room/schema.ts'
-import { ATTRIBUTES, type Attributes, BERSERKER, pointsIn, withPoints } from './attributes.ts'
+import { ATTRIBUTES, type Attributes, pointsIn, withPoints } from './attributes.ts'
+import { CLASSES, canUse } from './classes.ts'
 import { BOSS_FLOOR, fightOf } from './fight.ts'
 import { healPriceOn, rewardOn, STARTING_HACKSILVER, wholeOf } from './hacksilver.ts'
 import { createHero } from './hero.ts'
@@ -24,7 +25,7 @@ export interface Halt {
 
 // A run as it was on entering its current room, or as it is at a halt: all there is to save.
 export interface Run {
-  version: 4
+  version: 5
   chance: Chance
   floor: number
   // Those entered on this floor, the current one last.
@@ -59,10 +60,11 @@ const maxHealthOf = (sheet: Omit<HeroSheet, 'health'>): number => statsOf({ ...s
 
 export const startRun = (seed: number, stock: readonly RoomJson[], purchase: ArmedPurchase, hacksilver = STARTING_HACKSILVER): Run => {
   if (!isWithin(purchase, hacksilver)) throw new Error('This purchase is too dear')
+  if (!canUse(purchase.class, purchase.weapon)) throw new Error('This class cannot use this weapon')
   const chance = chanceOf(seed)
-  const hero = { attributes: BERSERKER, weapon: purchase.weapon }
+  const hero = { class: purchase.class, attributes: CLASSES[purchase.class].attributes, weapon: purchase.weapon }
   return {
-    version: 4,
+    version: 5,
     chance,
     ...withNextRoom(chance, { floor: 1, rooms: [], before: [] }, stock),
     reward: 'hacksilver',
@@ -100,7 +102,7 @@ export const offersOf = ({ floor, rooms, chance }: Run): (DoorOffer | null)[] =>
   return shuffled({ state: (chance.state ^ 0x51ed270b) >>> 0 }, REWARDS)
 }
 
-const sheetOf = ({ health, attributes, weapon }: Hero): HeroSheet => ({ health, attributes, weapon })
+const sheetOf = ({ class: name, health, attributes, weapon }: Hero): HeroSheet => ({ class: name, health, attributes, weapon })
 
 const rested = (sheet: HeroSheet): HeroSheet => ({ ...sheet, health: healed(sheet, maxHealthOf(sheet), HALT.heal) })
 

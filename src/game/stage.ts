@@ -6,11 +6,13 @@ import type { DoorOffer } from '../shared/world/run.ts'
 import type { Enemy, GameEvent, World } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
 import { ARMS } from './arms.ts'
+import { Arrows } from './arrows.ts'
 import { heroAttitude } from './attitudes.ts'
+import { Circles } from './circles.ts'
 import type { Projected } from './edge.ts'
 import { Figure } from './figure.ts'
 import { HealthBar } from './healthBar.ts'
-import { lookOf } from './looks.ts'
+import { HERO_MODELS, lookOf } from './looks.ts'
 import { Marks } from './marks.ts'
 import type { Attitude } from './motion.ts'
 import { type NumberSize, Numbers } from './numbers.ts'
@@ -86,6 +88,8 @@ export class Stage {
   private readonly sparks = new Sparks()
   private readonly trails = new Trails()
   private readonly shots = new Shots()
+  private readonly arrows = new Arrows()
+  private readonly circles = new Circles()
   private readonly focus = new THREE.Vector3()
   private readonly right = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW))
   private readonly centre = new THREE.Vector3()
@@ -105,7 +109,8 @@ export class Stage {
     this.sun.shadow.mapSize.set(1024, 1024)
     this.sun.shadow.bias = -0.002
     this.scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x5a4c44, 1.7), this.sun, this.sun.target)
-    this.scene.add(this.warnings.group, this.numbers.group, this.sparks.mesh, this.trails.group, this.shots.mesh)
+    this.scene.add(this.warnings.group, this.numbers.group, this.sparks.mesh, this.trails.group)
+    this.scene.add(this.shots.mesh, this.arrows.mesh, this.circles.group)
     this.resolution = new Resolution(this.renderer)
     this.resizing = new ResizeObserver(() => this.resize())
     this.resizing.observe(canvas)
@@ -129,8 +134,8 @@ export class Stage {
     })
     this.scene.add(this.room.group)
     this.light(room)
-    for (const { weapon } of world.heroes) {
-      const figure = new Figure('hero', PERSON, 1, weapon)
+    for (const { class: name, weapon } of world.heroes) {
+      const figure = new Figure(HERO_MODELS[name], PERSON, 1, weapon)
       this.heroes.push(figure)
       this.scene.add(figure.group)
     }
@@ -169,8 +174,9 @@ export class Stage {
         this.shake = Math.max(this.shake, ARMS[event.weapon].blows[event.blow]!.shake)
         return this.trails.swing(event)
       case 'special':
-        this.shake = Math.max(this.shake, 0.22)
-        return this.trails.ring(event, event.radius, 0xb48cff)
+        return this.cast(event)
+      case 'pulse':
+        return this.circles.pulse(event.id)
       case 'dash':
         return this.sparks.burst(event, 8, 0x9fd8ff, 3)
       case 'enemy-hit':
@@ -204,6 +210,15 @@ export class Stage {
     }
   }
 
+  private cast(event: Extract<GameEvent, { type: 'special' }>): void {
+    if (event.kind === 'fan') return
+    this.shake = Math.max(this.shake, event.kind === 'whirl' ? 0.22 : 0.14)
+    if (event.kind !== 'flash') return this.trails.ring(event, event.radius, 0xb48cff)
+    this.trails.streak(event, event.to, event.radius * 2, 0x9fe8ff)
+    this.sparks.burst(event, 8, 0x9fe8ff, 4)
+    this.sparks.burst(event.to, 14, 0x9fe8ff, 5)
+  }
+
   private fell({ id, facing, x, y }: Extract<GameEvent, { type: 'enemy-died' }>): void {
     const fighter = this.fighters.get(id)
     if (!fighter) return
@@ -232,6 +247,8 @@ export class Stage {
     this.drawFallen(seconds)
     this.warnings.update(world.enemies, (enemy) => placeOf(`enemy-${enemy.id}`, enemy))
     this.shots.update(world.shots, ahead * step)
+    this.arrows.update(world.arrows, ahead * step)
+    this.circles.update(world.circles, seconds)
     for (const part of [this.numbers, this.sparks, this.trails]) part.update(seconds)
     for (const door of this.room?.doors ?? []) door.update(this.time, seconds)
     const hero = placeOf('hero-0', world.heroes[0]!)
@@ -316,13 +333,14 @@ export class Stage {
     for (const { figure } of this.fallen) figure.dispose()
     this.fallen = []
     this.trails.dispose()
+    this.circles.dispose()
   }
 
   dispose(): void {
     this.resizing.disconnect()
     this.clear()
     this.room?.dispose()
-    for (const part of [this.warnings, this.numbers, this.sparks, this.shots]) part.dispose()
+    for (const part of [this.warnings, this.numbers, this.sparks, this.shots, this.arrows]) part.dispose()
     this.renderer.dispose()
     // Each floor opens a stage of its own, and browsers only bear a few at a time.
     this.renderer.forceContextLoss()

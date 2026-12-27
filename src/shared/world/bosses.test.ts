@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { distance } from '../geometry/polygon.ts'
 import { compileRoom, isFree } from '../room/compile.ts'
 import { ROOMS } from '../room/rooms.ts'
-import { BERSERKER } from './attributes.ts'
 import { BOSSES, bossOn } from './bosses.ts'
+import { CLASSES } from './classes.ts'
 import { createEnemy } from './enemy.ts'
 import { BOSS_FLOOR, FLOORS, fightOf } from './fight.ts'
 import { dropOf } from './hacksilver.ts'
@@ -14,11 +14,13 @@ import { HERO, type MoveName, moveOf, RAGE, STEP } from './rules.ts'
 import type { GameEvent, World } from './state.ts'
 import { createWorld, stepWorld } from './world.ts'
 
+const BERSERKER = CLASSES.berserker.attributes
+
 const ROOM = compileRoom(ROOMS.find(({ kind }) => kind === 'boss')!)
 
 const meet = (hero: { x: number; y: number }, move?: MoveName) => {
   const world = createWorld(
-    [createHero(hero, { health: HERO.health, attributes: BERSERKER, weapon: 'sword' })],
+    [createHero(hero, { class: 'berserker', health: HERO.health, attributes: BERSERKER, weapon: 'sword' })],
     fightOf({ state: 1 }, BOSS_FLOOR, 'boss'),
     {
       state: 1,

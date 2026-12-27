@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { ATTRIBUTES, type Attribute, BERSERKER, type Figure, figuresOf, figuresUnder, NO_POINTS, withPoints } from './attributes.ts'
+import { ATTRIBUTES, type Attribute, type Figure, figuresOf, figuresUnder, NO_POINTS, withPoints } from './attributes.ts'
+import { CLASSES } from './classes.ts'
 import { HERO } from './rules.ts'
+
+const BERSERKER = CLASSES.berserker.attributes
 
 // Those of the 99 halts of a whole climb.
 const ALL_POINTS = 198

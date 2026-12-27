@@ -1,16 +1,24 @@
+import { type ClassName, canUse } from './classes.ts'
 import { WEAPON_PRICES } from './hacksilver.ts'
 import type { WeaponName } from './weapons.ts'
 
-// What a hero buys before a run, free to change until it starts.
+// Who the hero is and what they buy before a run, free to change until it starts.
 export interface Purchase {
+  class: ClassName
   weapon: WeaponName | null
 }
 
 export type ArmedPurchase = Purchase & { weapon: WeaponName }
 
-export const NO_PURCHASE: Purchase = { weapon: null }
+export const NO_PURCHASE: Purchase = { class: 'berserker', weapon: null }
 
-export const costOf = ({ weapon }: Purchase): number => (weapon ? WEAPON_PRICES[weapon] : 0)
+// What the new class cannot use is given back.
+export const withClass = ({ weapon }: Purchase, name: ClassName): Purchase => ({
+  class: name,
+  weapon: weapon && canUse(name, weapon) ? weapon : null,
+})
+
+export const costOf = ({ weapon }: Pick<Purchase, 'weapon'>): number => (weapon ? WEAPON_PRICES[weapon] : 0)
 
 export const isArmed = (purchase: Purchase): purchase is ArmedPurchase => purchase.weapon !== null
 

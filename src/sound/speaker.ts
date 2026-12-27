@@ -1,4 +1,5 @@
 import type { MoveName } from '../shared/world/rules.ts'
+import type { SpecialName } from '../shared/world/specials.ts'
 import type { GameEvent } from '../shared/world/state.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
 
@@ -39,6 +40,30 @@ const RECIPES = {
     noise: { from: 300, to: 2400, seconds: 0.35, gain: 0.35 },
     tones: [{ wave: 'sawtooth', from: 180, to: 520, seconds: 0.3, gain: 0.12 }],
   },
+  stab: { noise: { from: 1600, to: 4200, seconds: 0.08, gain: 0.2 } },
+  loose: {
+    noise: { from: 3400, to: 1200, seconds: 0.12, gain: 0.18 },
+    tones: [{ wave: 'triangle', from: 240, to: 130, seconds: 0.09, gain: 0.2 }],
+  },
+  chant: {
+    tones: [{ wave: 'sine', from: 330, to: 620, seconds: 0.25, gain: 0.2 }],
+    noise: { from: 700, to: 1500, seconds: 0.2, gain: 0.16 },
+  },
+  flash: {
+    noise: { from: 600, to: 5200, seconds: 0.22, gain: 0.4 },
+    tones: [{ wave: 'sine', from: 260, to: 1100, seconds: 0.18, gain: 0.16 }],
+  },
+  runes: {
+    tones: [196, 294, 440].map((note, i) => ({
+      wave: 'sine' as const,
+      from: note,
+      to: note * 1.02,
+      seconds: 0.7,
+      gain: 0.16,
+      delay: i * 0.05,
+    })),
+  },
+  pulse: { tones: [{ wave: 'sine', from: 150, to: 110, seconds: 0.18, gain: 0.12 }] },
   dash: { noise: { from: 2400, to: 500, seconds: 0.18, gain: 0.22 } },
   hit: {
     noise: { from: 1400, to: 300, seconds: 0.08, gain: 0.4 },
@@ -120,12 +145,22 @@ export type SoundName = keyof typeof RECIPES
 
 const STRUCK: Partial<Record<MoveName, SoundName>> = { shot: 'shot', leap: 'boom', howl: 'roar' }
 
-const SWINGS: Record<WeaponName, readonly SoundName[]> = { sword: ['swing', 'swing', 'heavy'], axe: ['sweep', 'cleave'] }
+const SWINGS: Record<WeaponName, readonly SoundName[]> = {
+  sword: ['swing', 'swing', 'heavy'],
+  axe: ['sweep', 'cleave'],
+  daggers: ['stab', 'stab', 'heavy'],
+  bow: ['loose', 'loose', 'loose'],
+  'rune-staff': ['sweep', 'sweep', 'chant'],
+}
+
+const CASTS: Record<SpecialName, SoundName> = { whirl: 'special', flash: 'flash', fan: 'loose', runes: 'runes' }
 
 const soundOf = (event: GameEvent): SoundName | null => {
   switch (event.type) {
     case 'swing':
       return SWINGS[event.weapon][event.blow]!
+    case 'special':
+      return CASTS[event.kind]
     case 'enemy-hit':
       if (event.critical) return 'critical'
       return event.strong ? 'crush' : 'hit'

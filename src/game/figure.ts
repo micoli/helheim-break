@@ -66,8 +66,9 @@ export class Figure {
   private arm(model: THREE.Object3D, weapon: WeaponName): void {
     this.paint(model)
     this.armed = ARMS[weapon].held
-    if (this.armed === 'blade') {
+    if (this.armed === 'blade' || this.armed === 'pair') {
       model.position.copy(HAND)
+      if (this.armed === 'pair') this.joints.get('forearm-left')?.add(model.clone())
       this.joints.get('forearm-right')?.add(model)
       return
     }

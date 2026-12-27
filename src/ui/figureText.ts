@@ -1,6 +1,8 @@
 import { T } from '../i18n/texts.ts'
 import type { Figure } from '../shared/world/attributes.ts'
-import { DASH, SPECIAL } from '../shared/world/rules.ts'
+import { specialOf } from '../shared/world/cast.ts'
+import type { ClassName } from '../shared/world/classes.ts'
+import { DASH } from '../shared/world/rules.ts'
 import { WEAPONS, type WeaponName } from '../shared/world/weapons.ts'
 
 const formatOf = (options: Intl.NumberFormatOptions) => {
@@ -19,7 +21,7 @@ export const clock = (time: number): string => {
   return hours ? `${hours}:${twoDigits(minutes)}:${twoDigits(left)}` : `${minutes}:${twoDigits(left)}`
 }
 
-const TEXTS: Record<Figure, (value: number, weapon: WeaponName) => string> = {
+const TEXTS: Record<Figure, (value: number, weapon: WeaponName, name: ClassName) => string> = {
   damage: (value, weapon) => points(value * WEAPONS[weapon].blows[0]!.damage),
   maxHealth: points,
   push: percent,
@@ -29,9 +31,9 @@ const TEXTS: Record<Figure, (value: number, weapon: WeaponName) => string> = {
   dashDamage: (value) => points(value * DASH.damage),
   critical: percent,
   criticalDamage: percent,
-  special: (value) => points(value * SPECIAL.damage),
+  special: (value, _, name) => points(value * specialOf({ class: name }).damage),
   radius: percent,
-  recharge: (value) => seconds(value * SPECIAL.recharge),
+  recharge: (value, _, name) => seconds(value * specialOf({ class: name }).recharge),
 }
 
-export const figureText = (figure: Figure, value: number, weapon: WeaponName): string => TEXTS[figure](value, weapon)
+export const figureText = (figure: Figure, value: number, weapon: WeaponName, name: ClassName): string => TEXTS[figure](value, weapon, name)

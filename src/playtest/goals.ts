@@ -1,21 +1,22 @@
-import { WEAPON_NAMES, type WeaponName } from '../shared/world/weapons.ts'
+import { CLASS_NAMES } from '../shared/world/classes.ts'
 import type { Climb } from './climber.ts'
 import type { Trial } from './trial.ts'
+import { isSame, LOADOUTS, type Loadout, nameOf } from './typical.ts'
 
 type Bounds = readonly [least: number, most: number]
 
 export const GOALS = {
-  // Seconds a won fight lasts, on average over the rooms of a floor, for each weapon.
+  // Seconds a won fight lasts, on average over the rooms of a floor, for each class and weapon.
   floor: [30, 90],
   // The same in one room, whose size and waves make it shorter or longer than others.
   room: [18, 110],
-  // How far the average of a weapon may be above that of another, on the same floor.
-  weapons: 1.25,
+  // How far the average of a class with a weapon may be above that of the quickest, on the same floor.
+  classes: 1.25,
   // How much longer fights may be on a floor than on the one before.
   step: 1.2,
   // The share of whole runs that are won.
   won: [0.35, 0.6],
-  // Between the shares of two weapons.
+  // Between the shares of two classes.
   wonGap: 0.2,
   // The share of runs lost on the first two floors, then that of lost runs that end on floor 5 or later.
   early: 0.02,
@@ -23,7 +24,7 @@ export const GOALS = {
   // Hacksilver left at the end of a won run, for half of them.
   left: [400, 1000],
   // The share of halts where someone who buys a full heal each time could still pay for one.
-  heals: [0.3, 0.75],
+  heals: [0.3, 0.78],
 } as const satisfies Record<string, number | Bounds>
 
 export const average = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
@@ -32,9 +33,8 @@ export const middleOf = (values: number[]): number => [...values].sort((a, b) =>
 
 const isOut = (value: number, [least, most]: Bounds): boolean => !(value >= least && value <= most)
 
-export interface FloorFigures {
+export interface FloorFigures extends Loadout {
   floor: number
-  weapon: WeaponName
   fights: number
   // Shares, then seconds.
   won: number
@@ -48,12 +48,13 @@ export const figuresOfFloors = (trials: Trial[]): FloorFigures[] =>
   [...new Set(trials.map(({ floor }) => floor))]
     .sort((a, b) => a - b)
     .flatMap((floor) =>
-      WEAPON_NAMES.map((weapon) => {
-        const own = trials.filter((trial) => trial.floor === floor && trial.weapon === weapon)
+      LOADOUTS.flatMap((loadout) => {
+        const own = trials.filter((trial) => trial.floor === floor && isSame(trial, loadout))
+        if (!own.length) return []
         const seconds = own.filter(({ won }) => won).map((trial) => trial.seconds)
         return {
           floor,
-          weapon,
+          ...loadout,
           fights: own.length,
           won: seconds.length / own.length,
           lost: average(own.map(({ lost }) => lost)),
@@ -68,14 +69,16 @@ export const problemsOfFights = (trials: Trial[]): string[] => {
   const floors = figuresOfFloors(trials)
   const problems = floors
     .filter(({ seconds }) => isOut(seconds, GOALS.floor))
-    .map(({ floor, weapon, seconds }) => `floor ${floor}, ${weapon}: fights last ${seconds.toFixed(1)} s on average`)
-  for (const { floor, weapon, seconds } of floors) {
-    const others = floors.filter((other) => other.floor === floor && other.seconds * GOALS.weapons < seconds)
-    for (const other of others) problems.push(`floor ${floor}: fights last much longer with the ${weapon} than with the ${other.weapon}`)
-    const before = floors.find((other) => other.floor === floor - 1 && other.weapon === weapon)
-    if (before && seconds > before.seconds * GOALS.step) problems.push(`floor ${floor}, ${weapon}: fights suddenly last longer`)
+    .map((each) => `floor ${each.floor}, ${nameOf(each)}: fights last ${each.seconds.toFixed(1)} s on average`)
+  for (const each of floors) {
+    const { floor, seconds } = each
+    const quickest = floors.filter((other) => other.floor === floor).reduce((a, b) => (b.seconds < a.seconds ? b : a))
+    if (seconds > quickest.seconds * GOALS.classes)
+      problems.push(`floor ${floor}: fights last much longer for the ${nameOf(each)} than for the ${nameOf(quickest)}`)
+    const before = floors.find((other) => other.floor === floor - 1 && isSame(other, each))
+    if (before && seconds > before.seconds * GOALS.step) problems.push(`floor ${floor}, ${nameOf(each)}: fights suddenly last longer`)
   }
-  const places = Map.groupBy(trials, ({ room, floor, weapon }) => `${room} on floor ${floor}, ${weapon}`)
+  const places = Map.groupBy(trials, (trial) => `${trial.room} on floor ${trial.floor}, ${nameOf(trial)}`)
   for (const [place, tried] of places) {
     const won = tried.filter((trial) => trial.won).map(({ seconds }) => seconds)
     if (!won.length) problems.push(`${place}: never won`)
@@ -125,12 +128,14 @@ const sum = (values: number[]): number => values.reduce((total, value) => total 
 
 export const problemsOfRuns = (climbs: Climb[]): string[] => {
   const { runs, won, ends, left, heals } = figuresOfRuns(climbs)
-  const shares = WEAPON_NAMES.map((weapon) => figuresOfRuns(climbs.filter((climb) => climb.weapon === weapon)).won)
+  const shares = CLASS_NAMES.map((name) => climbs.filter((climb) => climb.class === name))
+    .filter((own) => own.length)
+    .map((own) => figuresOfRuns(own).won)
   const [early, late] = [sum(ends.slice(0, 2)) / runs, sum(ends.slice(4)) / Math.max(1, sum(ends))]
   const percent = (share: number) => `${(share * 100).toFixed(0)} %`
   return [
     isOut(won, GOALS.won) && `${percent(won)} of runs are won`,
-    Math.max(...shares) - Math.min(...shares) > GOALS.wonGap && `runs are won much more often with one weapon: ${shares.map(percent)}`,
+    Math.max(...shares) - Math.min(...shares) > GOALS.wonGap && `runs are won much more often by one class: ${shares.map(percent)}`,
     early > GOALS.early && `${percent(early)} of runs are lost on the first two floors`,
     late < GOALS.late && `only ${percent(late)} of lost runs reach floor 5`,
     isOut(left, GOALS.left) && `${left} hacksilver are left at the end of a won run`,

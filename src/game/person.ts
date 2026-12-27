@@ -11,6 +11,8 @@ export type PersonStance =
   // From one side to the other, then downwards.
   | 'slash'
   | 'smash'
+  // Drawn, then let go.
+  | 'shoot'
   | 'spin'
   | 'dash'
   | 'charge'
@@ -116,6 +118,15 @@ export class Draft implements PersonPose {
     return this.hand('right', x, y - 0.04, z - 0.02, out).hand('left', fore.x, fore.y - 0.02, fore.z, 0.2)
   }
 
+  // The left hand on the grip of a bow kept upright, the right one on its string, drawn from 0 to 1.
+  bend(grip: Angles, towards: Angles, drawn: number): this {
+    const [x, y, z] = grip
+    const ahead = at(...towards).normalize()
+    this.held = { grip: at(x, y, z), turn: new THREE.Quaternion().setFromUnitVectors(FRONT, ahead) }
+    const string = at(x, y, z).addScaledVector(ahead, -STRING - drawn * 0.16)
+    return this.hand('left', x, y, z, 0.3).hand('right', string.x, string.y, string.z, 0.9)
+  }
+
   // Both hands on the shaft of an axe, the left one nearer to its end. `edge` is where the blade faces.
   wield(grip: Angles, shaft: Angles, edge: Angles, apart = APART): this {
     const along = at(...shaft).normalize()
@@ -130,6 +141,8 @@ export class Draft implements PersonPose {
   }
 }
 
+// How far behind the grip of a bow its string is.
+const STRING = 0.12
 // How far apart the hands are on the shaft of an axe, at most.
 const APART = 0.4
 
@@ -197,6 +210,17 @@ const whip = (progress: number) => {
   return smoothstep(progress, DRAWN, THROUGH)
 }
 
+// With the second blade, from the other side.
+const slashLeft = (draft: Draft, { progress }: PersonMotion): Draft => {
+  const swing = whip(progress)
+  const turn = lerp(1.75, -1.35, swing)
+  return lunge(draft, 0.6 + swing * 0.4)
+    .turn('torso', 0.22, turn * 0.4)
+    .turn('head', -0.1, -turn * 0.35)
+    .hand('left', sin(turn) * 0.5, lerp(0.42, 0.28, swing), 0.12 + max(0, cos(turn)) * 0.42, 0.7)
+    .hand('right', -0.24, 0.25, 0.2 - swing * 0.25)
+}
+
 const slash = (draft: Draft, { progress, mirrored }: PersonMotion): Draft => {
   const swing = whip(progress)
   const turn = lerp(-1.75, 1.35, mirrored ? 1 - swing : swing)
@@ -242,6 +266,15 @@ const POSES: Record<PersonStance, (draft: Draft, motion: PersonMotion) => Draft>
   },
   slash,
   smash,
+  // Without a bow, thrown from the shoulder.
+  shoot: (draft, { progress }) => {
+    const swing = whip(progress)
+    return lunge(draft, 0.4 + swing * 0.5)
+      .turn('torso', 0.15, lerp(-0.6, 0.4, swing))
+      .turn('head', 0, lerp(0.5, -0.3, swing))
+      .hand('right', lerp(-0.45, -0.05, swing), lerp(0.6, 0.4, swing), lerp(-0.15, 0.52, swing), 0.7)
+      .hand('left', 0.24, 0.3, 0.3 - swing * 0.3)
+  },
   spin: (draft) => lunge(draft, 0.8).turn('torso', 0.12).hand('right', -0.62, 0.36, 0.16, 0.2).hand('left', 0.5, 0.4, 0.1),
   dash: (draft) =>
     draft
@@ -283,8 +316,8 @@ const POSES: Record<PersonStance, (draft: Draft, motion: PersonMotion) => Draft>
 }
 
 // Mown from right to left, as far around as the blow reaches.
-const mow = (draft: Draft, { progress }: PersonMotion): Draft => {
-  const swing = whip(progress)
+const mow = (draft: Draft, { progress, mirrored }: PersonMotion): Draft => {
+  const swing = mirrored ? 1 - whip(progress) : whip(progress)
   const turn = lerp(-1.9, 1.75, swing)
   const twist = turn * 0.5
   const own = turn - twist
@@ -309,7 +342,7 @@ const cleave = (draft: Draft, { progress }: PersonMotion): Draft => {
     )
 }
 
-const AXE_POSES: Partial<typeof POSES> = {
+const SHAFT_POSES: Partial<typeof POSES> = {
   fight: (draft, motion) => {
     const sway = motion.gait === 'still' ? sin(motion.time * 1.7) * 0.015 : sin(motion.phase) * 0.04
     return step(draft, motion).wield([-0.2, 0.2 + sway, 0.36], [-0.8, 0.4, 0.35], [0.2, 0.1, 1])
@@ -320,12 +353,39 @@ const AXE_POSES: Partial<typeof POSES> = {
   dash: (draft, motion) => POSES.dash(draft, motion).wield([-0.2, 0.15, 0.28], [-0.9, 0.15, -0.3], [-0.3, 0, 0.9]),
 }
 
-const posesOf = ({ armed }: Motion) => (armed === 'axe' ? { ...POSES, ...AXE_POSES } : POSES)
+const PAIR_POSES: Partial<typeof POSES> = {
+  slash: (draft, motion) => (motion.mirrored ? slashLeft : slash)(draft, motion),
+}
+
+const BOW_POSES: Partial<typeof POSES> = {
+  fight: (draft, motion) => {
+    const sway = motion.gait === 'still' ? sin(motion.time * 1.7) * 0.015 : sin(motion.phase) * 0.04
+    return step(draft, motion).bend([0.12, 0.2 + sway, 0.36], [-0.35, -0.35, 1], 0)
+  },
+  shoot: (draft, { progress }) => {
+    // Let go when the blow lands, about a third of the way.
+    const drawn = progress < 0.3 ? smoothstep(progress, 0, 0.22) : 1 - smoothstep(progress, 0.3, 0.42)
+    return lunge(draft, 0.3)
+      .turn('torso', 0.04, -0.5)
+      .turn('head', 0, 0.45)
+      .bend([0.2, 0.46, 0.38], [sin(0.5), 0, cos(0.5)], drawn)
+  },
+  spin: (draft) => lunge(draft, 0.8).turn('torso', 0.12).bend([0.12, 0.3, 0.38], [0, 0, 1], 0),
+  dash: (draft, motion) => POSES.dash(draft, motion).bend([0.14, 0.16, 0.34], [-0.5, -0.4, 0.8], 0),
+}
+
+const POSES_WITH: Record<Motion['armed'], typeof POSES> = {
+  rifle: POSES,
+  blade: POSES,
+  pair: { ...POSES, ...PAIR_POSES },
+  shaft: { ...POSES, ...SHAFT_POSES },
+  bow: { ...POSES, ...BOW_POSES },
+}
 
 export const PERSON: Anatomy = {
   joints: JOINTS,
   hip: HIP,
   pace: { still: 0, walk: 4.9, run: 2.7 },
   shadow: { width: 0.55, length: 0.55 },
-  poseOf: (motion: Motion) => posesOf(motion)[motion.stance as PersonStance](new Draft(), motion as PersonMotion),
+  poseOf: (motion: Motion) => POSES_WITH[motion.armed][motion.stance as PersonStance](new Draft(), motion as PersonMotion),
 }

@@ -130,7 +130,7 @@ _Models: `hero`, which stands for the berserker_
 
 Class, starting attributes, special and allowed weapons become plain data, the berserker being the first.
 
-- [ ] Nothing changes in play.
+- [x] Nothing changes in play.
 
 ### 2.2 Play the scout
 
@@ -140,7 +140,7 @@ _Models: `scout`, `daggers`, `sword`_
 
 The scout and their flash across the room, with the daggers or the sword.
 
-- [ ] The scout can be picked from the first run.
+- [x] The scout can be picked from the first run.
 
 ### 2.3 Play the hunter
 
@@ -150,9 +150,9 @@ _Models: `hunter`, `bow`, `daggers`_
 
 The hunter and their fan of arrows, with the bow or the daggers.
 
-- [ ] The hunter can be picked from the first run.
-- [ ] The bow aims by itself, with the same stick and three buttons.
-- [ ] It has a weakness that makes distance worth managing.
+- [x] The hunter can be picked from the first run.
+- [x] The bow aims by itself, with the same stick and three buttons.
+- [x] It has a weakness that makes distance worth managing.
 
 ### 2.4 Play the völva
 
@@ -162,8 +162,8 @@ _Models: `volva`, `rune-staff`, `sword`_
 
 The völva and their circle of runes that hurts and slows, with the rune staff or the sword.
 
-- [ ] The völva can be picked from the first run.
-- [ ] The damage of the staff follows magic.
+- [x] The völva can be picked from the first run.
+- [x] The damage of the staff follows magic.
 
 ### 2.5 Keep classes even
 
@@ -171,7 +171,7 @@ _Needs: 1.11, 2.2, 2.3, 2.4_
 
 The simulated player plays each class in the way it asks for.
 
-- [ ] Classes stay within 25 % of each other on the sampled floors.
+- [x] Classes stay within 25 % of each other on the sampled floors.
 
 ## 3. Equipment
 

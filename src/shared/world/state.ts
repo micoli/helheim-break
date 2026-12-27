@@ -3,10 +3,11 @@ import type { Chance } from '../random.ts'
 import type { EnemyKind } from '../room/schema.ts'
 import type { Attributes } from './attributes.ts'
 import type { BossName } from './bosses.ts'
+import type { ClassName } from './classes.ts'
 import type { Fight } from './fight.ts'
 import type { MoveName } from './rules.ts'
 import type { UpgradeId } from './upgrades.ts'
-import type { WeaponName } from './weapons.ts'
+import type { ArrowLook, Blow, WeaponName } from './weapons.ts'
 
 export interface Body extends Point {
   radius: number
@@ -24,6 +25,7 @@ export type HeroAction =
 
 // What a hero keeps from room to room.
 export interface HeroSheet {
+  class: ClassName
   health: number
   attributes: Attributes
   weapon: WeaponName
@@ -74,6 +76,8 @@ export interface Enemy extends Body {
   struck: number[]
   push: Point
   moving: boolean
+  // The share of it left by what slows them.
+  pace: number
   enraged: boolean
 }
 
@@ -86,10 +90,42 @@ export interface Shot extends Point {
   by: Foe
 }
 
+// Sent by a hero.
+export interface Arrow extends Point {
+  id: number
+  hero: number
+  look: ArrowLook
+  angle: number
+  speed: number
+  range: number
+  flown: number
+  radius: number
+  damage: number
+  push: number
+  weight: number
+  strong: boolean
+  pierces: boolean
+  near?: NonNullable<Blow['arrow']>['near']
+  // Shared by the arrows of a same volley.
+  struck: number[]
+}
+
+// Of runes, on the ground.
+export interface Circle extends Point {
+  id: number
+  hero: number
+  radius: number
+  left: number
+  untilNext: number
+  damage: number
+}
+
 // What happened during a step, for the drawing and the sounds.
 export type GameEvent =
   | { type: 'swing'; hero: number; weapon: WeaponName; blow: number; angle: number; reach: number; half: number; x: number; y: number }
-  | { type: 'special'; hero: number; radius: number; x: number; y: number }
+  | { type: 'special'; kind: 'whirl' | 'fan' | 'runes'; hero: number; radius: number; x: number; y: number }
+  | { type: 'special'; kind: 'flash'; hero: number; radius: number; x: number; y: number; to: Point }
+  | { type: 'pulse'; id: number }
   | { type: 'dash'; hero: number; x: number; y: number }
   | { type: 'enemy-hit'; id: number; damage: number; strong: boolean; critical: boolean; x: number; y: number }
   | { type: 'enemy-died'; id: number; kind: EnemyKind; facing: number; x: number; y: number }
@@ -107,6 +143,8 @@ export interface World {
   heroes: Hero[]
   enemies: Enemy[]
   shots: Shot[]
+  arrows: Arrow[]
+  circles: Circle[]
   // How many waves have appeared.
   waves: number
   untilWave: number

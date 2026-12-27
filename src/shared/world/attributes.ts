@@ -4,7 +4,6 @@ export const ATTRIBUTES = ['strength', 'speed', 'dexterity', 'magic'] as const
 export type Attribute = (typeof ATTRIBUTES)[number]
 export type Attributes = Record<Attribute, number>
 
-export const BERSERKER: Attributes = { strength: 8, speed: 4, dexterity: 4, magic: 4 }
 export const NO_POINTS: Attributes = { strength: 0, speed: 0, dexterity: 0, magic: 0 }
 
 interface Rate {

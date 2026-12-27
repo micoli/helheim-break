@@ -1,11 +1,13 @@
 import { Grid, Heading, Stack, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import { ATTRIBUTES, type Attributes, figuresOf, withPoints } from '../shared/world/attributes.ts'
+import type { ClassName } from '../shared/world/classes.ts'
 import { WEAPONS, type WeaponName } from '../shared/world/weapons.ts'
 import { AttributeCard } from './AttributeCard.tsx'
 
 interface Props {
   attributes: Attributes
+  heroClass: ClassName
   weapon: WeaponName
   // Those tried out, not confirmed yet.
   points: Attributes
@@ -15,7 +17,7 @@ interface Props {
   onChange: (points: Attributes) => void
 }
 
-export const AttributePicker = ({ attributes, weapon, points, left, isOpen, onChange }: Props) => {
+export const AttributePicker = ({ attributes, heroClass, weapon, points, left, isOpen, onChange }: Props) => {
   const before = figuresOf(attributes, WEAPONS[weapon].attribute)
   const after = figuresOf(withPoints(attributes, points), WEAPONS[weapon].attribute)
   return (
@@ -38,6 +40,7 @@ export const AttributePicker = ({ attributes, weapon, points, left, isOpen, onCh
             attribute={attribute}
             value={attributes[attribute]}
             points={points[attribute]}
+            heroClass={heroClass}
             weapon={weapon}
             before={before}
             after={after}

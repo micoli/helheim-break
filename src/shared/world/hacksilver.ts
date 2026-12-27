@@ -12,8 +12,8 @@ const FIGURES = {
 
 export const STARTING_HACKSILVER = 100
 
-// The axe is worth more: it alone interrupts a brute.
-export const WEAPON_PRICES: Record<WeaponName, number> = { sword: 45, axe: 60 }
+// The axe is worth more, since it alone interrupts a brute, and so is what strikes from afar.
+export const WEAPON_PRICES: Record<WeaponName, number> = { sword: 45, axe: 60, daggers: 45, bow: 60, 'rune-staff': 55 }
 
 const on = (floor: number, first: number, growth: number): number => first * (1 + (floor - 1) * growth)
 

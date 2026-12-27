@@ -2,7 +2,9 @@ import { compileRoom, type Room } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import type { Attributes } from '../shared/world/attributes.ts'
 import type { BossName } from '../shared/world/bosses.ts'
-import { SPECIAL, STEP } from '../shared/world/rules.ts'
+import { specialOf } from '../shared/world/cast.ts'
+import type { ClassName } from '../shared/world/classes.ts'
+import { STEP } from '../shared/world/rules.ts'
 import { type DoorOffer, enterRoom, giveReward, goThrough, heldIn, isLastRoom, offersOf, type Run } from '../shared/world/run.ts'
 import type { Foe, GameEvent, World } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
@@ -42,6 +44,7 @@ export interface View {
   special: number
   hacksilver: number
   attributes: Attributes
+  class: ClassName
   weapon: WeaponName
   // Those of the whole run.
   time: number
@@ -265,9 +268,10 @@ export class Play {
       boss: boss?.boss ? { name: boss.boss, health: Math.max(0, Math.round((boss.health / boss.maxHealth) * 200) / 200) } : null,
       dashes: hero.dashes,
       maxDashes: stats.dashes,
-      special: Math.round((1 - hero.specialRecharge / (SPECIAL.recharge * stats.recharge)) * 50) / 50,
+      special: Math.round((1 - hero.specialRecharge / (specialOf(hero).recharge * stats.recharge)) * 50) / 50,
       hacksilver: heldIn(run, world),
       attributes: hero.attributes,
+      class: hero.class,
       weapon: hero.weapon,
       time: Math.floor(run.time + (this.decidedAt ?? world.time)),
       kills: run.kills + world.kills,

@@ -3,10 +3,10 @@ import { loadRun, saveRun } from '../game/save.ts'
 import { T } from '../i18n/texts.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
+import { CLASS_NAMES, CLASSES } from '../shared/world/classes.ts'
 import { type Draft, draftSchema } from '../shared/world/draft.ts'
 import type { ArmedPurchase } from '../shared/world/purchase.ts'
 import { buyHeal, climb, placePoints, type Run, startRun } from '../shared/world/run.ts'
-import { WEAPON_NAMES } from '../shared/world/weapons.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
 import { GameScreen } from './GameScreen.tsx'
@@ -20,13 +20,16 @@ interface Session {
   isTrial: boolean
 }
 
-const isTrial = new URLSearchParams(location.search).has('try')
-// A trial skips the preparation of a run, where the weapon is chosen: `?try&weapon=axe`.
-const trialWeapon = WEAPON_NAMES.find((name) => name === new URLSearchParams(location.search).get('weapon')) ?? 'sword'
+const asked = new URLSearchParams(location.search)
+const isTrial = asked.has('try')
+// A trial skips the preparation of a run, where both are chosen: `?try&class=scout&weapon=sword`.
+const trialClass = CLASS_NAMES.find((name) => name === asked.get('class')) ?? 'berserker'
+const { weapons } = CLASSES[trialClass]
+const trialPurchase = { class: trialClass, weapon: weapons.find((name) => name === asked.get('weapon')) ?? weapons[0] }
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 const trialOf = ({ room, floor }: Draft): Session => {
-  const run = startRun(newSeed(), ROOMS, { weapon: trialWeapon })
+  const run = startRun(newSeed(), ROOMS, trialPurchase)
   return { run: { ...run, rooms: [room.id], floor }, rooms: [room], isTrial: true }
 }
 

@@ -1,42 +1,43 @@
-import { Badge, Frame, Grid, Heading, Icon, type IconName, Stack, StatList, Text } from '../design/index.ts'
+import { Badge, Frame, Heading, Icon, Stack, StatList, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
-import { ATTRIBUTES, BERSERKER } from '../shared/world/attributes.ts'
-import { CLASS_NAMES, type ClassName, PLAYABLE_CLASS } from '../shared/world/classes.ts'
+import { ATTRIBUTES } from '../shared/world/attributes.ts'
+import { CLASS_NAMES, CLASSES, type ClassName } from '../shared/world/classes.ts'
+import { ClassOption } from './ClassOption.tsx'
+import { CLASS_ICONS } from './classIcons.ts'
 
-const ICONS: Record<ClassName, IconName> = { berserker: 'helmet', scout: 'boot', hunter: 'eye', volva: 'whirl' }
+interface Props {
+  chosen: ClassName
+  onChange: (name: ClassName) => void
+}
 
-export const ClassSection = () => (
+export const ClassSection = ({ chosen, onChange }: Props) => (
   <Stack gap={3}>
     <Heading level={2} look="heading">
       {T.classTitle}
     </Heading>
+    <div className="classes" role="group" aria-label={T.classTitle}>
+      {CLASS_NAMES.map((name) => (
+        <ClassOption key={name} name={name} isChosen={name === chosen} onChoose={() => onChange(name)} />
+      ))}
+    </div>
     <Frame className="class" frame="double" size="s">
       <Stack gap={2}>
         <Stack className="offer-head" row gap={2}>
-          <Icon name={ICONS[PLAYABLE_CLASS]} />
+          <Icon name={CLASS_ICONS[chosen]} />
           <Heading level={3} look="label">
-            {T.classes[PLAYABLE_CLASS]}
+            {T.classes[chosen].name}
           </Heading>
           <Badge>{T.classChosen}</Badge>
         </Stack>
-        <Text tone="soft" size="small">
-          {T.berserker}
-        </Text>
-        <StatList stats={ATTRIBUTES.map((attribute) => ({ label: T.attributes[attribute], value: BERSERKER[attribute] }))} />
+        <div role="status">
+          <Text tone="soft" size="small">
+            {T.classes[chosen].text}
+          </Text>
+        </div>
+        <StatList
+          stats={ATTRIBUTES.map((attribute) => ({ label: T.attributes[attribute], value: CLASSES[chosen].attributes[attribute] }))}
+        />
       </Stack>
     </Frame>
-    <Grid className="coming">
-      {CLASS_NAMES.filter((name) => name !== PLAYABLE_CLASS).map((name) => (
-        <Frame key={name} className="coming-class" frame="plain" size="s">
-          <Icon name={ICONS[name]} />
-          <Heading level={3} look="label">
-            {T.classes[name]}
-          </Heading>
-          <Text tone="soft" size="small">
-            {T.comingSoon}
-          </Text>
-        </Frame>
-      ))}
-    </Grid>
   </Stack>
 )

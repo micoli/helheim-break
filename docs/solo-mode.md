@@ -48,7 +48,7 @@ A hero starts with 8 in the main attribute of their class and 4 in the others, t
 
 | Class | Main attribute | Special |
 | --- | --- | --- |
-| Berserker | Strength | a blow all around, as today |
+| Berserker | Strength | a blow all around |
 | Scout | Speed | a flash across the room that hurts everything on its line |
 | Hunter | Dexterity | a fan of arrows |
 | Völva | Magic | a circle of runes on the ground that hurts and slows for a few seconds |
@@ -65,6 +65,8 @@ One weapon at a time. It decides the attack: chain, reach, arc, pace, melee or r
 | Daggers | Dexterity | | open | open | unlock |
 | Bow | Dexterity | | | open | |
 | Rune staff | Magic | | | | open |
+
+Arrows of the bow hurt less up close and stop no one there, so distance has to be kept.
 
 *Open* weapons are there from the first run; the others are unlocked with ashes.
 
@@ -179,10 +181,10 @@ All gifts together at most double the power of a hero. The first stretch can be 
 - At each commit, a fixed sample: each delivered class with typical equipment, on floors 1, 5 and 10 of each delivered stretch.
 - Each night, a full trial: every floor and room with each weapon, and many whole runs. It fails when a goal is missed.
 - The simulated player checks that rooms can be won, that they last 30 to 90 seconds, and that classes stay within 25 % of each other.
-- The 30 to 90 seconds are the average over the rooms of a floor, for each weapon. A single room, larger or smaller than others, may go from 18 to 110.
-- Whole runs: 35 to 60 % are won, nearly none is lost on the first two floors, and most of the others end on floor 5 or later.
+- The 30 to 90 seconds are the average over the rooms of a floor, for each class and weapon. That average may be 25 % above that of the quickest, no more. A single room, larger or smaller than others, may go from 18 to 110.
+- Whole runs: 35 to 60 % are won, with 20 points at most between two classes, nearly none is lost on the first two floors, and most of the others end on floor 5 or later.
 - Hacksilver: half of the runs won end with 400 to 1000 left, and a full heal cannot be bought at every halt.
-- The simulated player is no human. It never tires and sees the whole room, but notices warnings late, and later still when several come at once. It uses its dash only to dodge and never retreats to rest. Its figures compare floors and weapons; how hard the game feels is told by people playing it.
+- The simulated player is no human. It never tires and sees the whole room, but notices warnings late, and later still when several come at once. It uses its dash only to dodge and never retreats to rest, but steps back with the bow when an enemy comes close. Its figures compare floors, classes and weapons; how hard the game feels is told by people playing it.
 
 ## Deliveries
 
