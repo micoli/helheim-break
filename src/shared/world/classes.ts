@@ -21,5 +21,3 @@ export const CLASSES: Record<ClassName, HeroClass> = {
   hunter: { attributes: { ...OTHERS, dexterity: 8 }, special: 'fan', weapons: ['bow', 'daggers'] },
   volva: { attributes: { ...OTHERS, magic: 8 }, special: 'runes', weapons: ['rune-staff', 'sword'] },
 }
-
-export const canUse = (name: ClassName, weapon: WeaponName): boolean => CLASSES[name].weapons.includes(weapon)

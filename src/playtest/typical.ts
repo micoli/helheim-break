@@ -4,10 +4,12 @@ import { CLASS_NAMES, CLASSES, type ClassName } from '../shared/world/classes.ts
 import { EFFECT_IDS, type EffectId, effectOf, effectsFor } from '../shared/world/effects.ts'
 import { COMBINATION_NAMES, COMBINATIONS, type Element, type Trigger } from '../shared/world/elements.ts'
 import { type Equipment, NO_EQUIPMENT, type Piece, SLOTS, type Slot } from '../shared/world/equipment.ts'
+import { NO_GIFTS } from '../shared/world/gifts.ts'
 import type { ArmedPurchase } from '../shared/world/purchase.ts'
 import { HALT, HERO } from '../shared/world/rules.ts'
 import type { HeroSheet } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/stats.ts'
+import { canUse, UNLOCK_IDS, type UnlockId, weaponsOf } from '../shared/world/unlocks.ts'
 import { WEAPONS, type WeaponName } from '../shared/world/weapons.ts'
 
 export interface Loadout {
@@ -15,7 +17,14 @@ export interface Loadout {
   weapon: WeaponName
 }
 
-export const LOADOUTS: readonly Loadout[] = CLASS_NAMES.flatMap((name) => CLASSES[name].weapons.map((weapon) => ({ class: name, weapon })))
+// Weapons to unlock included.
+export const LOADOUTS: readonly Loadout[] = CLASS_NAMES.flatMap((name) =>
+  weaponsOf(name, UNLOCK_IDS).map((weapon) => ({ class: name, weapon })),
+)
+
+// No more than the weapon asks for, as in the first runs of a player.
+export const unlocksFor = ({ class: name, weapon }: Loadout): UnlockId[] =>
+  canUse(name, weapon, []) ? [] : UNLOCK_IDS.filter((id) => canUse(name, weapon, [id]))
 
 export const nameOf = ({ class: name, weapon }: Loadout): string => `${name} with ${weapon}`
 
@@ -29,6 +38,8 @@ const mainOf = ({ attributes }: { attributes: Attributes }): Attribute =>
 const orderOf = ({ class: name, weapon }: Loadout): Attribute[] => {
   const main = mainOf(CLASSES[name])
   const { attribute } = WEAPONS[weapon]
+  // Its own attribute only brings health then.
+  if (attribute !== main && main === 'strength') return [attribute, main, attribute]
   if (attribute !== main) return attribute === 'strength' ? [main, attribute] : [main, attribute, 'strength']
   const others = ATTRIBUTES.filter((each) => each !== main)
   if (main === 'strength') return others.flatMap((other) => [main, other])
@@ -87,7 +98,7 @@ export const KITS: readonly (readonly EffectId[])[] = [
 
 // A hero seldom enters a room with all their health.
 export const typicalSheet = (floor: number, loadout: Loadout, equipment = typicalEquipment(floor)): HeroSheet => {
-  const outfit = { attributes: typicalAttributes(floor, loadout), weapon: loadout.weapon, equipment, items: [] }
+  const outfit = { attributes: typicalAttributes(floor, loadout), gifts: NO_GIFTS, weapon: loadout.weapon, equipment, items: [] }
   const { maxHealth } = statsOf(outfit)
   return { class: loadout.class, health: Math.min(HERO.health, maxHealth), ...outfit, shield: 0, revivesUsed: 0 }
 }

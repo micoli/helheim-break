@@ -3,10 +3,11 @@ import type { RoomJson } from '../shared/room/schema.ts'
 import { ATTRIBUTES } from '../shared/world/attributes.ts'
 import { CLASS_NAMES } from '../shared/world/classes.ts'
 import { EFFECT_IDS } from '../shared/world/effects.ts'
-import { MOST_EFFECTS, OFFERS, WORN_SLOTS } from '../shared/world/equipment.ts'
+import { MOST_EFFECTS, WIDE_OFFERS, WORN_SLOTS } from '../shared/world/equipment.ts'
 import { ITEM_IDS } from '../shared/world/items.ts'
 import { LAST_FLOOR, REWARDS, ROOMS_PER_FLOOR, type Run } from '../shared/world/run.ts'
 import { WEAPON_NAMES } from '../shared/world/weapons.ts'
+import { giftsSchema, unlocksSchema } from './profileSchema.ts'
 
 const KEY = 'helheim-break.run'
 
@@ -18,16 +19,17 @@ const offerSchema = z.union([
 ])
 
 const runSchema: z.ZodType<Run> = z.object({
-  version: z.literal(6),
+  version: z.literal(7),
+  seed: z.number(),
   chance: z.object({ state: z.number() }),
   floor: z.number().int().min(1).max(LAST_FLOOR),
-  rooms: z.array(z.string()).min(1).max(ROOMS_PER_FLOOR),
+  rooms: z.array(z.string()).max(ROOMS_PER_FLOOR),
   before: z.array(z.string()).max(ROOMS_PER_FLOOR),
   reward: z.enum(REWARDS).nullable(),
   halt: z
     .object({
       points: z.number().int().min(0),
-      offers: z.array(offerSchema.nullable()).max(OFFERS),
+      offers: z.array(offerSchema.nullable()).max(WIDE_OFFERS),
       redraws: z.number().int().min(0),
     })
     .nullable(),
@@ -37,6 +39,7 @@ const runSchema: z.ZodType<Run> = z.object({
         class: z.enum(CLASS_NAMES),
         health: z.number().positive(),
         attributes: z.record(z.enum(ATTRIBUTES), z.number().int().min(0)),
+        gifts: giftsSchema,
         weapon: z.enum(WEAPON_NAMES),
         equipment: z.object({
           weapon: pieceSchema,
@@ -51,6 +54,8 @@ const runSchema: z.ZodType<Run> = z.object({
     )
     .min(1),
   hacksilver: z.number().int().min(0),
+  unlocks: unlocksSchema,
+  freeRedraws: z.number().int().min(0),
   time: z.number(),
   kills: z.number(),
 })

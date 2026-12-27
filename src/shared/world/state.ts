@@ -7,6 +7,7 @@ import type { ClassName } from './classes.ts'
 import type { CombinationName, Element, Trigger } from './elements.ts'
 import type { Equipment } from './equipment.ts'
 import type { Fight } from './fight.ts'
+import type { Gifts } from './gifts.ts'
 import type { ItemId } from './items.ts'
 import type { MoveName } from './rules.ts'
 import type { ArrowLook, Blow, WeaponName } from './weapons.ts'
@@ -30,6 +31,8 @@ export interface HeroSheet {
   class: ClassName
   health: number
   attributes: Attributes
+  // Those held when the run started.
+  gifts: Gifts
   weapon: WeaponName
   equipment: Equipment
   // Those of this floor, the same one possibly several times.

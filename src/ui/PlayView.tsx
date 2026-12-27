@@ -12,13 +12,14 @@ interface Props {
   play: Play
   speaker: Speaker
   isTrial: boolean
+  ashes: number
   onAgain: () => void
   onQuit: () => void
 }
 
 const endingOf = (phase: Phase): Ending | null => (phase === 'won' || phase === 'lost' || phase === 'abandoned' ? phase : null)
 
-export const PlayView = ({ play, speaker, isTrial, onAgain, onQuit }: Props) => {
+export const PlayView = ({ play, speaker, isTrial, ashes, onAgain, onQuit }: Props) => {
   const view = useSyncExternalStore(play.subscribe, play.view)
   const { phase, paused } = view
   const ending = endingOf(phase)
@@ -39,7 +40,7 @@ export const PlayView = ({ play, speaker, isTrial, onAgain, onQuit }: Props) => 
           onQuit={onQuit}
         />
       )}
-      {ending && <Summary view={view} ending={ending} isTrial={isTrial} onAgain={onAgain} onQuit={onQuit} />}
+      {ending && <Summary view={view} ending={ending} isTrial={isTrial} ashes={ashes} onAgain={onAgain} onQuit={onQuit} />}
     </>
   )
 }

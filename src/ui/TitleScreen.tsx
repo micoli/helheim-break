@@ -5,13 +5,14 @@ import { placeOfRun } from './placeText.ts'
 
 interface Props {
   saved: Run | null
+  startLabel: string
   message: string
   canStart: boolean
   onStart: () => void
   onResume: () => void
 }
 
-export const TitleScreen = ({ saved, message, canStart, onStart, onResume }: Props) => (
+export const TitleScreen = ({ saved, startLabel, message, canStart, onStart, onResume }: Props) => (
   <main className="title">
     <Heading level={1}>{T.title}</Heading>
     <Text tone="soft">{message || T.tagline}</Text>
@@ -22,7 +23,7 @@ export const TitleScreen = ({ saved, message, canStart, onStart, onResume }: Pro
         </Button>
       )}
       <Button look={saved ? 'secondary' : 'primary'} disabled={!canStart} onClick={onStart}>
-        {T.start}
+        {startLabel}
       </Button>
     </Stack>
     <Text className="keys" tone="muted" size="small">

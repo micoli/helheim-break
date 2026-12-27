@@ -16,6 +16,7 @@ import {
   goThrough,
   heldIn,
   isChestReached,
+  isFloorDone,
   isLastRoom,
   offersOf,
   openChest,
@@ -83,6 +84,8 @@ export interface PlayOptions {
   speaker: Speaker
   // Stays the same from a render to the next.
   onHalt: (run: Run) => void
+  // As soon as the last fight of a floor is won, so that closing the game loses nothing. Stays the same as well.
+  onFloorWon: (run: Run) => void
   // A room tried from the editor is neither saved nor followed by another.
   isTrial: boolean
 }
@@ -216,9 +219,16 @@ export class Play {
     const intent = this.phase === 'choice' ? IDLE : this.controls.intent(world.heroes[0]!, (pointer) => this.stage.groundAt(pointer))
     stepWorld(world, this.room, [intent])
     if (this.isDecided) this.decidedAt ??= world.time
+    if (world.events.some(({ type }) => type === 'cleared')) this.settle()
     this.stage.tell(world.events)
     this.options.speaker.tell(world.events)
     for (const event of world.events) this.frozen = Math.max(this.frozen, freezeOf(event))
+  }
+
+  private settle(): void {
+    if (this.options.isTrial || !isFloorDone(this.run)) return
+    this.options.onFloorWon(this.run)
+    if (this.isLast) this.forget()
   }
 
   private followPhase(): void {

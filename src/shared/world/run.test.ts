@@ -110,8 +110,8 @@ describe('a run', () => {
   })
 
   it('may start without anything left, but not with a purchase too dear', () => {
-    expect(startRun(5, ROOMS, SWORD, WEAPON_PRICES.sword).hacksilver).toBe(0)
-    expect(() => startRun(5, ROOMS, SWORD, WEAPON_PRICES.sword - 1)).toThrow()
+    expect(startRun(5, ROOMS, SWORD, { hacksilver: WEAPON_PRICES.sword }).hacksilver).toBe(0)
+    expect(() => startRun(5, ROOMS, SWORD, { hacksilver: WEAPON_PRICES.sword - 1 })).toThrow()
   })
 
   it('keeps the weapon of its start', () => {

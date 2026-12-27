@@ -750,3 +750,135 @@ body,
     width: min(44vw, calc(100vw - 424px - 2 * env(safe-area-inset-right)));
   }
 }
+.refuge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-page);
+}
+.refuge-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.refuge-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  justify-content: space-between;
+  min-height: 0;
+  padding: var(--page-top) var(--page-right) var(--space-4) var(--page-left);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.refuge .halt-actions {
+  position: relative;
+}
+.refuge-title {
+  align-items: center;
+  text-align: center;
+  text-shadow: 0 2px 8px #000;
+}
+.refuge-places {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+}
+.refuge-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+.refuge-tiles > button {
+  grid-template-columns: 1fr;
+  row-gap: var(--space-1);
+  justify-items: center;
+  min-height: 0;
+  padding: var(--space-3) var(--space-1);
+  text-align: center;
+}
+.refuge-tiles strong {
+  font-size: var(--size-small);
+}
+/* Shortened to its title where there is no room, the place itself saying the rest. */
+@media (max-width: 700px), (max-height: 500px) {
+  .refuge-tiles strong + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .refuge-tiles > button {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    padding: var(--space-2);
+  }
+  .refuge-tiles strong {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}
+.ashes {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--warning);
+}
+.ashes-line {
+  position: sticky;
+  top: calc(var(--page-top) * -1);
+  z-index: 1;
+  padding: var(--space-2) 0;
+  text-align: center;
+  background: var(--surface-sunken);
+  border-bottom: 1px solid var(--line);
+}
+.flicker,
+.flames {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 1.3s infinite alternate ease-in-out;
+}
+.flicker {
+  transform-origin: center;
+  animation-duration: 2.1s;
+}
+@keyframes flicker {
+  from {
+    transform: scale(1, 0.95);
+  }
+  40% {
+    transform: scale(0.97, 1.05);
+  }
+  to {
+    transform: scale(1.03, 1);
+  }
+}
+.speck {
+  opacity: 0;
+  animation: drift 7s infinite linear;
+}
+@keyframes drift {
+  15% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), -260px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flicker,
+  .flames,
+  .speck {
+    animation: none;
+  }
+}

@@ -118,7 +118,7 @@ Two moneys that never pay for the same things ([0006](adr/0006-hacksilver-and-as
 
 - A run starts with 100 hacksilver, whatever the class. A simple weapon costs 40 to 70 and another simple piece 20 to 40. The weapon is mandatory, and what is left is kept.
 - Doors show the reward of the next room: hacksilver, a heal, or one floor item picked among three.
-- Ashes are credited at the end of each floor, so that closing the game loses none.
+- Ashes are credited as soon as the last fight of a floor is won, so that closing the game loses none.
 
 ### The halt
 
@@ -169,8 +169,10 @@ An illustrated screen, not a place to walk through. The player talks to its resi
 Ashes buy:
 
 - **Gifts**: health, starting attributes, a second dash, one revival per run.
-- **Unlocks**: weapons, effects and floor items.
+- **Unlocks**: the spear, the daggers for the völva, four effects (riposte, leech, double dash, revival) and three floor items (storm rune, Fenrir's claw, Sleipnir's shoe).
 - **Comfort**: more starting hacksilver, new draws of the offers at halts.
+
+A gate that skips stretches first leads to a halt, where the hero places 20 points per stretch skipped and spends 60 % of the hacksilver usually won on the way, in a shop of eight offers. Skipped floors give no ashes.
 
 The four classes can be played from the first run, each with two weapons. None has to be unlocked.
 

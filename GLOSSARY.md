@@ -126,6 +126,14 @@ _Avoid_: Upgrade, talent, perk
 A weapon, an effect or a floor item that ashes make available to later runs.
 _Avoid_: Purchase, discovery
 
+**Comfort**:
+A lasting ease bought with ashes, which makes no hero stronger by itself: more starting hacksilver, or free new draws of the offers.
+_Avoid_: Convenience, bonus
+
+**Profile**:
+All that outlives a run: ashes, gifts, unlocks, comfort and open gates. It can be saved to a file.
+_Avoid_: Account, save, progress
+
 ### Fight
 
 **Player**:

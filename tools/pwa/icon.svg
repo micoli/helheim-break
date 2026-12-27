@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Helheim break</title>
+  <defs>
+    <radialGradient id="night" cx="50%" cy="62%" r="75%">
+      <stop stop-color="#2b5160" />
+      <stop offset="0.55" stop-color="#14222c" />
+      <stop offset="1" stop-color="#08090b" />
+    </radialGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ebcb94" />
+      <stop offset="1" stop-color="#a67c48" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H512V512H0Z" fill="url(#night)" />
+  <!-- The rune Hagalaz, first letter of Helheim, broken by a flame. -->
+  <path d="M172 206L340 306" stroke="#cfa568" stroke-width="36" />
+  <path d="M172 112V400M340 112V400" stroke="url(#gold)" stroke-width="40" />
+  <path d="M256 150C270 206 316 224 312 288C309 330 286 348 256 348S203 330 200 288C198 254 220 240 228 210C240 222 246 230 251 240C262 212 260 180 256 150Z" fill="#ff7a2e" stroke="#14222c" stroke-width="12" />
+  <path d="M259 236C266 264 288 274 285 304C283 325 272 334 256 334S230 325 228 304C227 288 238 280 243 266C250 272 252 278 254 284C260 270 261 254 259 236Z" fill="#ffc55c" />
+</svg>

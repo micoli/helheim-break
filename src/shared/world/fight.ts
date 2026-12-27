@@ -56,7 +56,7 @@ const MIXES: readonly Mix[] = [
 
 const grown = (floor: number, rate: number) => 1 + (floor - 1) * rate
 
-const budgetOf = (floor: number): number => {
+export const budgetOf = (floor: number): number => {
   const share = Math.min(1, (floor - 1) / (BUDGET.until - 1))
   return BUDGET.first + (BUDGET.most - BUDGET.first) * share
 }

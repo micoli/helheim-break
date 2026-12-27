@@ -1,4 +1,3 @@
-import { type Chance, shuffled } from '../random.ts'
 import type { Power } from './effects.ts'
 import type { Hero } from './state.ts'
 
@@ -35,8 +34,6 @@ export const ITEM_IDS = Object.keys(ITEMS) as [ItemId, ...ItemId[]]
 export const ITEM_CHOICES = 3
 
 export const itemOf = (id: ItemId): FloorItem => ITEMS[id]
-
-export const drawItems = (chance: Chance, count: number): ItemId[] => shuffled(chance, ITEM_IDS).slice(0, count)
 
 // Acts at once, and adds up with those already held, itself included.
 export const takeItem = (hero: Pick<Hero, 'items' | 'shield'>, id: ItemId): void => {

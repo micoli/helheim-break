@@ -1,7 +1,7 @@
 import type { WeaponName } from '../shared/world/weapons.ts'
 
 interface BlowLook {
-  gesture: 'slash' | 'smash' | 'shoot'
+  gesture: 'slash' | 'smash' | 'thrust' | 'shoot'
   // From left to right.
   mirrored: boolean
   // The mark left in the air, from this share of the reach outwards. None for what is sent.
@@ -18,6 +18,7 @@ interface Arm {
 const slash = { gesture: 'slash', mirrored: false, trail: { inner: 0.55, color: 0xd8ecff, lasts: 0.18 }, shake: 0 } as const
 const stab = { ...slash, trail: { inner: 0.45, color: 0xc8ffe0, lasts: 0.13 } } as const
 const shot = { gesture: 'shoot', mirrored: false, trail: null, shake: 0 } as const
+const thrust = { ...slash, gesture: 'thrust', trail: { inner: 0.4, color: 0xd9f2c4, lasts: 0.15 } } as const
 const sweep = { ...slash, trail: { inner: 0.6, color: 0xb9a6ff, lasts: 0.22 } } as const
 
 export const ARMS: Record<WeaponName, Arm> = {
@@ -41,4 +42,5 @@ export const ARMS: Record<WeaponName, Arm> = {
     held: 'shaft',
     blows: [sweep, { ...sweep, mirrored: true }, { gesture: 'smash', mirrored: false, trail: null, shake: 0.08 }],
   },
+  spear: { held: 'shaft', blows: [thrust, thrust, { ...thrust, trail: { ...thrust.trail, color: 0xffe08a }, shake: 0.06 }] },
 }

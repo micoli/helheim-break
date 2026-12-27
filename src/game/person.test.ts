@@ -28,12 +28,12 @@ const gapsOf = (stance: PersonStance, more: Partial<Motion> = {}, to: 'shaft' | 
   })
 }
 
-describe('a two-handed axe or a staff', () => {
+describe('a two-handed axe, a staff or a spear', () => {
   it('stays in both hands, at rest, on the move and all along its blows', () => {
     for (const gait of ['still', 'run'] satisfies Gait[])
       for (let phase = 0; phase < 6.3; phase += 0.5)
         for (const gap of gapsOf('fight', { gait, phase })) expect(gap, `${gait} ${phase}`).toBeLessThan(0.05)
-    for (const stance of ['slash', 'smash', 'spin', 'dash'] as const)
+    for (const stance of ['slash', 'smash', 'thrust', 'spin', 'dash'] as const)
       for (let progress = 0; progress <= 1; progress += 0.05)
         for (const mirrored of [false, true])
           for (const gap of gapsOf(stance, { progress, mirrored })) expect(gap, `${stance} ${progress}`).toBeLessThan(0.05)

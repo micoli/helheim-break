@@ -4,7 +4,7 @@ import { T } from '../i18n/texts.ts'
 import { type Attributes, NO_POINTS, pointsIn } from '../shared/world/attributes.ts'
 import type { Slot } from '../shared/world/equipment.ts'
 import { HALT } from '../shared/world/rules.ts'
-import type { Run } from '../shared/world/run.ts'
+import { isAtGate, type Run } from '../shared/world/run.ts'
 import { statsOf } from '../shared/world/stats.ts'
 import { AttributePicker } from './AttributePicker.tsx'
 import { percent } from './figureText.ts'
@@ -28,6 +28,7 @@ interface Props {
 export const HaltScreen = ({ run, onPlace, onHeal, onBuy, onRedraw, onUpgrade, onClimb, onQuit }: Props) => {
   const { floor, halt, hacksilver } = run
   const hero = run.heroes[0]!
+  const isGate = isAtGate(run)
   const held = halt?.points ?? 0
   const [points, setPoints] = useState(NO_POINTS)
   const left = held - pointsIn(points)
@@ -37,8 +38,8 @@ export const HaltScreen = ({ run, onPlace, onHeal, onBuy, onRedraw, onUpgrade, o
   }
   return (
     <ScrollScreen
-      title={T.halt}
-      subtitle={T.floorDone(floor)}
+      title={isGate ? T.gateHalt : T.halt}
+      subtitle={isGate ? T.gateNote(floor + 1) : T.floorDone(floor)}
       actions={
         held > 0 ? (
           <Button look="primary" disabled={left > 0} onClick={confirm}>
@@ -53,9 +54,11 @@ export const HaltScreen = ({ run, onPlace, onHeal, onBuy, onRedraw, onUpgrade, o
     >
       <Stack gap={2}>
         <Meter label={T.health} value={Math.ceil(hero.health)} max={statsOf(hero).maxHealth} tone="health" detailed />
-        <Text tone="soft" size="small">
-          {T.rested(percent(HALT.heal))}
-        </Text>
+        {!isGate && (
+          <Text tone="soft" size="small">
+            {T.rested(percent(HALT.heal))}
+          </Text>
+        )}
       </Stack>
       <AttributePicker hero={hero} points={points} left={left} isOpen={held > 0} onChange={setPoints} />
       <Stack gap={3}>

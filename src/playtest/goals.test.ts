@@ -5,7 +5,7 @@ import { startRun } from '../shared/world/run.ts'
 import type { Climb } from './climber.ts'
 import { figuresOfRuns, problemsOfFights, problemsOfKits, problemsOfRuns } from './goals.ts'
 import type { KitTrial, Trial } from './trial.ts'
-import { LOADOUTS, type Loadout, purchaseOf } from './typical.ts'
+import { LOADOUTS, type Loadout, purchaseOf, unlocksFor } from './typical.ts'
 
 const fight = (trial: Partial<Trial>): Trial => ({
   room: 'a',
@@ -26,7 +26,7 @@ const climb = (loadout: Loadout, won: boolean, floor: number, halts: Climb['halt
   won,
   silverDoors: 1,
   halts,
-  run: { ...startRun(1, ROOMS, purchaseOf(loadout)), floor, hacksilver: 700 },
+  run: { ...startRun(1, ROOMS, purchaseOf(loadout), { unlocks: unlocksFor(loadout) }), floor, hacksilver: 700 },
 })
 const halt = (held: number, bought: boolean, spent = 0, deals = 2): Climb['halts'][number] => ({
   floor: 1,

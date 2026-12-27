@@ -10,6 +10,7 @@ interface Props {
   view: View
   ending: Ending
   isTrial: boolean
+  ashes: number
   onAgain: () => void
   onQuit: () => void
 }
@@ -25,7 +26,7 @@ const storyOf = ({ floor, slainBy }: View, ending: Ending, isTrial: boolean): st
 }
 
 // Its body is a list of sections that scrolls above the way on.
-export const Summary = ({ view, ending, isTrial, onAgain, onQuit }: Props) => {
+export const Summary = ({ view, ending, isTrial, ashes, onAgain, onQuit }: Props) => {
   const { floor, room, isBossRoom, time, kills, attributes, class: name, weapon } = view
   const story = storyOf(view, ending, isTrial)
   return (
@@ -47,6 +48,7 @@ export const Summary = ({ view, ending, isTrial, onAgain, onQuit }: Props) => {
               stats={[
                 { label: T.time, value: clock(time) },
                 { label: T.kills, value: amount(kills) },
+                ...(isTrial ? [] : [{ label: T.ashesEarned, value: amount(ashes) }]),
               ]}
             />
             {!isTrial && (
@@ -70,7 +72,7 @@ export const Summary = ({ view, ending, isTrial, onAgain, onQuit }: Props) => {
       </div>
       <Stack className="summary-actions" row gap={3}>
         <Button look="primary" onClick={onAgain}>
-          {T.again}
+          {isTrial ? T.again : T.enterRefuge}
         </Button>
         <Button onClick={onQuit}>{T.quit}</Button>
       </Stack>

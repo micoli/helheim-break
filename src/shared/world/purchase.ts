@@ -1,6 +1,7 @@
-import { type ClassName, canUse } from './classes.ts'
+import type { ClassName } from './classes.ts'
 import { type Equipment, NO_EQUIPMENT, simplePiece, type WornSlot } from './equipment.ts'
 import { SIMPLE_PRICES, WEAPON_PRICES } from './hacksilver.ts'
+import { canUse, type UnlockId } from './unlocks.ts'
 import type { WeaponName } from './weapons.ts'
 
 // Who the hero is and what they buy before a run, free to change until it starts.
@@ -16,9 +17,9 @@ export type ArmedPurchase = Purchase & { weapon: WeaponName }
 export const NO_PURCHASE: Purchase = { class: 'berserker', weapon: null, worn: [] }
 
 // What the new class cannot use is given back.
-export const withClass = ({ weapon, worn }: Purchase, name: ClassName): Purchase => ({
+export const withClass = ({ weapon, worn }: Purchase, name: ClassName, unlocks: readonly UnlockId[] = []): Purchase => ({
   class: name,
-  weapon: weapon && canUse(name, weapon) ? weapon : null,
+  weapon: weapon && canUse(name, weapon, unlocks) ? weapon : null,
   worn,
 })
 

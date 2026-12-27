@@ -1,7 +1,7 @@
 import { Button, Frame, Grid, Heading, Stack, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import type { Run } from '../shared/world/run.ts'
-import { redrawCostOf } from '../shared/world/shop.ts'
+import { freeRedrawsLeft, redrawCostOf } from '../shared/world/shop.ts'
 import { amount } from './figureText.ts'
 import { PieceOffer } from './PieceOffer.tsx'
 
@@ -14,6 +14,7 @@ interface Props {
 export const Stall = ({ run, onBuy, onRedraw }: Props) => {
   const { halt, heroes, hacksilver } = run
   const price = redrawCostOf(run)
+  const free = freeRedrawsLeft(run)
   return (
     <Stack gap={3}>
       <Heading level={2} look="heading">
@@ -35,7 +36,7 @@ export const Stall = ({ run, onBuy, onRedraw }: Props) => {
       </Grid>
       <Stack className="redraw" row gap={3}>
         <Text tone="soft" size="small">
-          {T.price(amount(price))}. {T.redrawNote}
+          {free ? T.freeRedraws(free) : `${T.price(amount(price))}. ${T.redrawNote}`}
         </Text>
         <Button disabled={price > hacksilver} onClick={onRedraw}>
           {price > hacksilver ? T.missing(amount(price - hacksilver)) : T.redraw}

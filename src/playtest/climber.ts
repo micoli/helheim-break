@@ -24,7 +24,7 @@ import type { HeroSheet } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/stats.ts'
 import { playRoom } from './bot.ts'
 import { spend } from './buyer.ts'
-import { type Loadout, purchaseOf, typicalAttributes } from './typical.ts'
+import { type Loadout, purchaseOf, typicalAttributes, unlocksFor } from './typical.ts'
 
 // Below this share of their health, a hero takes the heal of a door, or buys one.
 const HURT = { door: 0.7, halt: 0.7 }
@@ -53,7 +53,7 @@ const choose = (offers: (DoorOffer | null)[], share: number): DoorOffer => {
 
 // A whole run of the simulated player, through the very steps of the game.
 export const playRun = (seed: number, loadout: Loadout, stock: readonly RoomJson[]): Climb => {
-  let run = startRun(seed, stock, purchaseOf(loadout))
+  let run = startRun(seed, stock, purchaseOf(loadout), { unlocks: unlocksFor(loadout) })
   const taken: DoorOffer[] = []
   const halts: Climb['halts'] = []
   let spent = 0
