@@ -4,6 +4,8 @@ import { distanceToSegment } from '../geometry/segment.ts'
 import { type Chance, shuffled } from '../random.ts'
 import type { Room } from '../room/compile.ts'
 import { ENEMY_KINDS } from '../room/schema.ts'
+import { stepArrows } from './arrows.ts'
+import { stepCircles } from './circles.ts'
 import { createEnemy, stepEnemies } from './enemy.ts'
 import type { Fight } from './fight.ts'
 import { hurtHero, isUntouchable } from './harm.ts'
@@ -22,6 +24,8 @@ export const createWorld = (heroes: Hero[], fight: Fight, chance: Chance): World
   heroes,
   enemies: [],
   shots: [],
+  arrows: [],
+  circles: [],
   waves: 0,
   untilWave: FIRST_WAVE,
   phase: 'fight',
@@ -77,6 +81,8 @@ export const stepWorld = (world: World, room: Room, intents: readonly Intent[]):
   world.events = []
   world.time += STEP
   world.heroes.forEach((_, index) => stepHero(world, room, index, intents[index] ?? IDLE))
+  stepArrows(world, room)
+  stepCircles(world)
   if (world.phase !== 'fight') return
   stepEnemies(world, room)
   stepShots(world, room)

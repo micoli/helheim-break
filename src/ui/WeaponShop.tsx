@@ -1,7 +1,7 @@
 import { Grid, Stack } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
+import { CLASSES } from '../shared/world/classes.ts'
 import { costOf, type Purchase } from '../shared/world/purchase.ts'
-import { WEAPON_NAMES } from '../shared/world/weapons.ts'
 import { ShopHeading } from './ShopHeading.tsx'
 import { WeaponOffer } from './WeaponOffer.tsx'
 
@@ -16,7 +16,7 @@ export const WeaponShop = ({ hacksilver, purchase, onChange }: Props) => (
   <Stack gap={3}>
     <ShopHeading title={T.firstWeapon} hacksilver={hacksilver - costOf(purchase)} />
     <Grid min={300}>
-      {WEAPON_NAMES.map((weapon) => (
+      {CLASSES[purchase.class].weapons.map((weapon) => (
         <WeaponOffer
           key={weapon}
           weapon={weapon}

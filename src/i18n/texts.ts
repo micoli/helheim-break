@@ -21,11 +21,9 @@ interface Texts {
   preparation: string
   preparationNote: string
   classTitle: string
-  classes: Record<ClassName, string>
-  classChosen: string
   // Their way to fight, and their special.
-  berserker: string
-  comingSoon: string
+  classes: Record<ClassName, { name: string; text: string }>
+  classChosen: string
   firstWeapon: string
   weapons: Record<WeaponName, { name: string; text: string }>
   weaponChosen: string
@@ -108,16 +106,25 @@ const fr: Texts = {
   giveUpWarning: 'Elle prendra fin ici, comme après une mort, et ne pourra pas être reprise.',
   keepFighting: 'Continuer',
   preparation: 'Préparation',
-  preparationNote: "Choisissez votre première arme : ce qu'il vous reste d'argent haché vous suivra.",
+  preparationNote: "Choisissez votre classe et sa première arme : ce qu'il vous reste d'argent haché vous suivra.",
   classTitle: 'Classe',
-  classes: { berserker: 'Berserker', scout: 'Éclaireur', hunter: 'Chasseur', volva: 'Völva' },
+  classes: {
+    berserker: { name: 'Berserker', text: 'Robuste, au plus près des ennemis. Spéciale : un coup qui frappe tout autour.' },
+    scout: { name: 'Éclaireur', text: 'Vif et insaisissable. Spéciale : un éclair qui traverse la salle et blesse tout sur sa ligne.' },
+    hunter: { name: 'Chasseur', text: 'Précis, souvent critique, à bonne distance. Spéciale : un éventail de flèches qui transpercent.' },
+    volva: { name: 'Völva', text: 'Magicienne des runes. Spéciale : un cercle au sol qui blesse et ralentit pendant quelques secondes.' },
+  },
   classChosen: 'Choisi',
-  berserker: 'Robuste, au plus près des ennemis. Spéciale : un coup qui frappe tout autour.',
-  comingSoon: 'Bientôt',
   firstWeapon: 'Première arme',
   weapons: {
     sword: { name: 'Épée', text: 'Rapide : trois coups enchaînés, qui laissent rarement à découvert.' },
     axe: { name: 'Hache à deux mains', text: 'Lente et puissante : elle fauche de loin, et son second coup interrompt même les brutes.' },
+    daggers: { name: 'Dagues', text: 'Les plus rapides, au contact. Leur troisième coup repousse et interrompt même les brutes.' },
+    bow: {
+      name: 'Arc',
+      text: "Vise seul, à distance ; sa troisième flèche transperce et interrompt. De près, ses flèches blessent moins et n'arrêtent personne.",
+    },
+    'rune-staff': { name: 'Bâton runique', text: 'Deux larges balayages, puis une rune qui traverse tous les ennemis devant vous.' },
   },
   weaponChosen: 'Choisie',
   weaponNeeded: 'Choisissez une arme',
@@ -233,16 +240,25 @@ const en: Texts = {
   giveUpWarning: 'It will end here, as after a death, and cannot be resumed.',
   keepFighting: 'Keep going',
   preparation: 'Preparation',
-  preparationNote: 'Choose your first weapon: the hacksilver left goes with you.',
+  preparationNote: 'Choose your class and its first weapon: the hacksilver left goes with you.',
   classTitle: 'Class',
-  classes: { berserker: 'Berserker', scout: 'Scout', hunter: 'Hunter', volva: 'Völva' },
+  classes: {
+    berserker: { name: 'Berserker', text: 'Sturdy, and up close with enemies. Special: a blow that strikes all around.' },
+    scout: { name: 'Scout', text: 'Swift and hard to catch. Special: a flash across the room that hurts everything on its line.' },
+    hunter: { name: 'Hunter', text: 'Accurate, often critical, at a good distance. Special: a fan of piercing arrows.' },
+    volva: { name: 'Völva', text: 'Wields the magic of runes. Special: a circle on the ground that hurts and slows for a few seconds.' },
+  },
   classChosen: 'Chosen',
-  berserker: 'Sturdy, and up close with enemies. Special: a blow that strikes all around.',
-  comingSoon: 'Coming soon',
   firstWeapon: 'First weapon',
   weapons: {
     sword: { name: 'Sword', text: 'Quick: a chain of three blows that seldom leaves you open.' },
     axe: { name: 'Two-handed axe', text: 'Slow and strong: it mows from afar, and its second blow interrupts even brutes.' },
+    daggers: { name: 'Daggers', text: 'The quickest, up close. Their third blow pushes away and interrupts even brutes.' },
+    bow: {
+      name: 'Bow',
+      text: 'Aims by itself, at a distance; its third arrow pierces and interrupts. Up close, arrows hurt less and stop no one.',
+    },
+    'rune-staff': { name: 'Rune staff', text: 'Two wide sweeps, then a rune that goes through every enemy ahead.' },
   },
   weaponChosen: 'Chosen',
   weaponNeeded: 'Choose a weapon',

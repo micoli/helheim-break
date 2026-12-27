@@ -4,19 +4,19 @@ import { resolve } from 'node:path'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { type Climb, playRun } from '../../src/playtest/climber.ts'
 import { problemsOfFights, problemsOfRuns } from '../../src/playtest/goals.ts'
-import { type Trial, tryWeapons } from '../../src/playtest/trial.ts'
+import { type Trial, tryLoadouts } from '../../src/playtest/trial.ts'
+import { LOADOUTS, type Loadout } from '../../src/playtest/typical.ts'
 import { compileRoom } from '../../src/shared/room/compile.ts'
 import { type RoomKind, roomSchema } from '../../src/shared/room/schema.ts'
 import { BOSS_FLOOR } from '../../src/shared/world/fight.ts'
-import { WEAPON_NAMES, type WeaponName } from '../../src/shared/world/weapons.ts'
 import { reportOf } from './report.ts'
 
 const DIR = resolve(import.meta.dirname, '../../src/shared/room/rooms')
-const RUNS = 80
+const RUNS = 30
 // There is a single boss room, so it is tried several times.
 const BOSS_ROUNDS = 20
 
-type Job = { floor: number; room: string; round: number } | { seed: number; weapon: WeaponName }
+type Job = { floor: number; room: string; round: number; loadout: Loadout } | { seed: number; loadout: Loadout }
 type Result = { trials: Trial[] } | { climb: Climb }
 
 const stock = readdirSync(DIR)
@@ -26,8 +26,8 @@ const stock = readdirSync(DIR)
 const roomsOf = (kind: RoomKind): string[] => stock.filter((room) => room.kind === kind).map(({ id }) => id)
 
 const carryOut = (job: Job): Result => {
-  if ('seed' in job) return { climb: playRun(job.seed, job.weapon, stock) }
-  return { trials: tryWeapons(compileRoom(stock.find(({ id }) => id === job.room)!), job.floor, job.round) }
+  if ('seed' in job) return { climb: playRun(job.seed, job.loadout, stock) }
+  return { trials: tryLoadouts(compileRoom(stock.find(({ id }) => id === job.room)!), job.floor, job.round, [job.loadout]) }
 }
 
 const jobsOf = (runs: number): Job[] => {
@@ -35,9 +35,11 @@ const jobsOf = (runs: number): Job[] => {
   const seeds = Array.from({ length: runs }, (_, i) => i + 1)
   return [
     // The longest first, so that no thread ends long after the others.
-    ...seeds.flatMap((seed) => WEAPON_NAMES.map((weapon) => ({ seed, weapon }))),
-    ...floors.flatMap((floor) => roomsOf('fight').map((room) => ({ floor, room, round: 0 }))),
-    ...Array.from({ length: BOSS_ROUNDS }, (_, round) => roomsOf('boss').map((room) => ({ floor: BOSS_FLOOR, room, round }))).flat(),
+    ...seeds.flatMap((seed) => LOADOUTS.map((loadout) => ({ seed, loadout }))),
+    ...floors.flatMap((floor) => roomsOf('fight').flatMap((room) => LOADOUTS.map((loadout) => ({ floor, room, round: 0, loadout })))),
+    ...Array.from({ length: BOSS_ROUNDS }, (_, round) =>
+      roomsOf('boss').flatMap((room) => LOADOUTS.map((loadout) => ({ floor: BOSS_FLOOR, room, round, loadout }))),
+    ).flat(),
   ]
 }
 
@@ -67,7 +69,7 @@ if (isMainThread) {
   const runs = Number(process.argv[2] ?? RUNS)
   const threads = Number(process.argv[3] ?? availableParallelism())
   if (![runs, threads].every((value) => Number.isInteger(value) && value > 0))
-    throw new Error('usage: npm run playtest -- [runs with each weapon] [threads]')
+    throw new Error('usage: npm run playtest -- [runs with each class and weapon] [threads]')
   const results = await work(jobsOf(runs), threads)
   const trials = results.flatMap((result) => ('trials' in result ? result.trials : []))
   const climbs = results.flatMap((result) => ('climb' in result ? [result.climb] : []))

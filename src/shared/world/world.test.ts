@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { compileRoom, type Room } from '../room/compile.ts'
 import type { EnemyKind, RoomJson } from '../room/schema.ts'
-import { type Attributes, BERSERKER } from './attributes.ts'
+import type { Attributes } from './attributes.ts'
+import { CLASSES } from './classes.ts'
 import { createEnemy } from './enemy.ts'
 import { type Fight, fightOf } from './fight.ts'
 import { createHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
-import { DASH, ENEMIES, HERO, MOVES, SPECIAL, STEP } from './rules.ts'
+import { DASH, ENEMIES, HERO, MOVES, STEP } from './rules.ts'
+import { SPECIALS } from './specials.ts'
 import type { GameEvent, World } from './state.ts'
 import type { UpgradeId } from './upgrades.ts'
 import { WEAPONS, type WeaponName } from './weapons.ts'
 import { createWorld, doorReached, stepWorld } from './world.ts'
+
+const BERSERKER = CLASSES.berserker.attributes
 
 const JSON_ROOM: RoomJson = {
   version: 1,
@@ -48,7 +52,9 @@ const ROOM = compileRoom(JSON_ROOM)
 const FIGHT: Fight = { floor: 1, waves: [{ rusher: 1 }, { rusher: 1 }], boss: 'garm', health: 1, damage: 1 }
 
 const setUp = (upgrades: UpgradeId[] = [], fight = FIGHT, attributes = BERSERKER, weapon: WeaponName = 'sword') => {
-  const world = createWorld([createHero(ROOM.entry, { health: HERO.health, attributes, weapon }, upgrades)], fight, { state: 2 })
+  const world = createWorld([createHero(ROOM.entry, { class: 'berserker', health: HERO.health, attributes, weapon }, upgrades)], fight, {
+    state: 2,
+  })
   // No wave comes unless asked for.
   world.untilWave = Infinity
   return world
@@ -117,7 +123,7 @@ describe('the hero', () => {
     enemyAt(world, 'brute', -2, 0)
     expect(play(world, 0.5, { special: true }).filter(({ type }) => type === 'enemy-hit')).toHaveLength(2)
     expect(play(world, 0.5, { special: true }).filter(({ type }) => type === 'special')).toHaveLength(0)
-    play(world, SPECIAL.recharge)
+    play(world, SPECIALS.whirl.recharge)
     expect(play(world, 0.5, { special: true }).filter(({ type }) => type === 'special')).toHaveLength(1)
   })
 
@@ -156,7 +162,7 @@ describe('the attributes', () => {
 
   it('make blows, dashes and the special stronger', () => {
     expect(plainBlow({ strength: 33 }, { attack: true })).toBeCloseTo(2 * plainBlow({}, { attack: true }))
-    expect(plainBlow({ magic: 14 }, { special: true })).toBeCloseTo(SPECIAL.damage * 1.8)
+    expect(plainBlow({ magic: 14 }, { special: true })).toBeCloseTo(SPECIALS.whirl.damage * 1.8)
     const dash = { dash: true, move: { x: 1, y: 0 } }
     expect(plainBlow({ speed: 24 }, dash)).toBeGreaterThan(5 * plainBlow({}, dash))
   })

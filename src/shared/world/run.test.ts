@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { compileRoom } from '../room/compile.ts'
 import { ROOMS } from '../room/rooms.ts'
-import { BERSERKER, NO_POINTS } from './attributes.ts'
+import { NO_POINTS } from './attributes.ts'
+import { CLASS_NAMES, CLASSES } from './classes.ts'
 import { healPriceOn, rewardOn, STARTING_HACKSILVER, WEAPON_PRICES } from './hacksilver.ts'
 import {
   buyHeal,
@@ -19,9 +20,10 @@ import {
   type Run,
   startRun,
 } from './run.ts'
-import { WEAPON_NAMES } from './weapons.ts'
 
-const SWORD = { weapon: 'sword' } as const
+const BERSERKER = CLASSES.berserker.attributes
+
+const SWORD = { class: 'berserker', weapon: 'sword' } as const
 const LEFT = STARTING_HACKSILVER - WEAPON_PRICES.sword
 
 const roomOf = (run: Run) => compileRoom(ROOMS.find(({ id }) => id === run.rooms.at(-1))!)
@@ -81,9 +83,20 @@ describe('a run', () => {
     expect(enterRoom(next, roomOf(next)).heroes[0]!.health).toBe(40)
   })
 
+  it('starts with the attributes of its class, and only with a weapon it can use', () => {
+    for (const name of CLASS_NAMES) {
+      const { attributes, weapons } = CLASSES[name]
+      for (const weapon of weapons) {
+        const { heroes } = startRun(5, ROOMS, { class: name, weapon })
+        expect(heroes).toEqual([{ class: name, weapon, attributes, health: heroes[0]!.health }])
+      }
+    }
+    expect(() => startRun(5, ROOMS, { class: 'berserker', weapon: 'bow' })).toThrow()
+  })
+
   it('starts with the weapon bought and what is left of the hacksilver', () => {
-    for (const weapon of WEAPON_NAMES) {
-      expect(startRun(5, ROOMS, { weapon })).toMatchObject({
+    for (const weapon of CLASSES.berserker.weapons) {
+      expect(startRun(5, ROOMS, { class: 'berserker', weapon })).toMatchObject({
         heroes: [{ weapon }],
         hacksilver: STARTING_HACKSILVER - WEAPON_PRICES[weapon],
       })
@@ -96,8 +109,8 @@ describe('a run', () => {
   })
 
   it('keeps the weapon of its start', () => {
-    const next = nextOf(startRun(5, ROOMS, { weapon: 'axe' }))
-    expect(next.heroes[0]!.weapon).toBe('axe')
+    const next = nextOf(startRun(5, ROOMS, { class: 'berserker', weapon: 'axe' }))
+    expect(next.heroes[0]).toMatchObject({ class: 'berserker', weapon: 'axe' })
     expect(enterRoom(next, roomOf(next)).heroes[0]!.weapon).toBe('axe')
   })
 
@@ -205,7 +218,11 @@ describe('a halt', () => {
     expect(healRefusalOf({ ...reach(90), hacksilver: price })).toBe('healthy')
     expect(() => buyHeal({ ...reach(50), hacksilver: price - 1 })).toThrow()
     expect(() =>
-      buyHeal({ ...startRun(5, ROOMS, SWORD), hacksilver: price, heroes: [{ health: 1, attributes: BERSERKER, weapon: 'sword' }] }),
+      buyHeal({
+        ...startRun(5, ROOMS, SWORD),
+        hacksilver: price,
+        heroes: [{ class: 'berserker', health: 1, attributes: BERSERKER, weapon: 'sword' }],
+      }),
     ).toThrow()
   })
 

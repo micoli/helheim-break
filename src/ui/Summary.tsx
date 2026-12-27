@@ -26,7 +26,7 @@ const storyOf = ({ floor, slainBy }: View, ending: Ending, isTrial: boolean): st
 
 // Its body is a list of sections that scrolls above the way on.
 export const Summary = ({ view, ending, isTrial, onAgain, onQuit }: Props) => {
-  const { floor, room, isBossRoom, time, kills, attributes, weapon } = view
+  const { floor, room, isBossRoom, time, kills, attributes, class: name, weapon } = view
   const story = storyOf(view, ending, isTrial)
   return (
     <main className={`summary ${ending} ${isTrial ? 'trial' : ''}`}>
@@ -55,7 +55,12 @@ export const Summary = ({ view, ending, isTrial, onAgain, onQuit }: Props) => {
                   <Heading level={2} look="label">
                     {T.hero}
                   </Heading>
-                  <StatList stats={[{ label: T.weapon, value: T.weapons[weapon].name }]} />
+                  <StatList
+                    stats={[
+                      { label: T.classTitle, value: T.classes[name].name },
+                      { label: T.weapon, value: T.weapons[weapon].name },
+                    ]}
+                  />
                   <StatList stats={ATTRIBUTES.map((attribute) => ({ label: T.attributes[attribute], value: attributes[attribute] }))} />
                 </Stack>
               </Frame>

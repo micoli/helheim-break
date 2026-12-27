@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button, ConfirmDialog } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import { STARTING_HACKSILVER } from '../shared/world/hacksilver.ts'
-import { type ArmedPurchase, isArmed, NO_PURCHASE, type Purchase } from '../shared/world/purchase.ts'
+import { type ArmedPurchase, isArmed, NO_PURCHASE, type Purchase, withClass } from '../shared/world/purchase.ts'
 import type { Run } from '../shared/world/run.ts'
 import { ClassSection } from './ClassSection.tsx'
 import { placeOfRun } from './placeText.ts'
@@ -45,7 +45,7 @@ export const PreparationScreen = ({ saved, onStart, onBack }: Props) => {
         )
       }
     >
-      <ClassSection />
+      <ClassSection chosen={purchase.class} onChange={(name) => setPurchase(withClass(purchase, name))} />
       <WeaponShop hacksilver={STARTING_HACKSILVER} purchase={purchase} onChange={setPurchase} />
       <Button look="tertiary" onClick={onBack}>
         {T.back}

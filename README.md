@@ -16,7 +16,7 @@ A rogue-lite in a Norse setting. For now, ten floors of five rooms, a boss, a si
 | Dash | small button | space, shift or L |
 | Pause | top right | escape or P |
 
-A room tried from the editor skips the preparation of a run and is fought with the sword: add `&weapon=axe` to its address for the axe.
+A room tried from the editor skips the preparation of a run and is fought by the berserker with the sword. Add `&class=scout`, `hunter` or `volva` to its address for another class, and `&weapon=axe`, `daggers`, `bow` or `rune-staff` for another weapon it can use.
 
 ## Rooms
 
@@ -33,9 +33,9 @@ A room tried from the editor skips the preparation of a run and is fought with t
 
 ## Code
 
-- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `weapons.ts`, `attributes.ts`, which says what a point is worth, `upgrades.ts`, `hacksilver.ts`, which holds the money and the prices, `purchase.ts`, which says what may be bought before a run, and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room, and from floor to floor through a halt.
+- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `classes.ts`, which says what each class starts with, `specials.ts`, `weapons.ts`, `attributes.ts`, which says what a point is worth, `upgrades.ts`, `hacksilver.ts`, which holds the money and the prices, `purchase.ts`, which says what may be bought before a run, and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room, and from floor to floor through a halt.
 - `src/shared/room`: the format, checks and generator of rooms.
-- `src/playtest`: a simulated player that has to win every room, on several floors, within the goals of `goals.ts`. `npm test` tries floors 1, 5 and 10 and a few whole runs. `npm run playtest -- [runs with each weapon] [threads]` is the full trial: every room on every floor, and many whole runs. It takes a few minutes, and is done each night on GitHub.
+- `src/playtest`: a simulated player that has to win every room, on several floors, within the goals of `goals.ts`. `npm test` tries floors 1, 5 and 10, each class with one of its weapons in each room, and a few whole runs. `npm run playtest -- [runs with each class and weapon] [threads]` is the full trial: every room on every floor, and many whole runs. It takes about ten minutes, and is done each night on GitHub.
 - `src/game`: drawing and controls; `src/sound`: synthesized sounds; `src/ui`: screens; `src/i18n`: French and English.
 - `src/editor`: the room editor.
 - `tools/props`: makes the GLB models of `public/models`, with `npm run models`. The clips of enemies and bosses are in `tools/props/clips`; the game does not play them yet.

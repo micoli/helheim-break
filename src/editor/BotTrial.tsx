@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { type Trial, tryRoom } from '../playtest/trial.ts'
+import { LOADOUTS, nameOf } from '../playtest/typical.ts'
 import { compileRoom } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 
-const FIGHTS = 5
+// One for each class and weapon.
+const FIGHTS = LOADOUTS.length
 
 export const BotTrial = ({ json, floor, sound }: { json: RoomJson; floor: number; sound: boolean }) => {
   const [outcomes, setOutcomes] = useState<Trial[]>([])
@@ -15,9 +17,9 @@ export const BotTrial = ({ json, floor, sound }: { json: RoomJson; floor: number
         Fight {FIGHTS} times on floor {floor}
       </button>
       <ul className="outcomes">
-        {outcomes.map(({ weapon, won, seconds, health }, i) => (
+        {outcomes.map(({ won, seconds, health, ...loadout }, i) => (
           <li key={i}>
-            {won ? '✅ won' : '❌ lost'} with the {weapon} in {seconds} s, {health} HP left
+            {won ? '✅ won' : '❌ lost'} by the {nameOf(loadout)} in {seconds} s, {health} HP left
           </li>
         ))}
       </ul>

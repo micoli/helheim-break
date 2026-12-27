@@ -1,5 +1,7 @@
+import { specialOf } from '../shared/world/cast.ts'
 import { warningOf } from '../shared/world/enemy.ts'
-import { DASH, moveOf, SPECIAL } from '../shared/world/rules.ts'
+import { DASH, moveOf } from '../shared/world/rules.ts'
+import type { SpecialName } from '../shared/world/specials.ts'
 import type { Enemy, Hero } from '../shared/world/state.ts'
 import { type Blow, WEAPONS } from '../shared/world/weapons.ts'
 import { ARMS } from './arms.ts'
@@ -14,11 +16,17 @@ const LANDED = 0.3
 const gestureAt = (age: number, { lands, ends }: Blow): number =>
   age < lands ? (age / lands) * LANDED : LANDED + ((age - lands) / (ends - lands)) * (1 - LANDED)
 
-export const heroAttitude = ({ action, isDown, weapon }: Hero, haste: number): Attitude => {
+const CASTS: Record<SpecialName, PersonStance> = { whirl: 'spin', flash: 'dash', fan: 'shoot', runes: 'smash' }
+
+export const heroAttitude = (hero: Hero, haste: number): Attitude => {
+  const { action, isDown, weapon } = hero
   if (isDown) return at('down')
   if (!action) return at('fight')
   if (action.kind === 'dash') return at('dash', action.age / DASH.seconds)
-  if (action.kind === 'special') return at('spin', action.age / SPECIAL.ends)
+  if (action.kind === 'special') {
+    const { kind, ends } = specialOf(hero)
+    return at(CASTS[kind], action.age / ends)
+  }
   const { gesture, mirrored } = ARMS[weapon].blows[action.blow]!
   return at(gesture, gestureAt(action.age * haste, WEAPONS[weapon].blows[action.blow]!), mirrored)
 }

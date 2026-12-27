@@ -7,7 +7,7 @@ import type { HeroSheet } from '../shared/world/state.ts'
 import { readRun } from './save.ts'
 
 describe('a saved run', () => {
-  const run = startRun(4, ROOMS, { weapon: 'sword' })
+  const run = startRun(4, ROOMS, { class: 'berserker', weapon: 'sword' })
 
   it('is read back as it was', () => {
     expect(readRun(JSON.stringify(run), ROOMS)).toEqual(run)
@@ -46,6 +46,11 @@ describe('a saved run', () => {
     const [{ weapon: _, ...hero }] = run.heroes as [HeroSheet]
     expect(readRun(JSON.stringify({ ...run, version: 3, heroes: [hero] }), ROOMS)).toBeNull()
     expect(readRun(JSON.stringify({ ...run, heroes: [{ ...hero, weapon: 'spoon' }] }), ROOMS)).toBeNull()
+  })
+
+  it('is dropped when it dates from before the classes', () => {
+    const [{ class: _, ...hero }] = run.heroes as [HeroSheet]
+    expect(readRun(JSON.stringify({ ...run, version: 4, heroes: [hero] }), ROOMS)).toBeNull()
   })
 
   it('is dropped when it dates from before the attributes', () => {

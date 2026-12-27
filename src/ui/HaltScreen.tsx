@@ -20,7 +20,7 @@ interface Props {
 
 export const HaltScreen = ({ run, onPlace, onHeal, onClimb, onQuit }: Props) => {
   const { floor, halt, heroes } = run
-  const { health, attributes, weapon } = heroes[0]!
+  const { class: name, health, attributes, weapon } = heroes[0]!
   const held = halt?.points ?? 0
   const [points, setPoints] = useState(NO_POINTS)
   const left = held - pointsIn(points)
@@ -56,7 +56,15 @@ export const HaltScreen = ({ run, onPlace, onHeal, onClimb, onQuit }: Props) => 
           {T.rested(percent(HALT.heal))}
         </Text>
       </Stack>
-      <AttributePicker attributes={attributes} weapon={weapon} points={points} left={left} isOpen={held > 0} onChange={setPoints} />
+      <AttributePicker
+        heroClass={name}
+        attributes={attributes}
+        weapon={weapon}
+        points={points}
+        left={left}
+        isOpen={held > 0}
+        onChange={setPoints}
+      />
       <HaltShop run={run} onHeal={onHeal} />
       <Button look="tertiary" onClick={onQuit}>
         {T.saveAndQuit}

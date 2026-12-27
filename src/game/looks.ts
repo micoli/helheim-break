@@ -1,4 +1,5 @@
 import type { BossName } from '../shared/world/bosses.ts'
+import type { ClassName } from '../shared/world/classes.ts'
 import type { Enemy } from '../shared/world/state.ts'
 import { enemyAttitude } from './attitudes.ts'
 import { HOUND } from './hound.ts'
@@ -24,5 +25,8 @@ const LOOKS: Record<Exclude<Enemy['kind'], 'boss'> | BossName, Look> = {
   brute: person('brute', 1.35),
   garm: { model: 'garm', scale: 1.55, height: 3, anatomy: HOUND, attitudeOf: houndAttitude },
 }
+
+// Named after their files.
+export const HERO_MODELS: Record<ClassName, string> = { berserker: 'hero', scout: 'scout', hunter: 'hunter', volva: 'volva' }
 
 export const lookOf = ({ kind, boss }: Enemy): Look => LOOKS[kind === 'boss' ? boss! : kind]

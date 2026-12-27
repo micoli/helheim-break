@@ -1,12 +1,14 @@
-import { angleTo } from '../shared/geometry/angle.ts'
+import { angleGap, angleTo } from '../shared/geometry/angle.ts'
 import { distance, type Point } from '../shared/geometry/polygon.ts'
 import { distanceToSegment } from '../shared/geometry/segment.ts'
 import { between } from '../shared/random.ts'
 import { isClear, isFree, type Room } from '../shared/room/compile.ts'
 import { nextOnTheWay } from '../shared/room/grid.ts'
+import { flashEnd, specialOf } from '../shared/world/cast.ts'
 import { SHOT_LIFE, warningOf } from '../shared/world/enemy.ts'
+import { isHittable } from '../shared/world/harm.ts'
 import { IDLE, type Intent } from '../shared/world/intent.ts'
-import { DASH, HERO, moveOf, SPECIAL, STEP } from '../shared/world/rules.ts'
+import { DASH, HERO, moveOf, STEP } from '../shared/world/rules.ts'
 import type { Enemy, Hero, Shot, World } from '../shared/world/state.ts'
 import { isWithin, originOf } from '../shared/world/threat.ts'
 import { statsOf } from '../shared/world/upgrades.ts'
@@ -96,6 +98,77 @@ const hasTimeFor = (world: World, hero: Hero, blow: Blow): boolean => {
   )
 }
 
+const STURDY = 60
+
+const isWorth = (hit: Enemy[]): boolean => hit.length > 1 || (hit[0]?.health ?? 0) > STURDY
+
+// Whether to use the special now, and where: against several enemies, or a sturdy one.
+const specialIntent = (world: World, room: Room, hero: Hero, target: Enemy): Pick<Intent, 'special' | 'aim'> => {
+  const special = specialOf(hero)
+  const kept = { special: false, aim: null }
+  if (hero.specialRecharge > 0) return kept
+  if (special.kind === 'whirl' || special.kind === 'runes') {
+    const around = world.enemies.filter((enemy) => distance(enemy, hero) < special.radius && enemy.state !== 'appearing')
+    return { special: around.length > 1 || (around.length === 1 && target.health > STURDY), aim: null }
+  }
+  if (hero.action) return kept
+  const seen = world.enemies.filter((enemy) => isHittable(enemy))
+  if (special.kind === 'fan') {
+    const angle = angleTo(hero, target)
+    const inFan = seen.filter(
+      (enemy) =>
+        distance(enemy, hero) < special.range - 1 &&
+        Math.abs(angleGap(angleTo(hero, enemy), angle)) < special.half &&
+        isClear(room, hero, enemy, special.radius, true),
+    )
+    return isWorth(inFan) ? { special: true, aim: angle } : kept
+  }
+  for (const enemy of seen) {
+    const angle = angleTo(hero, enemy)
+    const hitUntil = (b: Point) => seen.filter((other) => distanceToSegment({ a: hero, b }, other) < special.radius + other.radius)
+    const furthest = towards(angle, special.length)
+    // Told first without the walls, which take longer to look at.
+    if (!isWorth(hitUntil({ x: hero.x + furthest.x, y: hero.y + furthest.y }))) continue
+    const end = flashEnd(room, hero, angle, special.length)
+    if (isWorth(hitUntil(end)) && !isForbidden(world, hero, { x: end.x - hero.x, y: end.y - hero.y })) return { special: true, aim: angle }
+  }
+  return kept
+}
+
+// How much further than where arrows are at their best enemies are kept.
+const MARGIN = -1
+
+// Away from everyone, unless cornered.
+const retreat = (world: World, room: Room, hero: Hero): Point | null => {
+  const gapAt = (point: Point) => Math.min(...world.enemies.map((enemy) => distance(enemy, point) - enemy.radius))
+  let best: { move: Point; gap: number } = { move: IDLE.move, gap: gapAt(hero) + 0.5 }
+  for (let i = 0; i < 16; i++) {
+    const move = towards((i * Math.PI) / 8, 1)
+    const end = { x: hero.x + move.x * SIDESTEP, y: hero.y + move.y * SIDESTEP }
+    const gap = gapAt(end)
+    if (gap <= best.gap || isForbidden(world, hero, move)) continue
+    if (isFree(room, end, hero.radius) && isClear(room, hero, end, hero.radius * 0.9)) best = { move, gap }
+  }
+  return best.move === IDLE.move ? null : best.move
+}
+
+// Shoots whoever is in sight, and steps back from those who come too close.
+const shooterIntent = (world: World, room: Room, hero: Hero, target: Enemy): Intent => {
+  const blow = nextBlow(hero)
+  const special = specialIntent(world, room, hero, target)
+  const gap = distance(target, hero) - target.radius
+  const away = gap < (blow.arrow?.near?.within ?? 0) + MARGIN ? retreat(world, room, hero) : null
+  if (away) return { ...IDLE, ...special, move: away }
+  const inSight = world.enemies.some(
+    (enemy) => isHittable(enemy) && distance(enemy, hero) < blow.reach - 0.5 && isClear(room, hero, enemy, blow.arrow!.radius, true),
+  )
+  if (inSight) return { ...IDLE, ...special, attack: hasTimeFor(world, hero, blow) }
+  const next = isClear(room, hero, target, HERO.radius) ? target : nextOnTheWay(room.grid, hero, target)
+  if (!next || gap < 1) return IDLE
+  const angle = angleTo(hero, next)
+  return isForbidden(world, hero, towards(angle, HERO.speed * LOOK_AHEAD)) ? IDLE : { ...IDLE, move: towards(angle, 1) }
+}
+
 // Fights as a careful beginner does: walks to the closest enemy, strikes, and dodges what is announced.
 export const botIntent = (world: World, room: Room): Intent => {
   const hero = world.heroes[0]!
@@ -107,18 +180,18 @@ export const botIntent = (world: World, room: Room): Intent => {
   const [target] = [...world.enemies].sort((a, b) => distance(a, hero) - distance(b, hero))
   if (!target) return IDLE
   const gap = distance(target, hero) - target.radius
-  const around = world.enemies.filter((enemy) => distance(enemy, hero) < SPECIAL.radius && enemy.state !== 'appearing').length
-  const special = hero.specialRecharge <= 0 && (around > 1 || (around === 1 && target.health > 60))
+  if (WEAPONS[hero.weapon].isRanged) return shooterIntent(world, room, hero, target)
   const blow = nextBlow(hero)
   // A blow also carries the hero forward.
   const lunge = towards(angleTo(hero, target), blow.lunge * blow.lands)
   const attack = gap < blow.reach - 0.1 && target.state !== 'appearing' && hasTimeFor(world, hero, blow) && !isForbidden(world, hero, lunge)
   const next = isClear(room, hero, target, HERO.radius) ? target : nextOnTheWay(room.grid, hero, target)
   const isWalking = next !== null && gap > blow.reach - 1
+  const special = specialIntent(world, room, hero, target)
   const angle = next ? angleTo(hero, next) : 0
   if (isWalking && isForbidden(world, hero, towards(angle, HERO.speed * statsOf(hero).speed * LOOK_AHEAD))) return IDLE
   const move = isWalking ? towards(angle, 1) : IDLE.move
-  return { ...IDLE, move, attack, special }
+  return { ...IDLE, move, attack, ...special }
 }
 
 export interface Outcome {

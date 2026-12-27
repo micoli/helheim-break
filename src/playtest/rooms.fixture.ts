@@ -3,17 +3,21 @@ import { roomProblems } from '../shared/room/check.ts'
 import { compileRoom } from '../shared/room/compile.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
 import type { RoomKind } from '../shared/room/schema.ts'
+import { CLASSES } from '../shared/world/classes.ts'
 import { problemsOfFights } from './goals.ts'
-import { type Trial, tryWeapons } from './trial.ts'
+import { type Trial, tryLoadouts } from './trial.ts'
+import { LOADOUTS } from './typical.ts'
 
 // Rooms go from the smallest to the largest: one out of `every` covers all sizes. Vitest runs files in parallel, not the tests of one.
+// Each class takes its first or its second weapon by turns from a part to the next; the full trial tries them all.
 export const provesRooms = (kind: RoomKind, floor: number, every = 1, from = 0, rounds = 1) =>
   describe(`committed ${kind} rooms on floor ${floor}, one out of ${every} from ${from}`, () => {
     const trials: Trial[] = []
+    const loadouts = every > 1 ? LOADOUTS.filter(({ class: name, weapon }) => CLASSES[name].weapons.indexOf(weapon) === from % 2) : LOADOUTS
     for (const json of ROOMS.filter((room) => room.kind === kind).filter((_, i) => i % every === from)) {
-      it(`${json.id} is sound and can be won with each weapon`, { timeout: 60_000 }, () => {
+      it(`${json.id} is sound and can be won by each class`, { timeout: 60_000 }, () => {
         expect(roomProblems(json)).toEqual([])
-        for (let round = 0; round < rounds; round++) trials.push(...tryWeapons(compileRoom(json), floor, round))
+        for (let round = 0; round < rounds; round++) trials.push(...tryLoadouts(compileRoom(json), floor, round, loadouts))
       })
     }
     it('last as long as they should', () => expect(problemsOfFights(trials)).toEqual([]))

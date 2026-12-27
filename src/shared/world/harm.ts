@@ -26,6 +26,8 @@ const kill = (world: World, hero: Hero, { id, kind, isSummoned, facing, x, y }: 
   world.shots = []
 }
 
+export const isHittable = ({ state }: Enemy): boolean => state !== 'appearing' && state !== 'raging'
+
 interface Strike {
   damage: number
   push: number

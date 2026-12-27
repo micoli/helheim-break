@@ -2,20 +2,29 @@ import { angleGap, angleTo } from '../geometry/angle.ts'
 import { distance, type Point } from '../geometry/polygon.ts'
 import { distanceToSegment } from '../geometry/segment.ts'
 import { isFree, type Room } from '../room/compile.ts'
-import { hurtEnemy } from './harm.ts'
+import { assistedAim, rangedAim } from './aim.ts'
+import { loose } from './arrows.ts'
+import { landSpecial, specialAim, specialOf } from './cast.ts'
+import { hurtEnemy, isHittable } from './harm.ts'
 import type { Intent } from './intent.ts'
 import { slide } from './motion.ts'
-import { AIM, DASH, HERO, SPECIAL, STEP } from './rules.ts'
-import type { Enemy, Hero, HeroSheet, World } from './state.ts'
+import { DASH, HERO, STEP } from './rules.ts'
+import type { Hero, HeroSheet, World } from './state.ts'
 import { type Stats, statsOf, type UpgradeId } from './upgrades.ts'
 import { isLastBlow, WEAPONS } from './weapons.ts'
 
-export const createHero = (at: Point, { health, attributes, weapon }: HeroSheet, upgrades: UpgradeId[] = [], revivesUsed = 0): Hero => ({
+export const createHero = (
+  at: Point,
+  { class: name, health, attributes, weapon }: HeroSheet,
+  upgrades: UpgradeId[] = [],
+  revivesUsed = 0,
+): Hero => ({
   x: at.x,
   y: at.y,
   radius: HERO.radius,
   // Towards the far side of the room, where the doors are.
   facing: (-3 * Math.PI) / 4,
+  class: name,
   health,
   attributes: { ...attributes },
   weapon,
@@ -33,27 +42,6 @@ export const createHero = (at: Point, { health, attributes, weapon }: HeroSheet,
   isDown: false,
   slainBy: null,
 })
-
-const isHittable = ({ state }: Enemy) => state !== 'appearing' && state !== 'raging'
-
-// The enemy most in front, else the closest one around when no direction is given.
-const assistedAim = (world: World, hero: Hero, { move, aim }: Intent): number => {
-  if (aim !== null) return aim
-  const isSteered = Math.hypot(move.x, move.y) > 0.2
-  const wanted = isSteered ? Math.atan2(move.y, move.x) : hero.facing
-  let best: { angle: number; score: number } | null = null
-  for (const enemy of world.enemies) {
-    if (!isHittable(enemy)) continue
-    const gap = distance(hero, enemy) - enemy.radius
-    const angle = angleTo(hero, enemy)
-    const off = Math.abs(angleGap(angle, wanted))
-    const isInFront = gap < AIM.reach && off < AIM.half
-    if (!isInFront && (isSteered || gap > AIM.nearby)) continue
-    const score = gap + off * 1.5
-    if (!best || score < best.score) best = { angle, score }
-  }
-  return best?.angle ?? wanted
-}
 
 const canDashOver = (room: Room, hero: Hero, angle: number): boolean => {
   const probe = { x: hero.x, y: hero.y }
@@ -75,12 +63,13 @@ const startDash = (world: World, room: Room, hero: Hero, index: number, move: Po
 
 const landBlow = (world: World, hero: Hero, index: number, blowIndex: number, riposte: boolean, stats: Stats): void => {
   const { weapon } = hero
-  const { push, weight, half, ...blow } = WEAPONS[weapon].blows[blowIndex]!
+  const { push, weight, half, arrow, ...blow } = WEAPONS[weapon].blows[blowIndex]!
   const strong = isLastBlow(weapon, blowIndex)
   const reach = blow.reach * stats.reach
   const damage = blow.damage * stats.damage * (strong ? stats.finisher : 1) * (riposte ? stats.riposte : 1)
   const { x, y, facing: angle } = hero
   world.events.push({ type: 'swing', hero: index, weapon, blow: blowIndex, angle, reach, half, x, y })
+  if (arrow) return loose(world, { ...arrow, hero: index, angle, range: reach, damage, push, weight, strong, struck: [] })
   for (const enemy of [...world.enemies]) {
     if (!isHittable(enemy)) continue
     const gap = distance(hero, enemy)
@@ -91,16 +80,6 @@ const landBlow = (world: World, hero: Hero, index: number, blowIndex: number, ri
   }
 }
 
-const landSpecial = (world: World, hero: Hero, index: number, stats: Stats): void => {
-  const radius = SPECIAL.radius * stats.radius
-  world.events.push({ type: 'special', hero: index, radius, x: hero.x, y: hero.y })
-  const hit = world.enemies.filter((enemy) => isHittable(enemy) && distance(hero, enemy) <= radius + enemy.radius)
-  const { push, weight } = SPECIAL
-  for (const enemy of hit) hurtEnemy(world, hero, enemy, { damage: SPECIAL.damage * stats.special, push, weight, strong: true })
-  world.shots = world.shots.filter((shot) => distance(hero, shot) > radius)
-  hero.health = Math.min(stats.maxHealth, hero.health + hit.length * stats.leech)
-}
-
 // A blow never carries the hero through the enemy it is meant for.
 const isBlocked = (world: World, hero: Hero): boolean =>
   world.enemies.some(
@@ -108,7 +87,14 @@ const isBlocked = (world: World, hero: Hero): boolean =>
       distance(hero, enemy) < hero.radius + enemy.radius + 0.15 && Math.abs(angleGap(angleTo(hero, enemy), hero.facing)) < Math.PI / 2,
   )
 
-const advanceAction = (world: World, room: Room, hero: Hero, index: number, stats: Stats): void => {
+const attackAim = (world: World, room: Room, hero: Hero, intent: Intent, blowIndex: number, stats: Stats): number => {
+  const { isRanged, blows } = WEAPONS[hero.weapon]
+  const { arrow, reach } = blows[blowIndex]!
+  if (!isRanged || !arrow) return assistedAim(world, hero, intent)
+  return rangedAim(world, room, hero, intent, reach * stats.reach, arrow.radius)
+}
+
+const advanceAction = (world: World, room: Room, hero: Hero, index: number, intent: Intent, stats: Stats): void => {
   const { action } = hero
   if (!action) return
   action.age += STEP
@@ -129,11 +115,12 @@ const advanceAction = (world: World, room: Room, hero: Hero, index: number, stat
     return
   }
   if (action.kind === 'special') {
-    if (!action.landed && action.age >= SPECIAL.lands) {
+    const { lands, ends } = specialOf(hero)
+    if (!action.landed && action.age >= lands) {
       action.landed = true
-      landSpecial(world, hero, index, stats)
+      landSpecial(world, room, hero, index, stats)
     }
-    if (action.age >= SPECIAL.ends) hero.action = null
+    if (action.age >= ends) hero.action = null
     return
   }
   const { blows } = WEAPONS[hero.weapon]
@@ -145,6 +132,8 @@ const advanceAction = (world: World, room: Room, hero: Hero, index: number, stat
   }
   if (!action.landed && age >= blow.lands) {
     action.landed = true
+    // Whoever is aimed at has moved while the bow was drawn.
+    if (WEAPONS[hero.weapon].isRanged) hero.facing = attackAim(world, room, hero, intent, action.blow, stats)
     landBlow(world, hero, index, action.blow, action.riposte, stats)
   }
   if (age < blow.ends) return
@@ -174,13 +163,15 @@ const startAsked = (world: World, room: Room, hero: Hero, index: number, intent:
   if (kind === 'special') {
     if (hero.specialRecharge > 0) return
     hero.asked = null
-    hero.specialRecharge = SPECIAL.recharge * stats.recharge
+    hero.specialRecharge = specialOf(hero).recharge * stats.recharge
+    hero.facing = specialAim(world, room, hero, intent)
     hero.action = { kind: 'special', age: 0, landed: false }
     return
   }
   hero.asked = null
-  hero.facing = assistedAim(world, hero, intent)
-  hero.action = { kind: 'attack', blow: hero.combo.left > 0 ? hero.combo.next : 0, age: 0, landed: false, riposte: hero.sinceDash < 0.6 }
+  const blow = hero.combo.left > 0 ? hero.combo.next : 0
+  hero.facing = attackAim(world, room, hero, intent, blow, stats)
+  hero.action = { kind: 'attack', blow, age: 0, landed: false, riposte: hero.sinceDash < 0.6 }
 }
 
 const walk = (room: Room, hero: Hero, { move }: Intent, stats: Stats): void => {
@@ -211,7 +202,7 @@ export const stepHero = (world: World, room: Room, index: number, intent: Intent
   const stats = statsOf(hero)
   recharge(hero, stats)
   remember(hero, intent)
-  advanceAction(world, room, hero, index, stats)
+  advanceAction(world, room, hero, index, intent, stats)
   startAsked(world, room, hero, index, intent, stats)
   walk(room, hero, intent, stats)
 }
