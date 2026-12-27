@@ -1,3 +1,4 @@
+import type { CombinationName, Element } from '../shared/world/elements.ts'
 import type { MoveName } from '../shared/world/rules.ts'
 import type { SpecialName } from '../shared/world/specials.ts'
 import type { GameEvent } from '../shared/world/state.ts'
@@ -108,6 +109,65 @@ const RECIPES = {
       delay: i * 0.09,
     })),
   },
+  // Short and quiet, since they come often: what tells them apart is their timbre.
+  fire: { noise: { from: 500, to: 1500, seconds: 0.2, gain: 0.2 } },
+  frost: {
+    tones: [
+      { wave: 'sine', from: 1760, to: 1740, seconds: 0.16, gain: 0.07 },
+      { wave: 'sine', from: 2350, to: 2330, seconds: 0.2, gain: 0.05, delay: 0.04 },
+    ],
+  },
+  lightning: { tones: [{ wave: 'sawtooth', from: 1500, to: 240, seconds: 0.09, gain: 0.09 }] },
+  blood: { tones: [{ wave: 'sine', from: 170, to: 95, seconds: 0.16, gain: 0.22 }] },
+  shatter: {
+    noise: { from: 5200, to: 2200, seconds: 0.3, gain: 0.45 },
+    tones: [2093, 2637, 1568].map((note, i) => ({
+      wave: 'triangle' as const,
+      from: note,
+      to: note * 0.8,
+      seconds: 0.22,
+      gain: 0.12,
+      delay: i * 0.04,
+    })),
+  },
+  wildfire: {
+    noise: { from: 300, to: 3200, seconds: 0.45, gain: 0.5 },
+    tones: [{ wave: 'sawtooth', from: 110, to: 420, seconds: 0.35, gain: 0.12 }],
+  },
+  thermal: {
+    noise: { from: 4200, to: 160, seconds: 0.35, gain: 0.65 },
+    tones: [{ wave: 'sine', from: 220, to: 40, seconds: 0.35, gain: 0.42 }],
+  },
+  boil: {
+    noise: { from: 240, to: 700, seconds: 0.35, gain: 0.35 },
+    tones: [120, 180, 150, 230].map((note, i) => ({
+      wave: 'sine' as const,
+      from: note,
+      to: note * 1.9,
+      seconds: 0.1,
+      gain: 0.24,
+      delay: i * 0.07,
+    })),
+  },
+  hold: {
+    tones: [
+      { wave: 'triangle', from: 880, to: 220, seconds: 0.4, gain: 0.2 },
+      { wave: 'sine', from: 90, to: 60, seconds: 0.4, gain: 0.35 },
+    ],
+  },
+  drain: {
+    tones: [
+      { wave: 'sawtooth', from: 900, to: 180, seconds: 0.2, gain: 0.1 },
+      { wave: 'sine', from: 392, to: 784, seconds: 0.35, gain: 0.2, delay: 0.14 },
+    ],
+  },
+  absorbed: {
+    noise: { from: 1800, to: 500, seconds: 0.12, gain: 0.35 },
+    tones: [
+      { wave: 'triangle', from: 520, to: 500, seconds: 0.3, gain: 0.2 },
+      { wave: 'square', from: 175, to: 160, seconds: 0.12, gain: 0.12 },
+    ],
+  },
   reward: {
     tones: [523, 659, 880].map((note, i) => ({
       wave: 'sine' as const,
@@ -139,7 +199,7 @@ const RECIPES = {
       delay: i * 0.2,
     })),
   },
-} satisfies Record<string, Recipe>
+} satisfies Record<Element | CombinationName, Recipe> & Record<string, Recipe>
 
 export type SoundName = keyof typeof RECIPES
 
@@ -161,7 +221,15 @@ const soundOf = (event: GameEvent): SoundName | null => {
       return SWINGS[event.weapon][event.blow]!
     case 'special':
       return CASTS[event.kind]
+    case 'marked':
+      return event.element
+    case 'combined':
+      return event.kind
+    // Told by the combination.
+    case 'leapt':
+      return null
     case 'enemy-hit':
+      if (event.source === 'burn' || event.source === 'combination') return null
       if (event.critical) return 'critical'
       return event.strong ? 'crush' : 'hit'
     case 'enemy-died':

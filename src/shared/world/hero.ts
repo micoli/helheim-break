@@ -5,35 +5,26 @@ import { isFree, type Room } from '../room/compile.ts'
 import { assistedAim, rangedAim } from './aim.ts'
 import { loose } from './arrows.ts'
 import { landSpecial, specialAim, specialOf } from './cast.ts'
-import { hurtEnemy, isHittable } from './harm.ts'
+import { isHittable } from './condition.ts'
+import { hurtEnemy } from './harm.ts'
 import type { Intent } from './intent.ts'
 import { slide } from './motion.ts'
 import { DASH, HERO, STEP } from './rules.ts'
 import type { Hero, HeroSheet, World } from './state.ts'
-import { type Stats, statsOf, type UpgradeId } from './upgrades.ts'
+import { type Stats, statsOf } from './stats.ts'
 import { isLastBlow, WEAPONS } from './weapons.ts'
 
-export const createHero = (
-  at: Point,
-  { class: name, health, attributes, weapon }: HeroSheet,
-  upgrades: UpgradeId[] = [],
-  revivesUsed = 0,
-): Hero => ({
+export const createHero = (at: Point, sheet: HeroSheet): Hero => ({
+  ...structuredClone(sheet),
   x: at.x,
   y: at.y,
   radius: HERO.radius,
   // Towards the far side of the room, where the doors are.
   facing: (-3 * Math.PI) / 4,
-  class: name,
-  health,
-  attributes: { ...attributes },
-  weapon,
-  upgrades: [...upgrades],
-  revivesUsed,
   action: null,
   asked: null,
   combo: { next: 0, left: 0 },
-  dashes: statsOf({ attributes, weapon, upgrades }).dashes,
+  dashes: statsOf(sheet).dashes,
   dashRecharge: 0,
   specialRecharge: 0,
   safe: 0,
@@ -69,14 +60,14 @@ const landBlow = (world: World, hero: Hero, index: number, blowIndex: number, ri
   const damage = blow.damage * stats.damage * (strong ? stats.finisher : 1) * (riposte ? stats.riposte : 1)
   const { x, y, facing: angle } = hero
   world.events.push({ type: 'swing', hero: index, weapon, blow: blowIndex, angle, reach, half, x, y })
-  if (arrow) return loose(world, { ...arrow, hero: index, angle, range: reach, damage, push, weight, strong, struck: [] })
+  if (arrow) return loose(world, { ...arrow, hero: index, angle, range: reach, damage, push, weight, strong, source: 'attack', struck: [] })
   for (const enemy of [...world.enemies]) {
     if (!isHittable(enemy)) continue
     const gap = distance(hero, enemy)
     if (gap > reach + enemy.radius) continue
     // Whoever is against the hero is hit whatever the angle.
     if (gap > hero.radius + enemy.radius + 0.1 && Math.abs(angleGap(angleTo(hero, enemy), angle)) > half) continue
-    hurtEnemy(world, hero, enemy, { damage, push, weight, strong })
+    hurtEnemy(world, hero, enemy, { damage, push, weight, strong, source: 'attack' })
   }
 }
 
@@ -107,7 +98,7 @@ const advanceAction = (world: World, room: Room, hero: Hero, index: number, inte
         if (!isHittable(enemy) || action.struck.includes(enemy.id)) continue
         if (distanceToSegment({ a: from, b: hero }, enemy) > DASH.reach + enemy.radius) continue
         action.struck.push(enemy.id)
-        hurtEnemy(world, hero, enemy, { damage: DASH.damage * stats.dashDamage, push: 0, weight: 0, strong: false })
+        hurtEnemy(world, hero, enemy, { damage: DASH.damage * stats.dashDamage, push: 0, weight: 0, strong: false, source: 'dash' })
       }
     }
     hero.sinceDash = 0

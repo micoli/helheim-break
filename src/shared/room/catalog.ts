@@ -19,6 +19,9 @@ export const PROPS = {
   lamppost: { width: 0.4, depth: 0.4 },
 } satisfies Record<string, Prop>
 
+// Not one of the props: a room has one at most, which opens once the hero is this close to its middle.
+export const CHEST = { width: 0.94, depth: 0.6, reach: 1.5 }
+
 export type PropName = keyof typeof PROPS
 
 export const PROP_NAMES = Object.keys(PROPS) as PropName[]

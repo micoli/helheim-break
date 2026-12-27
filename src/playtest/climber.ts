@@ -1,9 +1,11 @@
 import { compileRoom } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
-import { ATTRIBUTES, type Attributes, figuresOf } from '../shared/world/attributes.ts'
+import { ATTRIBUTES, type Attributes } from '../shared/world/attributes.ts'
+import type { Equipment } from '../shared/world/equipment.ts'
 import { healPriceOn } from '../shared/world/hacksilver.ts'
 import {
   buyHeal,
+  choicesOf,
   climb,
   type DoorOffer,
   enterRoom,
@@ -12,17 +14,20 @@ import {
   healRefusalOf,
   isLastRoom,
   offersOf,
+  openChest,
+  pickItem,
   placePoints,
   type Run,
   startRun,
 } from '../shared/world/run.ts'
 import type { HeroSheet } from '../shared/world/state.ts'
-import { WEAPONS } from '../shared/world/weapons.ts'
+import { statsOf } from '../shared/world/stats.ts'
 import { playRoom } from './bot.ts'
-import { type Loadout, typicalAttributes } from './typical.ts'
+import { spend } from './buyer.ts'
+import { type Loadout, purchaseOf, typicalAttributes } from './typical.ts'
 
 // Below this share of their health, a hero takes the heal of a door, or buys one.
-const HURT = { door: 0.7, halt: 0.85 }
+const HURT = { door: 0.7, halt: 0.7 }
 
 export interface Climb extends Loadout {
   // As it was on entering the last room played.
@@ -30,10 +35,11 @@ export interface Climb extends Loadout {
   won: boolean
   // The share of doors that offered hacksilver, among those taken.
   silverDoors: number
-  halts: { floor: number; held: number; canAfford: boolean; bought: boolean; price: number }[]
+  // `spent` is what went into equipment before the halt.
+  halts: { floor: number; held: number; spent: number; bought: boolean; price: number; deals: number; worn: Equipment }[]
 }
 
-const shareOf = ({ health, attributes, weapon }: HeroSheet): number => health / figuresOf(attributes, WEAPONS[weapon].attribute).maxHealth
+const shareOf = (sheet: HeroSheet): number => sheet.health / statsOf(sheet).maxHealth
 
 const pointsAfter = (floor: number, loadout: Loadout): Attributes => {
   const [before, after] = [typicalAttributes(floor, loadout), typicalAttributes(floor + 1, loadout)]
@@ -41,15 +47,16 @@ const pointsAfter = (floor: number, loadout: Loadout): Attributes => {
 }
 
 const choose = (offers: (DoorOffer | null)[], share: number): DoorOffer => {
-  const wanted = share < HURT.door ? 'heal' : 'hacksilver'
-  return offers.find((offer) => offer === wanted) ?? offers.find((offer) => offer !== null)!
+  const isHurt = share < HURT.door
+  return offers.find((offer) => offer !== null && (offer === 'heal') === isHurt) ?? offers.find((offer) => offer !== null)!
 }
 
 // A whole run of the simulated player, through the very steps of the game.
 export const playRun = (seed: number, loadout: Loadout, stock: readonly RoomJson[]): Climb => {
-  let run = startRun(seed, stock, loadout)
+  let run = startRun(seed, stock, purchaseOf(loadout))
   const taken: DoorOffer[] = []
   const halts: Climb['halts'] = []
+  let spent = 0
   const end = (won: boolean): Climb => ({
     ...loadout,
     run,
@@ -63,6 +70,10 @@ export const playRun = (seed: number, loadout: Loadout, stock: readonly RoomJson
     if (!playRoom(world, room).won) return end(false)
     if (isLastRoom(run)) return end(true)
     giveReward(run, world)
+    // Without knowing which is best: they come in a random order.
+    const [item] = choicesOf(run)
+    if (item) pickItem(run, world, item)
+    if (room.chest) openChest(run, world)
     const offer = choose(offersOf(run), shareOf(world.heroes[0]!))
     taken.push(offer)
     run = goThrough(run, world, offer, stock)
@@ -70,8 +81,13 @@ export const playRun = (seed: number, loadout: Loadout, stock: readonly RoomJson
     run = placePoints(run, pointsAfter(run.floor, loadout))
     const refusal = healRefusalOf(run)
     const bought = !refusal && shareOf(run.heroes[0]!) < HURT.halt
-    halts.push({ floor: run.floor, held: run.hacksilver, canAfford: refusal !== 'poor', bought, price: healPriceOn(run.floor) })
+    const { floor, hacksilver: held } = run
     if (bought) run = buyHeal(run)
+    const before = run.hacksilver
+    const { run: equipped, deals } = spend(run)
+    halts.push({ floor, held, spent, bought, price: healPriceOn(floor), deals, worn: equipped.heroes[0]!.equipment })
+    spent += before - equipped.hacksilver
+    run = equipped
     run = climb(run, stock)
   }
 }

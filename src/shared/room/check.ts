@@ -1,6 +1,7 @@
 import { distance, insidePolygon, type Point, polygonProblem } from '../geometry/polygon.ts'
 import { runsAlong } from '../geometry/segment.ts'
-import { compileRoom, isFree, type Room } from './compile.ts'
+import { CHEST } from './catalog.ts'
+import { chestFootprint, compileRoom, isFree, isGround, type Room, spaceOf } from './compile.ts'
 import { CELL, cellAt, centreOf } from './grid.ts'
 import type { RoomJson } from './schema.ts'
 
@@ -38,11 +39,22 @@ const doorProblems = (room: Room): string[] => {
   return problems
 }
 
+const chestProblems = (json: RoomJson, room: Room): string[] => {
+  if (!json.chest || !room.chest) return []
+  if (json.kind === 'boss') return ['a boss room has no chest']
+  const bare = { ...spaceOf({ ...json, chest: null }), json }
+  const isPlaced = [room.chest, ...chestFootprint(json.chest)].every((point) => isGround(bare, point))
+  if (!isPlaced) return ['the chest is not on free ground']
+  const cell = cellAt(room.grid, room.chest)
+  const isNear = cell !== null && distance(centreOf(room.grid, cell), room.chest) < CHEST.reach - CELL / 2
+  return isNear ? [] : ['the chest cannot be reached']
+}
+
 export const roomProblems = (json: RoomJson): string[] => {
   const shapes = shapeProblems(json)
   if (shapes.length) return shapes
   const room = compileRoom(json)
-  const problems = doorProblems(room)
+  const problems = [...doorProblems(room), ...chestProblems(json, room)]
   if (!isFree(room, room.entry, HERO_ROOM)) problems.push('the entry is not on free ground')
   room.spawns.forEach((spawn, i) => {
     if (!isFree(room, spawn, SPAWN_ROOM) || !isReached(room, spawn)) problems.push(`spawn ${i + 1} is not on ground in reach`)

@@ -1,6 +1,6 @@
 # Solo mode
 
-The target of the solo mode, a rogue-lite climb of a hundred floors. Nothing here is built yet. Words are defined in [GLOSSARY.md](../GLOSSARY.md), and the reasons behind the main choices are in [adr](adr).
+The target of the solo mode, a rogue-lite climb of a hundred floors. What is already built is ticked in the [tickets](solo-mode-tickets.md). Words are defined in [GLOSSARY.md](../GLOSSARY.md), and the reasons behind the main choices are in [adr](adr).
 
 Every figure is a **starting value**, to be tuned by the playtest.
 
@@ -75,17 +75,36 @@ Arrows of the bow hurt less up close and stop no one there, so distance has to b
 - Four slots: weapon, armour (damage taken), boots (movement and dash), amulet (special and healing).
 - No inventory: a new piece replaces the old one, sold back at half its price.
 - The level of a piece sets its figures, and its rarity how many effects it carries: none, one or two. An upgrade raises the level by one.
-- Effects come from the sixteen upgrades of the current game.
+- Effects come from the sixteen upgrades of the former game, each tied to one or two slots.
+- At first, about one offered piece in three carries one effect, and few carry two. Both become more common with floors.
 
 ### Floor items
 
 - They act by themselves as soon as they are picked up, take no slot, add up, and are gone at the halt.
 - They are stronger than lasting equipment on purpose: a burning blade, a shield that absorbs three blows, a dash that freezes.
-- They come from the rewards of rooms, and sometimes from a chest.
+- They come from the rewards of rooms, and from a chest in about one room out of three.
 
 ### Elements
 
-Effects and floor items carry fire, frost, lightning or blood. Two elements on the same enemy trigger a combination: with frost and lightning, a frozen enemy bursts and hits those nearby. Equipment gives a build its direction, and floor items its peaks.
+Effects and most floor items carry fire, frost, lightning or blood. An element leaves a mark on the enemy for three seconds. It comes from the attack, the special, the dash or, around the hero, from a blow taken. Equipment gives a build its direction, and floor items its peaks.
+
+| Element | What its mark does |
+| --- | --- |
+| Fire | burns little by little |
+| Frost | slows |
+| Lightning | makes blows hurt more |
+| Blood | gives back a little health when the enemy dies |
+
+A second element on the same enemy uses up both marks and triggers a combination. The enemy then takes no mark for two seconds.
+
+| Combination | Elements | What it does |
+| --- | --- | --- |
+| Shatter | frost, lightning | hurts all enemies nearby |
+| Wildfire | fire, lightning | leaps to three others, which catch fire |
+| Thermal shock | fire, frost | hurts one enemy very much |
+| Boiling blood | fire, blood | takes a share of the health of the enemy, up to a limit |
+| Frozen blood | frost, blood | holds the enemy still, or hurts a boss more |
+| Siphon | lightning, blood | gives health back to the hero |
 
 ## Money and rewards
 
@@ -183,7 +202,8 @@ All gifts together at most double the power of a hero. The first stretch can be 
 - The simulated player checks that rooms can be won, that they last 30 to 90 seconds, and that classes stay within 25 % of each other.
 - The 30 to 90 seconds are the average over the rooms of a floor, for each class and weapon. That average may be 25 % above that of the quickest, no more. A single room, larger or smaller than others, may go from 18 to 110.
 - Whole runs: 35 to 60 % are won, with 20 points at most between two classes, nearly none is lost on the first two floors, and most of the others end on floor 5 or later.
-- Hacksilver: half of the runs won end with 400 to 1000 left, and a full heal cannot be bought at every halt.
+- Hacksilver: one to three pieces are bought or upgraded at each halt on average, and a full heal cannot be bought at every halt.
+- Effects and combinations, each tried alone on floor 8: at least 70 % of fights are won with any of them, so that none is needed, and none spares much more health than the usual mix, so that none is enough.
 - The simulated player is no human. It never tires and sees the whole room, but notices warnings late, and later still when several come at once. It uses its dash only to dodge and never retreats to rest, but steps back with the bow when an enemy comes close. Its figures compare floors, classes and weapons; how hard the game feels is told by people playing it.
 
 ## Deliveries

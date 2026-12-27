@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chanceOf } from '../random.ts'
-import { BOSS_FLOOR, FLOORS, fightOf, type Wave } from './fight.ts'
+import { BOSS, BOSS_FLOOR, FLOORS, fightOf, type Wave } from './fight.ts'
 
 const ALL_FLOORS = Array.from({ length: FLOORS }, (_, i) => i + 1)
 const SEEDS = Array.from({ length: 30 }, (_, i) => i)
@@ -45,13 +45,13 @@ describe('the fight of a floor', () => {
     }
   })
 
-  it('is the boss alone in the boss room, with its own figures on its first floor', () => {
+  it('is the boss alone in the boss room, with figures of its own on its first floor', () => {
     expect(fightOf(chanceOf(1), BOSS_FLOOR, 'boss')).toEqual({
       floor: BOSS_FLOOR,
       waves: [{ boss: 1 }],
       boss: 'garm',
-      health: 1,
-      damage: 1,
+      health: BOSS.health,
+      damage: BOSS.damage,
     })
   })
 

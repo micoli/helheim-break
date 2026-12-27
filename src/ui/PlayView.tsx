@@ -3,6 +3,7 @@ import type { Ending, Phase, Play } from '../game/play.ts'
 import type { Speaker } from '../sound/speaker.ts'
 import { EnemyMarks } from './EnemyMarks.tsx'
 import { Hud } from './Hud.tsx'
+import { ItemChoice } from './ItemChoice.tsx'
 import { PauseMenu } from './PauseMenu.tsx'
 import { Summary } from './Summary.tsx'
 import { TouchControls } from './TouchControls.tsx'
@@ -26,9 +27,17 @@ export const PlayView = ({ play, speaker, isTrial, onAgain, onQuit }: Props) => 
       <div className={`curtain ${phase === 'leaving' || phase === 'left' ? 'drawn' : ''}`} />
       {!ending && <EnemyMarks play={play} />}
       {!ending && <Hud view={view} isTrial={isTrial} onPause={() => play.pause(true)} />}
-      {!ending && !paused && <TouchControls controls={play.controls} view={view} />}
+      {phase === 'choice' && !paused && <ItemChoice choices={view.choices} onPick={(id) => play.pick(id)} />}
+      {!ending && !paused && phase !== 'choice' && <TouchControls controls={play.controls} view={view} />}
       {paused && (
-        <PauseMenu speaker={speaker} isTrial={isTrial} onResume={() => play.pause(false)} onGiveUp={() => play.giveUp()} onQuit={onQuit} />
+        <PauseMenu
+          view={view}
+          speaker={speaker}
+          isTrial={isTrial}
+          onResume={() => play.pause(false)}
+          onGiveUp={() => play.giveUp()}
+          onQuit={onQuit}
+        />
       )}
       {ending && <Summary view={view} ending={ending} isTrial={isTrial} onAgain={onAgain} onQuit={onQuit} />}
     </>

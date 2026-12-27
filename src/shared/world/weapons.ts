@@ -60,8 +60,8 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     attribute: 'strength',
     isRanged: false,
     blows: [
-      { lands: 0.28, ends: 0.68, reach: 2.2, half: radians(100), damage: 24, push: 5, weight: 1, lunge: 3 },
-      { lands: 0.36, ends: 1, reach: 2.5, half: radians(40), damage: 34, push: 11, weight: 2, lunge: 4.5 },
+      { lands: 0.25, ends: 0.6, reach: 2.2, half: radians(100), damage: 26, push: 5, weight: 1, lunge: 3 },
+      { lands: 0.32, ends: 0.88, reach: 2.5, half: radians(40), damage: 36, push: 11, weight: 2, lunge: 4.5 },
     ],
   },
   // The quickest, against the enemy itself, where its last blow stops even brutes.
@@ -71,7 +71,7 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     blows: [
       { lands: 0.06, ends: 0.19, reach: 1.9, half: radians(75), damage: 6, push: 3, weight: 1, lunge: 9 },
       { lands: 0.06, ends: 0.19, reach: 1.9, half: radians(75), damage: 6, push: 3, weight: 1, lunge: 9 },
-      { lands: 0.1, ends: 0.32, reach: 2.1, half: radians(100), damage: 12, push: 10, weight: 2, lunge: 11 },
+      { lands: 0.1, ends: 0.32, reach: 2.1, half: radians(100), damage: 14, push: 10, weight: 2, lunge: 11 },
     ],
   },
   // From afar, one enemy at a time but for its last arrow, and weak against whoever comes close.
@@ -89,14 +89,14 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     attribute: 'magic',
     isRanged: false,
     blows: [
-      { lands: 0.15, ends: 0.42, reach: 2.2, half: radians(75), damage: 13, push: 4, weight: 1, lunge: 4 },
-      { lands: 0.15, ends: 0.42, reach: 2.2, half: radians(75), damage: 13, push: 4, weight: 1, lunge: 4 },
+      { lands: 0.15, ends: 0.42, reach: 2.4, half: radians(75), damage: 13, push: 4, weight: 1, lunge: 4 },
+      { lands: 0.15, ends: 0.42, reach: 2.4, half: radians(75), damage: 13, push: 4, weight: 1, lunge: 4 },
       {
         lands: 0.22,
         ends: 0.58,
         reach: 6,
         half: 0,
-        damage: 24,
+        damage: 18,
         push: 8,
         weight: 1,
         lunge: 0,

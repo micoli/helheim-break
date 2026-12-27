@@ -3,12 +3,13 @@ import { compileRoom } from '../room/compile.ts'
 import type { EnemyKind, RoomJson } from '../room/schema.ts'
 import { CLASSES, type ClassName } from './classes.ts'
 import { createEnemy } from './enemy.ts'
+import { sheetOf } from './hero.fixture.ts'
 import { createHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
 import { ENEMIES, STEP } from './rules.ts'
 import { SPECIALS } from './specials.ts'
 import type { GameEvent, World } from './state.ts'
-import { statsOf } from './upgrades.ts'
+import { statsOf } from './stats.ts'
 import { WEAPONS, type WeaponName } from './weapons.ts'
 import { createWorld, stepWorld } from './world.ts'
 
@@ -29,6 +30,7 @@ const JSON_ROOM: RoomJson = {
   pits: [square(4, 0, 1)],
   blocks: [square(0, 5, 1)],
   props: [],
+  chest: null,
   entry: [0, 0],
   doors: [
     { from: [-6, -12], to: [-4, -12] },
@@ -41,7 +43,7 @@ const ROOM = compileRoom(JSON_ROOM)
 const setUp = (name: ClassName, weapon: WeaponName = CLASSES[name].weapons[0]) => {
   // Without dexterity, no critical hit blurs the figures.
   const attributes = { ...CLASSES[name].attributes, dexterity: 0 }
-  const hero = createHero(ROOM.entry, { class: name, health: 80, attributes, weapon })
+  const hero = createHero(ROOM.entry, sheetOf({ class: name, health: 80, attributes, weapon }))
   const world = createWorld([hero], { floor: 1, waves: [{ rusher: 1 }], boss: 'garm', health: 1, damage: 1 }, { state: 2 })
   world.untilWave = Infinity
   return { world, hero }

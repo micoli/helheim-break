@@ -4,6 +4,7 @@ export const TOOLS = {
   pit: { label: 'Pit', key: 'p', icon: '🕳️' },
   block: { label: 'Block', key: 'b', icon: '⬛' },
   prop: { label: 'Prop', key: 'm', icon: '📦' },
+  chest: { label: 'Chest', key: 'c', icon: '🧰' },
   door: { label: 'Door', key: 'd', icon: '🚪' },
   spawn: { label: 'Spawn', key: 's', icon: '👹' },
   entry: { label: 'Entry', key: 'e', icon: '🧍' },

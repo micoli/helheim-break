@@ -2,19 +2,35 @@ import { z } from 'zod'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { ATTRIBUTES } from '../shared/world/attributes.ts'
 import { CLASS_NAMES } from '../shared/world/classes.ts'
+import { EFFECT_IDS } from '../shared/world/effects.ts'
+import { MOST_EFFECTS, OFFERS, WORN_SLOTS } from '../shared/world/equipment.ts'
+import { ITEM_IDS } from '../shared/world/items.ts'
 import { LAST_FLOOR, REWARDS, ROOMS_PER_FLOOR, type Run } from '../shared/world/run.ts'
 import { WEAPON_NAMES } from '../shared/world/weapons.ts'
 
 const KEY = 'helheim-break.run'
 
+const pieceSchema = z.object({ level: z.number().int().min(1), effects: z.array(z.enum(EFFECT_IDS)).max(MOST_EFFECTS) })
+
+const offerSchema = z.union([
+  z.object({ slot: z.literal('weapon'), weapon: z.enum(WEAPON_NAMES), piece: pieceSchema }),
+  z.object({ slot: z.enum(WORN_SLOTS), piece: pieceSchema }),
+])
+
 const runSchema: z.ZodType<Run> = z.object({
-  version: z.literal(5),
+  version: z.literal(6),
   chance: z.object({ state: z.number() }),
   floor: z.number().int().min(1).max(LAST_FLOOR),
   rooms: z.array(z.string()).min(1).max(ROOMS_PER_FLOOR),
   before: z.array(z.string()).max(ROOMS_PER_FLOOR),
   reward: z.enum(REWARDS).nullable(),
-  halt: z.object({ points: z.number().int().min(0) }).nullable(),
+  halt: z
+    .object({
+      points: z.number().int().min(0),
+      offers: z.array(offerSchema.nullable()).max(OFFERS),
+      redraws: z.number().int().min(0),
+    })
+    .nullable(),
   heroes: z
     .array(
       z.object({
@@ -22,6 +38,15 @@ const runSchema: z.ZodType<Run> = z.object({
         health: z.number().positive(),
         attributes: z.record(z.enum(ATTRIBUTES), z.number().int().min(0)),
         weapon: z.enum(WEAPON_NAMES),
+        equipment: z.object({
+          weapon: pieceSchema,
+          armour: pieceSchema.nullable(),
+          boots: pieceSchema.nullable(),
+          amulet: pieceSchema.nullable(),
+        }),
+        items: z.array(z.enum(ITEM_IDS)),
+        shield: z.number().int().min(0),
+        revivesUsed: z.number().int().min(0),
       }),
     )
     .min(1),

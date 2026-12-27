@@ -7,6 +7,7 @@ import type { Run } from '../shared/world/run.ts'
 import { ClassSection } from './ClassSection.tsx'
 import { placeOfRun } from './placeText.ts'
 import { ScrollScreen } from './ScrollScreen.tsx'
+import { SimplePieces } from './SimplePieces.tsx'
 import { WeaponShop } from './WeaponShop.tsx'
 
 interface Props {
@@ -47,6 +48,7 @@ export const PreparationScreen = ({ saved, onStart, onBack }: Props) => {
     >
       <ClassSection chosen={purchase.class} onChange={(name) => setPurchase(withClass(purchase, name))} />
       <WeaponShop hacksilver={STARTING_HACKSILVER} purchase={purchase} onChange={setPurchase} />
+      <SimplePieces hacksilver={STARTING_HACKSILVER} purchase={purchase} onChange={setPurchase} />
       <Button look="tertiary" onClick={onBack}>
         {T.back}
       </Button>

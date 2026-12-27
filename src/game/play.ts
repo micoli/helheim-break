@@ -4,10 +4,26 @@ import type { Attributes } from '../shared/world/attributes.ts'
 import type { BossName } from '../shared/world/bosses.ts'
 import { specialOf } from '../shared/world/cast.ts'
 import type { ClassName } from '../shared/world/classes.ts'
+import type { Equipment } from '../shared/world/equipment.ts'
+import { IDLE } from '../shared/world/intent.ts'
+import type { ItemId } from '../shared/world/items.ts'
 import { STEP } from '../shared/world/rules.ts'
-import { type DoorOffer, enterRoom, giveReward, goThrough, heldIn, isLastRoom, offersOf, type Run } from '../shared/world/run.ts'
+import {
+  choicesOf,
+  type DoorOffer,
+  enterRoom,
+  giveReward,
+  goThrough,
+  heldIn,
+  isChestReached,
+  isLastRoom,
+  offersOf,
+  openChest,
+  pickItem,
+  type Run,
+} from '../shared/world/run.ts'
 import type { Foe, GameEvent, World } from '../shared/world/state.ts'
-import { statsOf } from '../shared/world/upgrades.ts'
+import { statsOf } from '../shared/world/stats.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
 import { doorReached, stepWorld } from '../shared/world/world.ts'
 import type { Speaker } from '../sound/speaker.ts'
@@ -22,7 +38,7 @@ const REWARD_SECONDS = 0.9
 const OVER_SECONDS = 1.8
 
 export type Ending = 'won' | 'lost' | 'abandoned'
-export type Phase = 'fight' | 'doors' | 'leaving' | 'left' | Ending
+export type Phase = 'fight' | 'choice' | 'doors' | 'leaving' | 'left' | Ending
 
 // All the interface shows, renewed only when something in it changes.
 export interface View {
@@ -46,6 +62,15 @@ export interface View {
   attributes: Attributes
   class: ClassName
   weapon: WeaponName
+  equipment: Equipment
+  items: readonly ItemId[]
+  shield: number
+  // The floor items to pick one from.
+  choices: readonly ItemId[]
+  // Whether a chest waits to be opened.
+  hasChest: boolean
+  // What the chest of this room gave.
+  found: ItemId | null
   // Those of the whole run.
   time: number
   kills: number
@@ -76,6 +101,8 @@ export class Play {
   // Since the phase began.
   private age = 0
   private offer: DoorOffer | null = null
+  private choices: ItemId[] = []
+  private found: ItemId | null = null
   // When the fight ended, during the pause that follows.
   private endedAt: number | null = null
   // The time of the world when the last blow of the run was struck.
@@ -115,6 +142,12 @@ export class Play {
     this.publish()
   }
 
+  pick(id: ItemId): void {
+    if (this.phase !== 'choice') return
+    pickItem(this.run, this.world, id)
+    this.openDoors()
+  }
+
   giveUp(): void {
     if (this.isOver) return
     this.paused = false
@@ -140,6 +173,7 @@ export class Play {
     this.room = compileRoom(rooms.find(({ id }) => id === this.run.rooms.at(-1))!)
     this.world = enterRoom(this.run, this.room)
     this.offer = null
+    this.found = null
     this.stage.enter(this.room, this.world)
     if (!isTrial) saveRun(this.run)
     this.go('fight')
@@ -179,7 +213,7 @@ export class Play {
 
   private step(): void {
     const { world } = this
-    const intent = this.controls.intent(world.heroes[0]!, (pointer) => this.stage.groundAt(pointer))
+    const intent = this.phase === 'choice' ? IDLE : this.controls.intent(world.heroes[0]!, (pointer) => this.stage.groundAt(pointer))
     stepWorld(world, this.room, [intent])
     if (this.isDecided) this.decidedAt ??= world.time
     this.stage.tell(world.events)
@@ -200,6 +234,7 @@ export class Play {
       return this.afterwards(REWARD_SECONDS, () => this.reward())
     }
     if (phase !== 'doors') return
+    if (isChestReached(world, this.room)) this.takeFromChest()
     const door = doorReached(world, this.room)
     const offer = door === null ? null : (this.offers[door] ?? null)
     if (!offer) return
@@ -227,6 +262,21 @@ export class Play {
 
   private reward(): void {
     giveReward(this.run, this.world)
+    this.choices = choicesOf(this.run)
+    if (!this.choices.length) return this.openDoors()
+    this.controls.release()
+    this.go('choice')
+  }
+
+  private takeFromChest(): void {
+    this.found = openChest(this.run, this.world)
+    this.stage.openChest(this.room.chest!)
+    this.options.speaker.play('reward')
+  }
+
+  private openDoors(): void {
+    this.choices = []
+    this.controls.release()
     this.options.speaker.play('reward')
     this.offers = offersOf(this.run)
     this.stage.openDoors(this.offers)
@@ -273,6 +323,12 @@ export class Play {
       attributes: hero.attributes,
       class: hero.class,
       weapon: hero.weapon,
+      equipment: hero.equipment,
+      items: hero.items,
+      shield: hero.shield,
+      choices: this.choices,
+      hasChest: this.room.chest !== null && !world.isChestOpen,
+      found: this.found,
       time: Math.floor(run.time + (this.decidedAt ?? world.time)),
       kills: run.kills + world.kills,
       slainBy: hero.slainBy,
@@ -289,6 +345,8 @@ export class Play {
 
 // A blow that matters holds the world still for an instant.
 const freezeOf = (event: GameEvent): number => {
+  if (event.type === 'enemy-hit' && event.source === 'burn') return 0
+  if (event.type === 'combined') return 0.05
   if (event.type === 'enemy-hit') return event.strong || event.critical ? 0.06 : 0.025
   if (event.type === 'hero-hit') return 0.08
   if (event.type === 'enemy-died' && event.kind === 'boss') return 0.35

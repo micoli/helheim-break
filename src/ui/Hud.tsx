@@ -1,6 +1,8 @@
 import type { View } from '../game/play.ts'
 import { T } from '../i18n/texts.ts'
 import { Bar } from './Bar.tsx'
+import { FoundItem } from './FoundItem.tsx'
+import { HeldItems } from './HeldItems.tsx'
 import { Purse } from './Purse.tsx'
 import { placeText } from './placeText.ts'
 
@@ -23,12 +25,14 @@ export const Hud = ({ view, isTrial, onPause }: Props) => {
           <Bar className={`special ${special >= 1 ? 'ready' : ''}`} share={special} />
         </div>
         {!isTrial && <Purse held={hacksilver} />}
+        <HeldItems items={view.items} shield={view.shield} />
       </div>
       <div className="place" data-keep-clear>
         {!isTrial && <strong>{placeText(floor, room, isBossRoom)}</strong>}
         {phase === 'fight' && !isBossRoom && <small>{T.wave(Math.max(1, wave), waves)}</small>}
-        {phase === 'doors' && <small className="call">{T.doors}</small>}
+        {phase === 'doors' && <small className="call">{view.hasChest ? T.chest : T.doors}</small>}
       </div>
+      {view.found && <FoundItem key={view.items.length} id={view.found} />}
       <button className="pause" data-keep-clear aria-label={T.pause} onClick={onPause}>
         ❚❚
       </button>

@@ -29,13 +29,13 @@ A room tried from the editor skips the preparation of a run and is fought by the
 - `npm run storybook`: http://localhost:6006, with several components per page and the sizes of phones in the toolbar.
 - `src/design`: React components, on top of [Radix](https://www.radix-ui.com/primitives) for behaviour and accessibility. Import them from `src/design/index.ts`.
 - Colours, sizes and spacing are in `src/design/styles/tokens.css`. A test checks the contrast of the pairs listed in `src/design/foundations/contrast.ts`.
-- The title, preparation, halt, pause and summary screens use it; the display shown during fights does not yet.
+- The title, preparation, halt, pause and summary screens use it; the display shown during fights does not yet, but for the choice of a floor item.
 
 ## Code
 
-- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `classes.ts`, which says what each class starts with, `specials.ts`, `weapons.ts`, `attributes.ts`, which says what a point is worth, `upgrades.ts`, `hacksilver.ts`, which holds the money and the prices, `purchase.ts`, which says what may be bought before a run, and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room, and from floor to floor through a halt.
+- `src/shared/world`: the rules, without any drawing. Balance is in `rules.ts`, `classes.ts`, which says what each class starts with, `specials.ts`, `weapons.ts`, `attributes.ts`, which says what a point is worth, `equipment.ts`, which holds the figures of pieces and what is offered, `effects.ts` and `items.ts`, which say what effects and floor items do, `elements.ts`, which holds marks and combinations, `hacksilver.ts`, which holds the money and the prices, `purchase.ts` and `shop.ts`, which say what may be bought before a run and at a halt, and `fight.ts`, which sets the fight of a room from its floor. `run.ts` goes from room to room, and from floor to floor through a halt.
 - `src/shared/room`: the format, checks and generator of rooms.
-- `src/playtest`: a simulated player that has to win every room, on several floors, within the goals of `goals.ts`. `npm test` tries floors 1, 5 and 10, each class with one of its weapons in each room, and a few whole runs. `npm run playtest -- [runs with each class and weapon] [threads]` is the full trial: every room on every floor, and many whole runs. It takes about ten minutes, and is done each night on GitHub.
+- `src/playtest`: a simulated player that has to win every room, on several floors, within the goals of `goals.ts`. `npm test` tries floors 1, 5 and 10, each class with one of its weapons in each room, and a few whole runs. `npm run playtest -- [runs with each class and weapon] [threads]` is the full trial: every room on every floor, many whole runs, and each effect and combination alone. It takes about ten minutes, and is done each night on GitHub.
 - `src/game`: drawing and controls; `src/sound`: synthesized sounds; `src/ui`: screens; `src/i18n`: French and English.
 - `src/editor`: the room editor.
 - `tools/props`: makes the GLB models of `public/models`, with `npm run models`. The clips of enemies and bosses are in `tools/props/clips`; the game does not play them yet.

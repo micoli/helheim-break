@@ -39,7 +39,7 @@ What a player gets for winning the fight of a room: hacksilver, a heal or one fl
 _Avoid_: Loot, drop, prize
 
 **Upgrade**:
-The raising of a piece of equipment by one level, paid with hacksilver at a halt.
+The raising of a piece worn by one level, paid with hacksilver at a halt.
 _Avoid_: Improvement, enhancement, boon
 
 ### Hero
@@ -60,6 +60,18 @@ _Avoid_: Arm, tool
 What the hero wears or wields and keeps from floor to floor, weapon included.
 _Avoid_: Gear, stuff, inventory
 
+**Slot**:
+One of the four places of equipment: weapon, armour, boots and amulet. Each holds one piece at most.
+_Avoid_: Socket, position
+
+**Piece**:
+What fills a slot, with its own level and rarity.
+_Avoid_: Item, object
+
+**Offer**:
+A piece for sale at a halt.
+_Avoid_: Deal, stock
+
 **Rarity**:
 How many effects a piece of equipment carries: none, one or two.
 _Avoid_: Quality, grade, tier
@@ -72,6 +84,10 @@ _Avoid_: Perk, bonus, affix, enchantment
 Something found on a floor that acts by itself as soon as it is picked up, and is gone at the halt.
 _Avoid_: Consumable, temporary equipment, pickup
 
+**Chest**:
+What some rooms hold that gives one floor item, once their fight is won.
+_Avoid_: Loot box, crate
+
 **Hacksilver**:
 The money of a run: silver cut and paid by weight. It is held at the start, won in fights, spent at halts and lost with the run.
 _Avoid_: Gold, coins, currency
@@ -79,6 +95,10 @@ _Avoid_: Gold, coins, currency
 **Element**:
 Fire, frost, lightning or blood: the nature of an effect or of a floor item.
 _Avoid_: Type, school, affinity
+
+**Mark**:
+What an element leaves on an enemy for a few seconds, until another one meets it.
+_Avoid_: Debuff, status
 
 **Combination**:
 What happens when two elements meet on the same enemy.

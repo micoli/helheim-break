@@ -1,7 +1,13 @@
-import { ATTRIBUTES, type Attribute, type Attributes, figuresOf } from '../shared/world/attributes.ts'
+import { chanceOf, shuffled } from '../shared/random.ts'
+import { ATTRIBUTES, type Attribute, type Attributes } from '../shared/world/attributes.ts'
 import { CLASS_NAMES, CLASSES, type ClassName } from '../shared/world/classes.ts'
+import { EFFECT_IDS, type EffectId, effectOf, effectsFor } from '../shared/world/effects.ts'
+import { COMBINATION_NAMES, COMBINATIONS, type Element, type Trigger } from '../shared/world/elements.ts'
+import { type Equipment, NO_EQUIPMENT, type Piece, SLOTS, type Slot } from '../shared/world/equipment.ts'
+import type { ArmedPurchase } from '../shared/world/purchase.ts'
 import { HALT, HERO } from '../shared/world/rules.ts'
 import type { HeroSheet } from '../shared/world/state.ts'
+import { statsOf } from '../shared/world/stats.ts'
 import { WEAPONS, type WeaponName } from '../shared/world/weapons.ts'
 
 export interface Loadout {
@@ -37,9 +43,51 @@ export const typicalAttributes = (floor: number, loadout: Loadout): Attributes =
   return attributes
 }
 
+// Armour first, since it serves everyone.
+export const purchaseOf = (loadout: Loadout): ArmedPurchase => ({ ...loadout, worn: ['armour'] })
+
+// About what the whole runs of the simulated player show. Weapons lag behind, since few offers are of the kind held.
+const levelOf = (slot: Slot, floor: number): number => {
+  if (slot === 'weapon') return 1 + Math.floor((floor - 1) / 3)
+  if (floor === 1) return slot === 'armour' ? 1 : 0
+  return 1 + Math.round((floor - 1) * 0.42)
+}
+const effectsBy = (floor: number): number => Math.min(SLOTS.length * 2, Math.round((floor - 1) * 0.65))
+
+// Which effects come changes with `turn`, their number with the floor.
+export const typicalEquipment = (floor: number, turn = 0, only?: readonly EffectId[]): Equipment => {
+  const pieces: Record<Slot, Piece | null> = { ...NO_EQUIPMENT }
+  for (const slot of SLOTS) {
+    const level = levelOf(slot, floor)
+    if (level) pieces[slot] = { level, effects: [] }
+  }
+  const chance = chanceOf(floor * 7919 + turn)
+  const places = shuffled(chance, [...SLOTS, ...SLOTS]).filter((slot) => pieces[slot])
+  for (const slot of only ? SLOTS : places.slice(0, effectsBy(floor))) {
+    const effects = pieces[slot]?.effects
+    if (!effects) continue
+    const known = effectsFor(slot).filter((id) => !effects.includes(id))
+    if (only) effects.push(...known.filter((id) => only.includes(id)))
+    else effects.push(shuffled(chance, known)[0]!)
+  }
+  return pieces as Equipment
+}
+
+const effectOn = (trigger: Trigger, element: Element): EffectId =>
+  EFFECT_IDS.find((id) => effectOf(id).trigger === trigger && effectOf(id).element === element)!
+
+// Each effect by itself, then two that make each combination, from the attack and from the special.
+export const KITS: readonly (readonly EffectId[])[] = [
+  ...EFFECT_IDS.map((id) => [id]),
+  ...COMBINATION_NAMES.map((name) => {
+    const [first, second] = COMBINATIONS[name].elements
+    return [effectOn('attack', first), effectOn('special', second)]
+  }),
+]
+
 // A hero seldom enters a room with all their health.
-export const typicalSheet = (floor: number, loadout: Loadout): HeroSheet => {
-  const attributes = typicalAttributes(floor, loadout)
-  const { maxHealth } = figuresOf(attributes, WEAPONS[loadout.weapon].attribute)
-  return { class: loadout.class, health: Math.min(HERO.health, maxHealth), attributes, weapon: loadout.weapon }
+export const typicalSheet = (floor: number, loadout: Loadout, equipment = typicalEquipment(floor)): HeroSheet => {
+  const outfit = { attributes: typicalAttributes(floor, loadout), weapon: loadout.weapon, equipment, items: [] }
+  const { maxHealth } = statsOf(outfit)
+  return { class: loadout.class, health: Math.min(HERO.health, maxHealth), ...outfit, shield: 0, revivesUsed: 0 }
 }

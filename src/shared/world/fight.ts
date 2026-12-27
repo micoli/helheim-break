@@ -3,7 +3,7 @@ import type { EnemyKind, RoomKind } from '../room/schema.ts'
 import { type BossName, bossOn } from './bosses.ts'
 
 export const FLOORS = 100
-// Where the figures of the boss in the rules are its own.
+// The first floor held by a boss, which its figures are set for.
 export const BOSS_FLOOR = 10
 
 export type Wave = Partial<Record<EnemyKind, number>>
@@ -18,7 +18,9 @@ export interface Fight {
   damage: number
 }
 
-const GROWTH = { health: 0.04, damage: 0.1 }
+const GROWTH = { health: 0.08, damage: 0.53 }
+// What the equipment gathered on the way makes of its figures in the rules.
+export const BOSS = { health: 1.7, damage: 2 }
 const COSTS = { rusher: 1, shooter: 2, brute: 3 }
 const BUDGET = { first: 26, most: 60, until: 30 }
 const MOST_RUSHERS = 8
@@ -83,7 +85,7 @@ export const fightOf = (chance: Chance, floor: number, kind: RoomKind): Fight =>
     floor,
     waves: [{ boss: 1 }],
     boss,
-    health: health / grown(BOSS_FLOOR, GROWTH.health),
-    damage: damage / grown(BOSS_FLOOR, GROWTH.damage),
+    health: (BOSS.health * health) / grown(BOSS_FLOOR, GROWTH.health),
+    damage: (BOSS.damage * damage) / grown(BOSS_FLOOR, GROWTH.damage),
   }
 }

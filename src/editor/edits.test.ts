@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { roomProblems } from '../shared/room/check.ts'
 import { generateRoom } from '../shared/room/generate.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
-import { canRemove, doorNear, drawn, move, placed, remove, toggleCorner } from './edits.ts'
+import { canRemove, doorNear, drawn, move, placed, remove, toggleCorner, turned } from './edits.ts'
 import { pick } from './elements.ts'
 
 const SQUARE: RoomJson = {
@@ -18,6 +18,7 @@ const SQUARE: RoomJson = {
   pits: [],
   blocks: [],
   props: [],
+  chest: null,
   doors: [],
   spawns: [[2, 2]],
   entry: [8, 8],
@@ -50,6 +51,16 @@ describe('editing a room', () => {
     expect(pick(json, { x: 5, y: 5 })).toEqual({ list: 'props', index: 0 })
     expect(pick(json, { x: 5, y: 7 })).toBeNull()
     expect(pick(json, { x: 5, y: 0.1 })).toEqual({ list: 'floors', index: 0 })
+  })
+
+  it('keeps one chest at most, to move, turn and take away', () => {
+    const { json } = placed(SQUARE, 'chest', { x: 5, y: 5 }, 'crate')!
+    const chest = { list: 'chest' as const, index: 0 }
+    expect(pick(json, { x: 5, y: 5 })).toEqual(chest)
+    expect(placed(json, 'chest', { x: 3, y: 5 }, 'crate')!.json.chest!.at).toEqual([3, 5])
+    expect(move(json, chest, 1, 0).chest!.at).toEqual([6, 5])
+    expect(turned(json, chest, 1).chest!.turn).toBe(1)
+    expect(remove(json, chest).chest).toBeNull()
   })
 
   it('keeps the last floor, the last spawn and the entry', () => {

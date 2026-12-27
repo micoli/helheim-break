@@ -3,14 +3,15 @@ import { compileRoom, type Room } from '../room/compile.ts'
 import type { EnemyKind, RoomJson } from '../room/schema.ts'
 import type { Attributes } from './attributes.ts'
 import { CLASSES } from './classes.ts'
+import type { EffectId } from './effects.ts'
 import { createEnemy } from './enemy.ts'
 import { type Fight, fightOf } from './fight.ts'
+import { carrying, sheetOf } from './hero.fixture.ts'
 import { createHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
 import { DASH, ENEMIES, HERO, MOVES, STEP } from './rules.ts'
 import { SPECIALS } from './specials.ts'
 import type { GameEvent, World } from './state.ts'
-import type { UpgradeId } from './upgrades.ts'
 import { WEAPONS, type WeaponName } from './weapons.ts'
 import { createWorld, doorReached, stepWorld } from './world.ts'
 
@@ -41,6 +42,7 @@ const JSON_ROOM: RoomJson = {
   ],
   blocks: [],
   props: [],
+  chest: null,
   entry: [0, 0],
   doors: [
     { from: [-6, -10], to: [-4, -10] },
@@ -51,10 +53,8 @@ const JSON_ROOM: RoomJson = {
 const ROOM = compileRoom(JSON_ROOM)
 const FIGHT: Fight = { floor: 1, waves: [{ rusher: 1 }, { rusher: 1 }], boss: 'garm', health: 1, damage: 1 }
 
-const setUp = (upgrades: UpgradeId[] = [], fight = FIGHT, attributes = BERSERKER, weapon: WeaponName = 'sword') => {
-  const world = createWorld([createHero(ROOM.entry, { class: 'berserker', health: HERO.health, attributes, weapon }, upgrades)], fight, {
-    state: 2,
-  })
+const setUp = (effects: EffectId[] = [], fight = FIGHT, attributes = BERSERKER, weapon: WeaponName = 'sword') => {
+  const world = createWorld([createHero(ROOM.entry, sheetOf({ attributes, weapon, equipment: carrying(...effects) }))], fight, { state: 2 })
   // No wave comes unless asked for.
   world.untilWave = Infinity
   return world
@@ -127,9 +127,9 @@ describe('the hero', () => {
     expect(play(world, 0.5, { special: true }).filter(({ type }) => type === 'special')).toHaveLength(1)
   })
 
-  it('has as many dashes as their upgrades give', () => {
-    const dashesOf = (upgrades: UpgradeId[]) => {
-      const world = setUp(upgrades)
+  it('has as many dashes as their effects give', () => {
+    const dashesOf = (effects: EffectId[]) => {
+      const world = setUp(effects)
       const first = play(world, 0.25, { dash: true, move: { x: 0, y: 1 } })
       const second = play(world, 0.25, { dash: true, move: { x: 0, y: -1 } })
       return [...first, ...second].filter(({ type }) => type === 'dash').length
@@ -272,10 +272,11 @@ describe('enemies', () => {
       const world = setUp([], fight)
       const rusher = enemyAt(world, 'rusher', 1.2, 0)
       rusher.cooldown = 0
+      const hero = Object.assign(world.heroes[0]!, { health: 1e6 })
       expect(rusher.health).toBeCloseTo(ENEMIES.rusher.health * fight.health)
       const steps: GameEvent[][] = Array.from({ length: 60 }, () => play(world, STEP))
       const stepOf = (type: GameEvent['type']) => steps.findIndex((events) => events.some((event) => event.type === type))
-      expect(HERO.health - world.heroes[0]!.health).toBeCloseTo(MOVES.slash.damage * fight.damage)
+      expect(1e6 - hero.health).toBeCloseTo(MOVES.slash.damage * fight.damage)
       return stepOf('struck') - stepOf('warning')
     }
     expect(blowOn(1)).toBeGreaterThanOrEqual(MOVES.slash.warning / STEP)

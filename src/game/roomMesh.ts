@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { distance, type Point } from '../shared/geometry/polygon.ts'
 import { edgesOf, type Segment, withoutOpenings } from '../shared/geometry/segment.ts'
 import { inwardsOf, type Room } from '../shared/room/compile.ts'
+import { ChestMesh } from './chestMesh.ts'
 import { DoorMesh } from './doorMesh.ts'
 import { loadModel, meshesOf } from './models.ts'
 import { groundShapes } from './outline.ts'
@@ -63,6 +64,7 @@ const solid = (geometries: THREE.BufferGeometry[], color: number): THREE.Mesh[] 
 export class RoomMesh {
   readonly group = new THREE.Group()
   readonly doors: DoorMesh[]
+  readonly chest: ChestMesh | null
 
   constructor(room: Room, onReady: () => void) {
     const ground = new THREE.Mesh(
@@ -71,6 +73,7 @@ export class RoomMesh {
     )
     ground.receiveShadow = true
     this.doors = room.doors.map((door) => new DoorMesh(door))
+    this.chest = room.json.chest && new ChestMesh(room.json.chest)
     const walls = room.outline.flatMap((edge) => {
       const { x, y } = inwardsOf(room.floors, edge)
       const height = x + y > 0.1 ? WALL.tall : WALL.low
@@ -83,8 +86,9 @@ export class RoomMesh {
       ...solid(walls, COLOURS.wall),
       ...solid(room.blocks.map(block), COLOURS.block),
       ...this.doors.map(({ group }) => group),
+      ...(this.chest ? [this.chest.group] : []),
     )
-    void Promise.all(room.json.props.map((prop) => this.place(prop))).then(onReady)
+    void Promise.all([...room.json.props.map((prop) => this.place(prop)), this.chest?.ready]).then(onReady)
   }
 
   private async place({ model, at: [x, y], turn }: Room['json']['props'][number]): Promise<void> {
@@ -102,6 +106,7 @@ export class RoomMesh {
 
   dispose(): void {
     this.group.removeFromParent()
+    this.chest?.dispose()
     this.group.traverse((object) => {
       if (!(object instanceof THREE.Mesh) || object.userData.shared) return
       object.geometry.dispose()

@@ -52,10 +52,11 @@ export const canRemove = (json: RoomJson, { list }: Selection): boolean =>
 export const remove = (json: RoomJson, selection: Selection): RoomJson => {
   const { list, index } = selection
   if (list === 'entry' || !canRemove(json, selection)) return json
+  if (list === 'chest') return { ...json, chest: null }
   return { ...json, [list]: (json[list] as unknown[]).filter((_, i) => i !== index) }
 }
 
-const add = (json: RoomJson, list: Exclude<Selection['list'], 'entry'>, element: unknown): Outcome => ({
+const add = (json: RoomJson, list: Exclude<Selection['list'], 'entry' | 'chest'>, element: unknown): Outcome => ({
   json: { ...json, [list]: [...json[list], element] },
   selection: { list, index: json[list].length },
 })
@@ -75,6 +76,9 @@ export const drawn = (json: RoomJson, tool: Tool, a: Point, b: Point): Outcome |
 
 export const placed = (json: RoomJson, tool: Tool, at: Point, model: PropName): Outcome | null => {
   if (tool === 'prop') return add(json, 'props', { model, at: placeOf(at), turn: 0 })
+  // A room has one at most.
+  if (tool === 'chest')
+    return { json: { ...json, chest: { at: placeOf(at), turn: json.chest?.turn ?? 0 } }, selection: { list: 'chest', index: 0 } }
   if (tool === 'spawn') return add(json, 'spawns', placeOf(at))
   if (tool === 'entry') return { json: { ...json, entry: placeOf(at) }, selection: { list: 'entry', index: 0 } }
   const door = tool === 'door' ? doorNear(json, at) : null
@@ -94,9 +98,11 @@ export const toggleCorner = (json: RoomJson, selection: Selection, at: Point): R
 }
 
 export const turned = (json: RoomJson, { list, index }: Selection, by: number): RoomJson => {
-  if (list !== 'props') return json
-  const turn = Math.round((((json.props[index]!.turn + by) % (Math.PI * 2)) + Math.PI * 2) * 1000) / 1000
-  return { ...json, props: json.props.map((prop, i) => (i === index ? { ...prop, turn: turn % 6.283 } : prop)) }
+  const from = list === 'chest' ? json.chest?.turn : list === 'props' ? json.props[index]!.turn : undefined
+  if (from === undefined) return json
+  const turn = (Math.round((((from + by) % (Math.PI * 2)) + Math.PI * 2) * 1000) / 1000) % 6.283
+  if (list === 'chest') return { ...json, chest: json.chest && { ...json.chest, turn } }
+  return { ...json, props: json.props.map((prop, i) => (i === index ? { ...prop, turn } : prop)) }
 }
 
 export const boundsOf = ({ floors }: RoomJson) => {
