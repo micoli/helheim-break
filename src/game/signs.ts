@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { ICONS } from '../design/foundations/icons.ts'
+import { ICONS, type IconName } from '../design/foundations/icons.ts'
 import type { DoorOffer } from '../shared/world/run.ts'
 
 interface Sign {
@@ -11,10 +11,11 @@ interface Sign {
 const SIGNS: Record<DoorOffer, Sign> = {
   hacksilver: { icon: { path: ICONS.silver }, color: '#d3deea' },
   heal: { icon: '❤️', color: '#7be08a' },
+  item: { icon: { path: ICONS.gem }, color: '#ffc46b' },
   boss: { icon: '💀', color: '#ff3b52' },
 }
 
-const textures = new Map<DoorOffer, THREE.Texture>()
+const textures = new Map<string, THREE.Texture>()
 
 const paint = ({ icon, color }: Sign) => {
   const canvas = document.createElement('canvas')
@@ -43,8 +44,16 @@ const paint = ({ icon, color }: Sign) => {
   return texture
 }
 
-export const signOf = (offer: DoorOffer): { color: string; texture: THREE.Texture } => {
-  const texture = textures.get(offer) ?? paint(SIGNS[offer])
-  textures.set(offer, texture)
-  return { color: SIGNS[offer].color, texture }
+const textureOf = (key: string, sign: Sign): THREE.Texture => {
+  const texture = textures.get(key) ?? paint(sign)
+  textures.set(key, texture)
+  return texture
 }
+
+export const iconTexture = (icon: IconName, color: string): THREE.Texture =>
+  textureOf(`${icon} ${color}`, { icon: { path: ICONS[icon] }, color })
+
+export const signOf = (offer: DoorOffer): { color: string; texture: THREE.Texture } => ({
+  color: SIGNS[offer].color,
+  texture: textureOf(offer, SIGNS[offer]),
+})

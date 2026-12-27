@@ -3,11 +3,12 @@ import { compileRoom } from '../shared/room/compile.ts'
 import { ROOMS } from '../shared/room/rooms.ts'
 import { NO_POINTS } from '../shared/world/attributes.ts'
 import { climb, enterRoom, goThrough, offersOf, placePoints, ROOMS_PER_FLOOR, startRun } from '../shared/world/run.ts'
+import { offersAt } from '../shared/world/shop.ts'
 import type { HeroSheet } from '../shared/world/state.ts'
 import { readRun } from './save.ts'
 
 describe('a saved run', () => {
-  const run = startRun(4, ROOMS, { class: 'berserker', weapon: 'sword' })
+  const run = startRun(4, ROOMS, { class: 'berserker', weapon: 'sword', worn: ['boots'] })
 
   it('is read back as it was', () => {
     expect(readRun(JSON.stringify(run), ROOMS)).toEqual(run)
@@ -38,8 +39,24 @@ describe('a saved run', () => {
   })
 
   it('brings back to its halt, even when the room before is gone', () => {
-    const halted = { ...run, rooms: [...run.rooms.slice(1), 'gone'], halt: { points: 2 } }
+    const halted = {
+      ...run,
+      rooms: [...run.rooms.slice(1), 'gone'],
+      halt: { points: 2, offers: offersAt(run, 0, run.heroes[0]!), redraws: 0 },
+    }
     expect(readRun(JSON.stringify(halted), ROOMS)).toEqual(halted)
+  })
+
+  it('keeps equipment, floor items and what is left of the shield', () => {
+    const boots = { level: 3, effects: ['double', 'fleet'] as const }
+    const hero = { ...run.heroes[0]!, equipment: { ...run.heroes[0]!.equipment, boots }, items: ['oak-shield', 'raven-eye'], shield: 2 }
+    const later = { ...run, reward: 'item', heroes: [hero] }
+    expect(readRun(JSON.stringify(later), ROOMS)).toEqual(later)
+  })
+
+  it('is dropped when it dates from before equipment', () => {
+    const [{ equipment: _, ...hero }] = run.heroes as [HeroSheet]
+    expect(readRun(JSON.stringify({ ...run, version: 5, heroes: [hero] }), ROOMS)).toBeNull()
   })
 
   it('is dropped when it dates from before the weapons, or holds an unknown one', () => {

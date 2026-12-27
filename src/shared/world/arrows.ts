@@ -1,7 +1,8 @@
 import { distance, insideAny } from '../geometry/polygon.ts'
 import { distanceToSegment } from '../geometry/segment.ts'
 import { isClear, type Room } from '../room/compile.ts'
-import { hurtEnemy, isHittable } from './harm.ts'
+import { isHittable } from './condition.ts'
+import { hurtEnemy } from './harm.ts'
 import { STEP } from './rules.ts'
 import type { Arrow, World } from './state.ts'
 
@@ -16,7 +17,7 @@ export const loose = (world: World, arrow: Loosed): void => {
 }
 
 const strike = (world: World, arrow: Arrow, from: { x: number; y: number }): void => {
-  const { hero, radius, struck, near, damage, push, weight, strong, pierces } = arrow
+  const { hero, radius, struck, near, damage, push, weight, strong, source, pierces } = arrow
   const met = world.enemies
     .filter((enemy) => isHittable(enemy) && !struck.includes(enemy.id))
     .filter((enemy) => distanceToSegment({ a: from, b: arrow }, enemy) < radius + enemy.radius)
@@ -25,7 +26,7 @@ const strike = (world: World, arrow: Arrow, from: { x: number; y: number }): voi
     struck.push(enemy.id)
     const isNear = near !== undefined && arrow.flown < near.within - enemy.radius
     const blow = isNear ? { damage: damage * near.damage, weight: 0 } : { damage, weight }
-    hurtEnemy(world, world.heroes[hero]!, enemy, { ...blow, push, strong })
+    hurtEnemy(world, world.heroes[hero]!, enemy, { ...blow, push, strong, source })
   }
 }
 

@@ -4,9 +4,11 @@ import type { EnemyKind } from '../room/schema.ts'
 import type { Attributes } from './attributes.ts'
 import type { BossName } from './bosses.ts'
 import type { ClassName } from './classes.ts'
+import type { CombinationName, Element, Trigger } from './elements.ts'
+import type { Equipment } from './equipment.ts'
 import type { Fight } from './fight.ts'
+import type { ItemId } from './items.ts'
 import type { MoveName } from './rules.ts'
-import type { UpgradeId } from './upgrades.ts'
 import type { ArrowLook, Blow, WeaponName } from './weapons.ts'
 
 export interface Body extends Point {
@@ -29,11 +31,16 @@ export interface HeroSheet {
   health: number
   attributes: Attributes
   weapon: WeaponName
+  equipment: Equipment
+  // Those of this floor, the same one possibly several times.
+  items: ItemId[]
+  // Blows still absorbed.
+  shield: number
+  // In the whole run.
+  revivesUsed: number
 }
 
 export interface Hero extends Body, HeroSheet {
-  upgrades: UpgradeId[]
-  revivesUsed: number
   action: HeroAction | null
   // An order given too early, carried out as soon as possible.
   asked: { kind: 'attack' | 'special' | 'dash'; left: number } | null
@@ -52,6 +59,14 @@ export interface Hero extends Body, HeroSheet {
 }
 
 export type EnemyState = 'appearing' | 'moving' | 'warning' | 'striking' | 'recovering' | 'stunned' | 'raging'
+
+// An element an enemy carries for a while, and the hero it comes from.
+export interface Mark {
+  element: Element
+  hero: number
+  left: number
+  untilNext: number
+}
 
 export interface Enemy extends Body {
   id: number
@@ -78,6 +93,9 @@ export interface Enemy extends Body {
   moving: boolean
   // The share of it left by what slows them.
   pace: number
+  marks: Mark[]
+  // Seconds left during which it takes no element.
+  spent: number
   enraged: boolean
 }
 
@@ -104,6 +122,7 @@ export interface Arrow extends Point {
   push: number
   weight: number
   strong: boolean
+  source: Trigger
   pierces: boolean
   near?: NonNullable<Blow['arrow']>['near']
   // Shared by the arrows of a same volley.
@@ -120,6 +139,9 @@ export interface Circle extends Point {
   damage: number
 }
 
+// What hurts an enemy.
+export type HitSource = Trigger | 'burn' | 'combination'
+
 // What happened during a step, for the drawing and the sounds.
 export type GameEvent =
   | { type: 'swing'; hero: number; weapon: WeaponName; blow: number; angle: number; reach: number; half: number; x: number; y: number }
@@ -127,10 +149,13 @@ export type GameEvent =
   | { type: 'special'; kind: 'flash'; hero: number; radius: number; x: number; y: number; to: Point }
   | { type: 'pulse'; id: number }
   | { type: 'dash'; hero: number; x: number; y: number }
-  | { type: 'enemy-hit'; id: number; damage: number; strong: boolean; critical: boolean; x: number; y: number }
+  | { type: 'enemy-hit'; id: number; damage: number; strong: boolean; critical: boolean; source: HitSource; x: number; y: number }
   | { type: 'enemy-died'; id: number; kind: EnemyKind; facing: number; x: number; y: number }
   | { type: 'hero-hit'; hero: number; damage: number; x: number; y: number }
-  | { type: 'hero-revived' | 'hero-died'; hero: number; x: number; y: number }
+  | { type: 'marked'; id: number; element: Element; x: number; y: number }
+  | { type: 'combined'; id: number; kind: CombinationName; x: number; y: number }
+  | { type: 'leapt'; x: number; y: number; to: Point }
+  | { type: 'absorbed' | 'hero-revived' | 'hero-died'; hero: number; x: number; y: number }
   | { type: 'warning' | 'struck'; id: number; move: MoveName; x: number; y: number }
   | { type: 'crashed' | 'enraged'; id: number; x: number; y: number }
   | { type: 'wave'; index: number }
@@ -149,6 +174,7 @@ export interface World {
   waves: number
   untilWave: number
   phase: 'fight' | 'cleared' | 'lost'
+  isChestOpen: boolean
   kills: number
   // Won in this room so far.
   hacksilver: number

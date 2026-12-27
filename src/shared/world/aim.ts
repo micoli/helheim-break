@@ -1,7 +1,7 @@
 import { angleGap, angleTo } from '../geometry/angle.ts'
 import { distance, type Point } from '../geometry/polygon.ts'
 import { isClear, type Room } from '../room/compile.ts'
-import { isHittable } from './harm.ts'
+import { isHittable } from './condition.ts'
 import type { Intent } from './intent.ts'
 import { AIM } from './rules.ts'
 import type { Enemy, Hero, World } from './state.ts'

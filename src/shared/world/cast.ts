@@ -4,12 +4,13 @@ import { isFree, isGround, type Room } from '../room/compile.ts'
 import { assistedAim, rangedAim, straightAim } from './aim.ts'
 import { loose } from './arrows.ts'
 import { CLASSES } from './classes.ts'
-import { hurtEnemy, isHittable } from './harm.ts'
+import { isHittable } from './condition.ts'
+import { hurtEnemy } from './harm.ts'
 import type { Intent } from './intent.ts'
 import { STEP } from './rules.ts'
 import { SPECIALS, type Special, type SpecialName } from './specials.ts'
 import type { Enemy, Hero, World } from './state.ts'
-import type { Stats } from './upgrades.ts'
+import { healedBy, type Stats } from './stats.ts'
 
 type Rules<K extends SpecialName> = Extract<Special, { kind: K }>
 
@@ -43,10 +44,15 @@ export const flashEnd = (room: Room, { x, y, radius }: Hero, angle: number, leng
   return end
 }
 
+// For each enemy hit by the special.
+const leech = (hero: Hero, count: number, stats: Stats): void => {
+  if (stats.leech) hero.health = healedBy(hero, count * stats.leech)
+}
+
 const strike = (world: World, hero: Hero, { damage, push, weight }: Special, stats: Stats, touches: (enemy: Enemy) => boolean): void => {
   const hit = world.enemies.filter((enemy) => isHittable(enemy) && touches(enemy))
-  for (const enemy of hit) hurtEnemy(world, hero, enemy, { damage: damage * stats.special, push, weight, strong: true })
-  hero.health = Math.min(stats.maxHealth, hero.health + hit.length * stats.leech)
+  for (const enemy of hit) hurtEnemy(world, hero, enemy, { damage: damage * stats.special, push, weight, strong: true, source: 'special' })
+  leech(hero, hit.length, stats)
 }
 
 const whirl = (world: World, hero: Hero, index: number, special: Rules<'whirl'>, stats: Stats): void => {
@@ -71,7 +77,19 @@ const fan = (world: World, hero: Hero, index: number, special: Rules<'fan'>, sta
   const radius = special.radius * stats.radius
   world.events.push({ type: 'special', kind: 'fan', hero: index, radius, x: hero.x, y: hero.y })
   const struck: number[] = []
-  const volley = { hero: index, look: 'arrow', speed, range, radius, pierces: true, struck, push, weight, strong: true } as const
+  const volley = {
+    hero: index,
+    look: 'arrow',
+    speed,
+    range,
+    radius,
+    pierces: true,
+    struck,
+    push,
+    weight,
+    strong: true,
+    source: 'special',
+  } as const
   for (let i = 0; i < arrows; i++) {
     const angle = hero.facing - half + (2 * half * i) / (arrows - 1)
     loose(world, { ...volley, angle, damage: special.damage * stats.special })

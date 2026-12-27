@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { ROOMS } from '../shared/room/rooms.ts'
+import { NO_EQUIPMENT } from '../shared/world/equipment.ts'
 import { startRun } from '../shared/world/run.ts'
 import type { Climb } from './climber.ts'
-import { figuresOfRuns, problemsOfFights, problemsOfRuns } from './goals.ts'
-import type { Trial } from './trial.ts'
-import { LOADOUTS, type Loadout } from './typical.ts'
+import { figuresOfRuns, problemsOfFights, problemsOfKits, problemsOfRuns } from './goals.ts'
+import type { KitTrial, Trial } from './trial.ts'
+import { LOADOUTS, type Loadout, purchaseOf } from './typical.ts'
 
 const fight = (trial: Partial<Trial>): Trial => ({
   room: 'a',
@@ -25,9 +26,17 @@ const climb = (loadout: Loadout, won: boolean, floor: number, halts: Climb['halt
   won,
   silverDoors: 1,
   halts,
-  run: { ...startRun(1, ROOMS, loadout), floor, hacksilver: 700 },
+  run: { ...startRun(1, ROOMS, purchaseOf(loadout)), floor, hacksilver: 700 },
 })
-const halt = (held: number, bought: boolean) => ({ floor: 1, held, price: 100, canAfford: held >= 100, bought })
+const halt = (held: number, bought: boolean, spent = 0, deals = 2): Climb['halts'][number] => ({
+  floor: 1,
+  held,
+  spent,
+  price: 100,
+  bought,
+  deals,
+  worn: NO_EQUIPMENT,
+})
 
 describe('the goals of fights', () => {
   it('accept those that last as long as they should', () => {
@@ -47,6 +56,20 @@ describe('the goals of fights', () => {
     expect(problemsOfFights([...others, fight({ won: false }), fight({ won: false })])).toEqual([
       'a on floor 1, berserker with sword: never won',
     ])
+  })
+})
+
+describe('the goals of effects and combinations', () => {
+  const tried = (kit: KitTrial['kit'], lost: number, won = true): KitTrial => ({ ...fight({ lost, won }), kit })
+  const usual = tried(null, 0.2)
+
+  it('accept those that help without being enough', () => {
+    expect(problemsOfKits([usual, tried(['sharp'], 0.3), tried(['sharp', 'wide'], 0.15)])).toEqual([])
+  })
+
+  it('refuse one that is enough by itself, or without which fights are lost', () => {
+    expect(problemsOfKits([usual, tried(['sharp'], 0)]).join()).toContain('by itself')
+    expect(problemsOfKits([usual, tried(['sharp'], 0.9, false)]).join()).toContain('are won')
   })
 })
 
@@ -70,5 +93,16 @@ describe('the goals of whole runs', () => {
   it('count the halts that could pay for a heal, had one been bought each time', () => {
     expect(figuresOfRuns([climb(SWORD, true, 10, [halt(150, false), halt(180, false), halt(210, false)])]).heals).toBeCloseTo(2 / 3)
     expect(figuresOfRuns([climb(SWORD, true, 10, [halt(150, true), halt(110, true), halt(60, false)])]).heals).toBeCloseTo(2 / 3)
+    // Neither does what went into equipment count.
+    expect(figuresOfRuns([climb(SWORD, true, 10, [halt(150, false), halt(20, false, 200)])]).heals).toBe(1)
+  })
+
+  it('refuse hacksilver that buys nothing, or everything', () => {
+    const dealing = (deals: number) =>
+      LOADOUTS.flatMap((loadout) => [
+        climb(loadout, true, 10, [halt(150, false, 0, deals), halt(180, false, 0, deals)]),
+        climb(loadout, false, 8),
+      ])
+    for (const deals of [0, 6]) expect(problemsOfRuns(dealing(deals)).join()).toContain('bought or upgraded')
   })
 })

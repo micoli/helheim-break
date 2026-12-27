@@ -1,14 +1,12 @@
 import { Grid, Heading, Stack, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
-import { ATTRIBUTES, type Attributes, figuresOf, withPoints } from '../shared/world/attributes.ts'
-import type { ClassName } from '../shared/world/classes.ts'
-import { WEAPONS, type WeaponName } from '../shared/world/weapons.ts'
+import { ATTRIBUTES, type Attributes, withPoints } from '../shared/world/attributes.ts'
+import type { HeroSheet } from '../shared/world/state.ts'
+import { statsOf } from '../shared/world/stats.ts'
 import { AttributeCard } from './AttributeCard.tsx'
 
 interface Props {
-  attributes: Attributes
-  heroClass: ClassName
-  weapon: WeaponName
+  hero: HeroSheet
   // Those tried out, not confirmed yet.
   points: Attributes
   left: number
@@ -17,9 +15,10 @@ interface Props {
   onChange: (points: Attributes) => void
 }
 
-export const AttributePicker = ({ attributes, heroClass, weapon, points, left, isOpen, onChange }: Props) => {
-  const before = figuresOf(attributes, WEAPONS[weapon].attribute)
-  const after = figuresOf(withPoints(attributes, points), WEAPONS[weapon].attribute)
+export const AttributePicker = ({ hero, points, left, isOpen, onChange }: Props) => {
+  const { attributes, class: heroClass, weapon } = hero
+  const before = statsOf(hero)
+  const after = statsOf({ ...hero, attributes: withPoints(attributes, points) })
   return (
     <Stack gap={3}>
       <Stack className="halt-heading" row gap={3}>

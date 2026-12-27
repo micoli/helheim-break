@@ -1,6 +1,6 @@
 import { CLASS_NAMES } from '../shared/world/classes.ts'
 import type { Climb } from './climber.ts'
-import type { Trial } from './trial.ts'
+import type { KitTrial, Trial } from './trial.ts'
 import { isSame, LOADOUTS, type Loadout, nameOf } from './typical.ts'
 
 type Bounds = readonly [least: number, most: number]
@@ -12,6 +12,9 @@ export const GOALS = {
   room: [18, 110],
   // How far the average of a class with a weapon may be above that of the quickest, on the same floor.
   classes: 1.25,
+  // With one effect or one combination only: the share of fights won, since none may be needed, and how much less health
+  // than with the usual mix may be lost, since none may be enough.
+  kits: { won: 0.7, spared: 0.12 },
   // How much longer fights may be on a floor than on the one before.
   step: 1.2,
   // The share of whole runs that are won.
@@ -21,15 +24,15 @@ export const GOALS = {
   // The share of runs lost on the first two floors, then that of lost runs that end on floor 5 or later.
   early: 0.02,
   late: 0.8,
-  // Hacksilver left at the end of a won run, for half of them.
-  left: [400, 1000],
+  // Pieces bought or upgraded at each halt, on average: hacksilver must keep a use, and choices remain.
+  deals: [1, 3],
   // The share of halts where someone who buys a full heal each time could still pay for one.
   heals: [0.3, 0.78],
-} as const satisfies Record<string, number | Bounds>
+} as const satisfies Record<string, number | Bounds | Record<string, number>>
 
 export const average = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
 
-export const middleOf = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0
+const shareOf = (values: boolean[]): number => values.filter(Boolean).length / Math.max(1, values.length)
 
 const isOut = (value: number, [least, most]: Bounds): boolean => !(value >= least && value <= most)
 
@@ -87,12 +90,39 @@ export const problemsOfFights = (trials: Trial[]): string[] => {
   return problems
 }
 
-// Whether each halt of a run could still pay for a full heal, had one been bought at every halt before.
+export interface KitFigures {
+  name: string
+  fights: number
+  won: number
+  lost: number
+}
+
+export const USUAL = 'usual mix'
+
+export const figuresOfKits = (trials: KitTrial[]): KitFigures[] =>
+  [...Map.groupBy(trials, ({ kit }) => kit?.join(' + ') ?? USUAL)].map(([name, own]) => ({
+    name,
+    fights: own.length,
+    won: shareOf(own.map(({ won }) => won)),
+    lost: average(own.map(({ lost }) => lost)),
+  }))
+
+export const problemsOfKits = (trials: KitTrial[]): string[] => {
+  const figures = figuresOfKits(trials)
+  const usual = figures.find(({ name }) => name === USUAL)
+  if (!usual) return []
+  return figures.flatMap(({ name, won, lost }) => {
+    if (won < GOALS.kits.won) return [`with only ${name}, ${(won * 100).toFixed(0)} % of fights are won`]
+    return lost < usual.lost - GOALS.kits.spared ? [`${name} is worth more than the usual mix by itself`] : []
+  })
+}
+
+// Whether each halt of a run could still pay for a full heal, had one been bought at every halt before and nothing else.
 const healsPaid = ({ halts }: Climb): boolean[] => {
-  let [spent, spentAlways] = [0, 0]
-  return halts.map(({ held, price, bought }) => {
-    const canPay = held + spent - spentAlways >= price
-    if (bought) spent += price
+  let [healed, spentAlways] = [0, 0]
+  return halts.map(({ held, spent, price, bought }) => {
+    const canPay = held + spent + healed - spentAlways >= price
+    if (bought) healed += price
     if (canPay) spentAlways += price
     return canPay
   })
@@ -104,12 +134,10 @@ export interface RunFigures {
   // How many runs were lost on each floor, the first one first.
   ends: number[]
   minutes: number
-  left: number
+  deals: number
   heals: number
   bought: number
 }
-
-const shareOf = (values: boolean[]): number => values.filter(Boolean).length / Math.max(1, values.length)
 
 export const figuresOfRuns = (climbs: Climb[]): RunFigures => {
   const won = climbs.filter((climb) => climb.won)
@@ -118,7 +146,7 @@ export const figuresOfRuns = (climbs: Climb[]): RunFigures => {
     won: won.length / climbs.length,
     ends: Array.from({ length: 10 }, (_, i) => climbs.filter((climb) => !climb.won && climb.run.floor === i + 1).length),
     minutes: average(won.map(({ run }) => run.time / 60)),
-    left: middleOf(won.map(({ run }) => run.hacksilver)),
+    deals: average(climbs.flatMap(({ halts }) => halts.map(({ deals }) => deals))),
     heals: shareOf(climbs.flatMap(healsPaid)),
     bought: shareOf(climbs.flatMap(({ halts }) => halts.map(({ bought }) => bought))),
   }
@@ -127,7 +155,7 @@ export const figuresOfRuns = (climbs: Climb[]): RunFigures => {
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0)
 
 export const problemsOfRuns = (climbs: Climb[]): string[] => {
-  const { runs, won, ends, left, heals } = figuresOfRuns(climbs)
+  const { runs, won, ends, deals, heals } = figuresOfRuns(climbs)
   const shares = CLASS_NAMES.map((name) => climbs.filter((climb) => climb.class === name))
     .filter((own) => own.length)
     .map((own) => figuresOfRuns(own).won)
@@ -138,7 +166,7 @@ export const problemsOfRuns = (climbs: Climb[]): string[] => {
     Math.max(...shares) - Math.min(...shares) > GOALS.wonGap && `runs are won much more often by one class: ${shares.map(percent)}`,
     early > GOALS.early && `${percent(early)} of runs are lost on the first two floors`,
     late < GOALS.late && `only ${percent(late)} of lost runs reach floor 5`,
-    isOut(left, GOALS.left) && `${left} hacksilver are left at the end of a won run`,
+    isOut(deals, GOALS.deals) && `${deals.toFixed(1)} pieces are bought or upgraded at each halt`,
     isOut(heals, GOALS.heals) && `a full heal can be paid at ${percent(heals)} of halts`,
   ].filter((problem) => problem !== false)
 }

@@ -1,8 +1,12 @@
-import type { Attribute, Figure } from '../shared/world/attributes.ts'
+import type { Attribute } from '../shared/world/attributes.ts'
 import type { BossName } from '../shared/world/bosses.ts'
 import type { ClassName } from '../shared/world/classes.ts'
+import type { EffectId } from '../shared/world/effects.ts'
+import type { CombinationName, Element, Trigger } from '../shared/world/elements.ts'
+import type { Rarity, WornSlot } from '../shared/world/equipment.ts'
+import type { ItemId } from '../shared/world/items.ts'
 import type { Foe } from '../shared/world/state.ts'
-import type { UpgradeId } from '../shared/world/upgrades.ts'
+import type { StatName } from '../shared/world/stats.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
 
 interface Texts {
@@ -74,7 +78,7 @@ interface Texts {
   alreadyHealthy: string
   missing: (amount: string) => string
   attributes: Record<Attribute, string>
-  figures: Record<Figure, string>
+  figures: Record<StatName, string>
   bossPlace: (floor: number, boss: string) => string
   // Their name, and how they are presented.
   bosses: Record<BossName, { name: string; title: string }>
@@ -89,7 +93,37 @@ interface Texts {
   hero: string
   weapon: string
   noDraft: string
-  upgrades: Record<UpgradeId, { name: string; effect: string }>
+  equipment: string
+  pieces: Record<WornSlot, { name: string; text: string }>
+  nothingWorn: string
+  level: (level: number) => string
+  rarities: Record<Rarity, string>
+  simplePieces: string
+  offersTitle: string
+  offersNote: string
+  resale: (amount: string, price: string) => string
+  instead: (piece: string) => string
+  sold: string
+  gain: (amount: string) => string
+  redraw: string
+  redrawNote: string
+  upgradesTitle: string
+  upgradesNote: string
+  upgrade: string
+  effects: Record<EffectId, { name: string; effect: string }>
+  items: Record<ItemId, { name: string; effect: string }>
+  itemsTitle: string
+  itemsNote: string
+  pickItem: string
+  shieldLeft: (blows: number) => string
+  chest: string
+  chestFound: (item: string) => string
+  elements: Record<Element, { name: string; effect: string }>
+  // What puts an element on enemies.
+  carries: Record<Trigger, (element: string) => string>
+  combinationsTitle: string
+  combinationsNote: string
+  combinations: Record<CombinationName, { name: string; effect: string }>
 }
 
 const fr: Texts = {
@@ -106,7 +140,7 @@ const fr: Texts = {
   giveUpWarning: 'Elle prendra fin ici, comme après une mort, et ne pourra pas être reprise.',
   keepFighting: 'Continuer',
   preparation: 'Préparation',
-  preparationNote: "Choisissez votre classe et sa première arme : ce qu'il vous reste d'argent haché vous suivra.",
+  preparationNote: "Choisissez votre classe, son arme et de quoi la protéger : ce qu'il vous reste d'argent haché vous suivra.",
   classTitle: 'Classe',
   classes: {
     berserker: { name: 'Berserker', text: 'Robuste, au plus près des ennemis. Spéciale : un coup qui frappe tout autour.' },
@@ -192,6 +226,15 @@ const fr: Texts = {
     special: 'Dégâts de la spéciale',
     radius: 'Rayon de la spéciale',
     recharge: 'Recharge de la spéciale',
+    finisher: "Dégâts du dernier coup de l'enchaînement",
+    reach: "Portée de l'attaque",
+    leech: 'Santé rendue par ennemi touché par la spéciale',
+    dashes: 'Dashs en réserve',
+    riposte: 'Dégâts juste après un dash',
+    taken: 'Dégâts subis',
+    perKill: 'Santé rendue par ennemi vaincu',
+    revives: 'Retours à la vie',
+    healing: 'Effet des soins des salles',
   },
   bossPlace: (floor, boss) => `Étage ${floor} · ${boss}`,
   bosses: { garm: { name: 'Garm', title: 'Garm, le chien de Helheim' } },
@@ -206,23 +249,85 @@ const fr: Texts = {
   hero: 'Votre héros',
   weapon: 'Arme',
   noDraft: "Aucune salle à essayer : lancez l'essai depuis l'éditeur.",
-  upgrades: {
-    sharp: { name: 'Lame affûtée', effect: "+25 % de dégâts d'attaque" },
-    swift: { name: 'Main leste', effect: "+20 % de vitesse d'attaque" },
-    long: { name: 'Longue lame', effect: "+20 % de portée d'attaque" },
-    finisher: { name: 'Coup de grâce', effect: '+80 % de dégâts au troisième coup' },
-    wide: { name: 'Grand cercle', effect: '+30 % de rayon de la spéciale' },
-    quick: { name: 'Second souffle', effect: '−30 % de recharge de la spéciale' },
-    heavy: { name: 'Onde lourde', effect: '+50 % de dégâts de la spéciale' },
-    leech: { name: 'Moisson', effect: 'La spéciale rend 3 PV par ennemi touché' },
+  equipment: 'Équipement',
+  pieces: {
+    armour: { name: 'Armure', text: 'Réduit les dégâts subis.' },
+    boots: { name: 'Bottes', text: 'Pressent le pas, et rendent le dash plus prompt et plus tranchant.' },
+    amulet: { name: 'Amulette', text: 'Renforce la spéciale et les soins trouvés dans les salles.' },
+  },
+  nothingWorn: 'Rien de porté',
+  level: (level) => `Niveau ${level}`,
+  rarities: { simple: 'Simple', rare: 'Rare', epic: 'Épique' },
+  simplePieces: 'Pièces simples',
+  offersTitle: 'À vendre',
+  offersNote: 'Une nouvelle pièce remplace celle que vous portez, reprise à moitié prix.',
+  resale: (amount, price) => `${amount} de reprise, sur un prix de ${price}`,
+  instead: (piece) => `À la place de : ${piece}`,
+  sold: 'Vendu',
+  gain: (amount) => `Vous recevrez ${amount}`,
+  redraw: "Renouveler l'étal",
+  redrawNote: "Le prix double à chaque fois, jusqu'à la prochaine halte.",
+  upgradesTitle: 'Améliorer ce que vous portez',
+  upgradesNote: 'Un niveau de plus, sans toucher aux effets.',
+  upgrade: 'Améliorer',
+  effects: {
+    sharp: { name: 'Lame affûtée', effect: "+12 % de dégâts d'attaque" },
+    swift: { name: 'Main leste', effect: "+10 % de vitesse d'attaque" },
+    long: { name: 'Longue lame', effect: "+15 % de portée d'attaque" },
+    finisher: { name: 'Coup de grâce', effect: "+30 % de dégâts au dernier coup de l'enchaînement" },
+    wide: { name: 'Grand cercle', effect: '+25 % de rayon de la spéciale' },
+    quick: { name: 'Second souffle', effect: '−20 % de recharge de la spéciale' },
+    heavy: { name: 'Onde lourde', effect: '+30 % de dégâts de la spéciale' },
+    leech: { name: 'Moisson', effect: 'La spéciale rend 1 PV par ennemi touché' },
     double: { name: 'Double dash', effect: '+1 dash en réserve' },
-    piercing: { name: 'Dash tranchant', effect: 'Le dash blesse les ennemis traversés' },
-    fleet: { name: 'Pied léger', effect: '+12 % de vitesse' },
-    riposte: { name: 'Riposte', effect: '+60 % de dégâts juste après un dash' },
-    vigour: { name: 'Vigueur', effect: '+25 PV maximum' },
-    armour: { name: 'Cuirasse', effect: '−15 % de dégâts subis' },
-    thirst: { name: 'Soif', effect: '+2 PV par ennemi vaincu' },
+    piercing: { name: 'Dash tranchant', effect: 'Le dash blesse bien plus les ennemis traversés' },
+    fleet: { name: 'Pied léger', effect: '+10 % de vitesse' },
+    riposte: { name: 'Riposte', effect: '+40 % de dégâts juste après un dash' },
+    vigour: { name: 'Vigueur', effect: '+20 PV maximum' },
+    armour: { name: 'Cuirasse', effect: '−12 % de dégâts subis' },
+    thirst: { name: 'Soif', effect: '+0,5 PV par ennemi vaincu' },
     revival: { name: 'Sursaut', effect: 'Survivez une fois à la mort' },
+  },
+  items: {
+    'burning-blade': { name: 'Lame ardente', effect: "+25 % de dégâts d'attaque" },
+    'thunder-gauntlets': { name: 'Gantelets de tonnerre', effect: "+25 % de vitesse d'attaque" },
+    'blood-cup': { name: 'Coupe de sang', effect: '+1,5 PV par ennemi vaincu' },
+    'frost-boots': { name: 'Bottes de givre', effect: 'Le dash fauche les ennemis traversés' },
+    'ice-crown': { name: 'Couronne de glace', effect: '+50 % de rayon de la spéciale' },
+    'storm-rune': { name: "Rune d'orage", effect: '−40 % de recharge de la spéciale' },
+    'fenrir-claw': { name: 'Griffe de Fenrir', effect: '+80 % de dégâts de la spéciale' },
+    'ember-cloak': { name: 'Manteau de braises', effect: '−30 % de dégâts subis' },
+    'raven-eye': { name: 'Œil de corbeau', effect: '+20 % de chances de coup critique' },
+    'sleipnir-shoe': { name: 'Fer de Sleipnir', effect: '+1 dash en réserve, +15 % de vitesse' },
+    'oak-shield': { name: 'Écu de chêne', effect: 'Absorbe les trois prochains coups' },
+  },
+  itemsTitle: "Objets d'étage",
+  itemsNote: "Ils s'additionnent, et disparaissent à la halte.",
+  pickItem: 'Choisissez un objet',
+  shieldLeft: (blows) => (blows > 1 ? `Bouclier : encore ${blows} coups` : `Bouclier : encore ${blows} coup`),
+  chest: 'Ouvrez le coffre',
+  chestFound: (item) => `Dans le coffre : ${item}`,
+  elements: {
+    fire: { name: 'Feu', effect: 'brûle peu à peu' },
+    frost: { name: 'Givre', effect: 'ralentit' },
+    lightning: { name: 'Foudre', effect: 'expose aux coups' },
+    blood: { name: 'Sang', effect: 'rend un peu de santé à la mort' },
+  },
+  carries: {
+    attack: (element) => `${element}, par l'attaque`,
+    special: (element) => `${element}, par la spéciale`,
+    dash: (element) => `${element}, par le dash`,
+    hurt: (element) => `${element}, sur ceux qui vous entourent quand vous êtes touché`,
+  },
+  combinationsTitle: 'Combinaisons',
+  combinationsNote: 'Deux éléments sur un même ennemi se combinent.',
+  combinations: {
+    shatter: { name: 'Éclats de givre', effect: 'blessent tous les ennemis proches' },
+    wildfire: { name: 'Traînée de feu', effect: "saute d'un ennemi à l'autre" },
+    thermal: { name: 'Choc thermique', effect: 'frappe très fort un seul ennemi' },
+    boil: { name: 'Sang bouillant', effect: "retire une part de la santé de l'ennemi" },
+    hold: { name: 'Sang glacé', effect: "fige l'ennemi sur place" },
+    drain: { name: 'Foudre vorace', effect: 'vous rend de la santé' },
   },
 }
 
@@ -240,7 +345,7 @@ const en: Texts = {
   giveUpWarning: 'It will end here, as after a death, and cannot be resumed.',
   keepFighting: 'Keep going',
   preparation: 'Preparation',
-  preparationNote: 'Choose your class and its first weapon: the hacksilver left goes with you.',
+  preparationNote: 'Choose your class, its weapon and what protects it: the hacksilver left goes with you.',
   classTitle: 'Class',
   classes: {
     berserker: { name: 'Berserker', text: 'Sturdy, and up close with enemies. Special: a blow that strikes all around.' },
@@ -326,6 +431,15 @@ const en: Texts = {
     special: 'Special damage',
     radius: 'Special radius',
     recharge: 'Special recharge',
+    finisher: 'Damage of the last blow of a chain',
+    reach: 'Attack reach',
+    leech: 'Health back per enemy hit by the special',
+    dashes: 'Dashes in store',
+    riposte: 'Damage right after a dash',
+    taken: 'Damage taken',
+    perKill: 'Health back per enemy beaten',
+    revives: 'Returns to life',
+    healing: 'Strength of heals in rooms',
   },
   bossPlace: (floor, boss) => `Floor ${floor} · ${boss}`,
   bosses: { garm: { name: 'Garm', title: 'Garm, hound of Helheim' } },
@@ -340,23 +454,85 @@ const en: Texts = {
   hero: 'Your hero',
   weapon: 'Weapon',
   noDraft: 'No room to try: start the trial from the editor.',
-  upgrades: {
-    sharp: { name: 'Sharp blade', effect: '+25% attack damage' },
-    swift: { name: 'Swift hand', effect: '+20% attack speed' },
-    long: { name: 'Long blade', effect: '+20% attack reach' },
-    finisher: { name: 'Finisher', effect: '+80% damage on the third blow' },
-    wide: { name: 'Wide circle', effect: '+30% special radius' },
-    quick: { name: 'Second wind', effect: '−30% special recharge' },
-    heavy: { name: 'Heavy wave', effect: '+50% special damage' },
-    leech: { name: 'Harvest', effect: 'The special gives back 3 HP per enemy hit' },
+  equipment: 'Equipment',
+  pieces: {
+    armour: { name: 'Armour', text: 'Lowers the damage taken.' },
+    boots: { name: 'Boots', text: 'Quicken the pace, and make the dash readier and sharper.' },
+    amulet: { name: 'Amulet', text: 'Strengthens the special and the heals found in rooms.' },
+  },
+  nothingWorn: 'Nothing worn',
+  level: (level) => `Level ${level}`,
+  rarities: { simple: 'Simple', rare: 'Rare', epic: 'Epic' },
+  simplePieces: 'Simple pieces',
+  offersTitle: 'For sale',
+  offersNote: 'A new piece replaces the one you wear, which is taken back at half its price.',
+  resale: (amount, price) => `${amount} taken off a price of ${price}`,
+  instead: (piece) => `In place of: ${piece}`,
+  sold: 'Sold',
+  gain: (amount) => `You will receive ${amount}`,
+  redraw: 'Renew the stall',
+  redrawNote: 'The price doubles each time, until the next halt.',
+  upgradesTitle: 'Upgrade what you wear',
+  upgradesNote: 'One more level, with the same effects.',
+  upgrade: 'Upgrade',
+  effects: {
+    sharp: { name: 'Sharp blade', effect: '+12% attack damage' },
+    swift: { name: 'Swift hand', effect: '+10% attack speed' },
+    long: { name: 'Long blade', effect: '+15% attack reach' },
+    finisher: { name: 'Finisher', effect: '+30% damage on the last blow of a chain' },
+    wide: { name: 'Wide circle', effect: '+25% special radius' },
+    quick: { name: 'Second wind', effect: '−20% special recharge' },
+    heavy: { name: 'Heavy wave', effect: '+30% special damage' },
+    leech: { name: 'Harvest', effect: 'The special gives back 1 HP per enemy hit' },
     double: { name: 'Double dash', effect: '+1 dash in store' },
-    piercing: { name: 'Cutting dash', effect: 'The dash hurts enemies it goes through' },
-    fleet: { name: 'Light foot', effect: '+12% speed' },
-    riposte: { name: 'Riposte', effect: '+60% damage right after a dash' },
-    vigour: { name: 'Vigour', effect: '+25 maximum HP' },
-    armour: { name: 'Breastplate', effect: '−15% damage taken' },
-    thirst: { name: 'Thirst', effect: '+2 HP per enemy beaten' },
+    piercing: { name: 'Cutting dash', effect: 'The dash hurts enemies it goes through much more' },
+    fleet: { name: 'Light foot', effect: '+10% speed' },
+    riposte: { name: 'Riposte', effect: '+40% damage right after a dash' },
+    vigour: { name: 'Vigour', effect: '+20 maximum HP' },
+    armour: { name: 'Breastplate', effect: '−12% damage taken' },
+    thirst: { name: 'Thirst', effect: '+0.5 HP per enemy beaten' },
     revival: { name: 'Last stand', effect: 'Survive death once' },
+  },
+  items: {
+    'burning-blade': { name: 'Burning blade', effect: '+25% attack damage' },
+    'thunder-gauntlets': { name: 'Thunder gauntlets', effect: '+25% attack speed' },
+    'blood-cup': { name: 'Blood cup', effect: '+1.5 HP per enemy beaten' },
+    'frost-boots': { name: 'Frost boots', effect: 'The dash mows down the enemies it goes through' },
+    'ice-crown': { name: 'Ice crown', effect: '+50% special radius' },
+    'storm-rune': { name: 'Storm rune', effect: '−40% special recharge' },
+    'fenrir-claw': { name: "Fenrir's claw", effect: '+80% special damage' },
+    'ember-cloak': { name: 'Ember cloak', effect: '−30% damage taken' },
+    'raven-eye': { name: "Raven's eye", effect: '+20% critical hit chance' },
+    'sleipnir-shoe': { name: "Sleipnir's shoe", effect: '+1 dash in store, +15% speed' },
+    'oak-shield': { name: 'Oak shield', effect: 'Absorbs the next three blows' },
+  },
+  itemsTitle: 'Floor items',
+  itemsNote: 'They add up, and are gone at the halt.',
+  pickItem: 'Pick an item',
+  shieldLeft: (blows) => (blows > 1 ? `Shield: ${blows} blows left` : `Shield: ${blows} blow left`),
+  chest: 'Open the chest',
+  chestFound: (item) => `In the chest: ${item}`,
+  elements: {
+    fire: { name: 'Fire', effect: 'burns little by little' },
+    frost: { name: 'Frost', effect: 'slows down' },
+    lightning: { name: 'Lightning', effect: 'lays open to blows' },
+    blood: { name: 'Blood', effect: 'gives back a little health on death' },
+  },
+  carries: {
+    attack: (element) => `${element}, by the attack`,
+    special: (element) => `${element}, by the special`,
+    dash: (element) => `${element}, by the dash`,
+    hurt: (element) => `${element}, on those around you when you are hit`,
+  },
+  combinationsTitle: 'Combinations',
+  combinationsNote: 'Two elements on the same enemy combine.',
+  combinations: {
+    shatter: { name: 'Shatter', effect: 'hurts every enemy nearby' },
+    wildfire: { name: 'Wildfire', effect: 'leaps from enemy to enemy' },
+    thermal: { name: 'Thermal shock', effect: 'strikes a single enemy very hard' },
+    boil: { name: 'Boiling blood', effect: 'takes a share of the health of the enemy' },
+    hold: { name: 'Frozen blood', effect: 'holds the enemy in place' },
+    drain: { name: 'Siphon', effect: 'gives you back some health' },
   },
 }
 

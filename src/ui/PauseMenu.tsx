@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { Button, ConfirmDialog, Heading, Stack, Text } from '../design/index.ts'
+import type { View } from '../game/play.ts'
 import { T } from '../i18n/texts.ts'
 import type { Speaker } from '../sound/speaker.ts'
+import { CombinationList } from './CombinationList.tsx'
+import { ItemList } from './ItemList.tsx'
+import { WornList } from './WornList.tsx'
 
 interface Props {
+  view: View
   speaker: Speaker
   isTrial: boolean
   onResume: () => void
@@ -11,7 +16,7 @@ interface Props {
   onQuit: () => void
 }
 
-export const PauseMenu = ({ speaker, isTrial, onResume, onGiveUp, onQuit }: Props) => {
+export const PauseMenu = ({ view, speaker, isTrial, onResume, onGiveUp, onQuit }: Props) => {
   const [muted, setMuted] = useState(speaker.muted)
   const toggle = () => {
     speaker.mute(!muted)
@@ -22,7 +27,7 @@ export const PauseMenu = ({ speaker, isTrial, onResume, onGiveUp, onQuit }: Prop
     onResume()
   }
   return (
-    <div className="overlay">
+    <div className="overlay paused">
       <Heading>{T.paused}</Heading>
       <Stack className="buttons" row gap={3}>
         <Button look="primary" onClick={resume}>
@@ -46,6 +51,11 @@ export const PauseMenu = ({ speaker, isTrial, onResume, onGiveUp, onQuit }: Prop
           {T.saveNote}
         </Text>
       )}
+      <Stack className="pause-hero" gap={4}>
+        <WornList equipment={view.equipment} weapon={view.weapon} />
+        <ItemList items={view.items} shield={view.shield} />
+        <CombinationList />
+      </Stack>
     </div>
   )
 }

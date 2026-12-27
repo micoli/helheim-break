@@ -7,6 +7,7 @@ import { CLASS_NAMES, CLASSES } from '../shared/world/classes.ts'
 import { type Draft, draftSchema } from '../shared/world/draft.ts'
 import type { ArmedPurchase } from '../shared/world/purchase.ts'
 import { buyHeal, climb, placePoints, type Run, startRun } from '../shared/world/run.ts'
+import { buyOffer, redrawOffers, upgradePiece } from '../shared/world/shop.ts'
 import { Speaker } from '../sound/speaker.ts'
 import { goFullscreen } from './fullscreen.ts'
 import { GameScreen } from './GameScreen.tsx'
@@ -25,7 +26,7 @@ const isTrial = asked.has('try')
 // A trial skips the preparation of a run, where both are chosen: `?try&class=scout&weapon=sword`.
 const trialClass = CLASS_NAMES.find((name) => name === asked.get('class')) ?? 'berserker'
 const { weapons } = CLASSES[trialClass]
-const trialPurchase = { class: trialClass, weapon: weapons.find((name) => name === asked.get('weapon')) ?? weapons[0] }
+const trialPurchase = { class: trialClass, weapon: weapons.find((name) => name === asked.get('weapon')) ?? weapons[0], worn: [] }
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 const trialOf = ({ room, floor }: Draft): Session => {
@@ -82,17 +83,18 @@ export const App = () => {
   const { run } = session
   const quit = () => setSession(null)
   if (run.halt) {
+    const deal = (next: Run) => {
+      speaker.play('reward')
+      goOn(next)
+    }
     return (
       <HaltScreen
         run={run}
-        onPlace={(points) => {
-          speaker.play('reward')
-          goOn(placePoints(run, points))
-        }}
-        onHeal={() => {
-          speaker.play('reward')
-          goOn(buyHeal(run))
-        }}
+        onPlace={(points) => deal(placePoints(run, points))}
+        onHeal={() => deal(buyHeal(run))}
+        onBuy={(index) => deal(buyOffer(run, index))}
+        onRedraw={() => deal(redrawOffers(run))}
+        onUpgrade={(slot) => deal(upgradePiece(run, slot))}
         onClimb={() => {
           speaker.play('door')
           goOn(climb(run, session.rooms))

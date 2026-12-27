@@ -181,9 +181,9 @@ _Needs: 2.1_
 
 Weapon, armour, boots and amulet each have a level that sets their figures.
 
-- [ ] A new piece replaces the old one, sold back at half its price.
-- [ ] The preparation of a run also sells simple pieces at 20 to 40.
-- [ ] Equipment is saved with the run and shown in the pause menu.
+- [x] A new piece replaces the old one, sold back at half its price.
+- [x] The preparation of a run also sells simple pieces at 20 to 40.
+- [x] Equipment is saved with the run and shown in the pause menu.
 
 ### 3.2 Buy and upgrade equipment at the halt
 
@@ -191,9 +191,9 @@ _Needs: 3.1_
 
 The halt offers three pieces the class can use, and the upgrade of a piece worn.
 
-- [ ] An offer is compared with the piece worn.
-- [ ] Offers can be drawn again, at a price that doubles each time within a halt.
-- [ ] Closing the game does not change the offers.
+- [x] An offer is compared with the piece worn.
+- [x] Offers can be drawn again, at a price that doubles each time within a halt.
+- [x] Closing the game does not change the offers.
 
 ### 3.3 Give equipment rarities and effects
 
@@ -201,8 +201,8 @@ _Needs: 3.2_
 
 A piece carries no, one or two effects according to its rarity.
 
-- [ ] The sixteen former upgrades become effects, each tied to the slots where it makes sense.
-- [ ] Rarity is readable without relying on colour alone.
+- [x] The sixteen former upgrades become effects, each tied to the slots where it makes sense.
+- [x] Rarity is readable without relying on colour alone.
 
 ### 3.4 Pick a floor item among three
 
@@ -210,8 +210,8 @@ _Needs: 1.6_
 
 Doors may also offer a floor item, picked among three once the fight is won.
 
-- [ ] Items act at once, add up, are shown during fights and are gone at the halt.
-- [ ] At least eight items, stronger than lasting equipment, such as a shield that absorbs three blows.
+- [x] Items act at once, add up, are shown during fights and are gone at the halt.
+- [x] At least eight items, stronger than lasting equipment, such as a shield that absorbs three blows.
 
 ### 3.5 Find floor items in chests
 
@@ -221,7 +221,7 @@ _Models: `chest`_
 
 Some rooms hold a chest that gives a floor item once the fight is won.
 
-- [ ] Its place is part of the room and checked as reachable.
+- [x] Its place is part of the room and checked as reachable.
 
 ### 3.6 Combine elements
 
@@ -229,8 +229,8 @@ _Needs: 3.3, 3.4_
 
 Effects and floor items carry fire, frost, lightning or blood, and two elements on the same enemy trigger a combination.
 
-- [ ] Each of the six pairs has a combination of its own.
-- [ ] Marks on enemies and combinations are readable on a phone, and have a sound.
+- [x] Each of the six pairs has a combination of its own.
+- [x] Marks on enemies and combinations are readable on a phone, and have a sound.
 
 ### 3.7 Check the balance of equipment
 
@@ -238,9 +238,9 @@ _Needs: 2.5, 3.6_
 
 The simulated player wears typical equipment for each floor.
 
-- [ ] No single effect or combination is needed to win, nor wins alone.
-- [ ] What hacksilver buys follows the difficulty of floors.
-- [ ] Classes stay within 25 % of each other once equipped.
+- [x] No single effect or combination is needed to win, nor wins alone.
+- [x] What hacksilver buys follows the difficulty of floors.
+- [x] Classes stay within 25 % of each other once equipped.
 
 ## 4. The refuge
 

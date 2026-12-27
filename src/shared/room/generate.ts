@@ -1,7 +1,7 @@
 import { distance, type Point, polygonProblem } from '../geometry/polygon.ts'
 import { areaOfUnion, distanceToSegment, lerp } from '../geometry/segment.ts'
 import { between, type Chance, chanceOf, draw, oneOf, shuffled, whole } from '../random.ts'
-import type { PropName } from './catalog.ts'
+import { CHEST, type PropName } from './catalog.ts'
 import { roomProblems } from './check.ts'
 import { inwardsOf, isFree, isGround, placeOf, pointOf, type Space, spaceOf } from './compile.ts'
 import { GROUNDS, type Place, type RoomJson } from './schema.ts'
@@ -179,6 +179,26 @@ const spawnsOf = (chance: Chance, json: RoomJson, area: number): Place[] => {
   return kept.map(placeOf)
 }
 
+// Its front towards the view, more or less.
+const CHEST_TURNS = [0, 5.5, 4.71]
+const CHEST_ROOMS = 0.4
+
+// With draws of its own, so that a seed gives the same room but for the chest.
+const chestOf = (seed: number, json: RoomJson): RoomJson['chest'] => {
+  const chance = chanceOf(seed ^ 0x6a09e667)
+  if (draw(chance) >= CHEST_ROOMS) return null
+  const space = spaceOf(json)
+  const kept = [space.entry, ...space.spawns, ...space.doors.map(({ centre }) => centre)]
+  for (let i = 0; i < TRIES; i++) {
+    const at = somewhere(chance, space)
+    const gap = wallGap(space, at)
+    if (!isGround(space, at) || gap < CHEST.width * 0.6 || gap > 1.1 || kept.some((point) => distance(point, at) < 2.4)) continue
+    const chest = { at: placeOf(at), turn: oneOf(chance, CHEST_TURNS) }
+    if (!roomProblems({ ...json, chest }).length) return chest
+  }
+  return null
+}
+
 const attempt = (chance: Chance, id: string, area: number, seed: number): RoomJson | null => {
   const floors = floorsWith(chance, area)
   if (!floors) return null
@@ -196,6 +216,7 @@ const attempt = (chance: Chance, id: string, area: number, seed: number): RoomJs
     entry: [0, 0],
     doors: [],
     spawns: [],
+    chest: null,
   }
   const space = spaceOf(bare)
   const doors = doorsOf(chance, space)
@@ -203,7 +224,8 @@ const attempt = (chance: Chance, id: string, area: number, seed: number): RoomJs
   if (!doors.length || !entry) return null
   const furnished = furnish(chance, { ...bare, doors, entry: placeOf(entry) }, area)
   const room = { ...furnished, spawns: spawnsOf(chance, furnished, area) }
-  return room.spawns.length >= (FEWEST_SPAWNS * area) / ROOM_AREA.least && !roomProblems(room).length ? room : null
+  if (room.spawns.length < (FEWEST_SPAWNS * area) / ROOM_AREA.least || roomProblems(room).length) return null
+  return { ...room, chest: chestOf(seed, room) }
 }
 
 const drawArea = (chance: Chance) => between(chance, ROOM_AREA.least, ROOM_AREA.most)

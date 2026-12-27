@@ -1,10 +1,10 @@
 import { distance, insidePolygon, type Point } from '../shared/geometry/polygon.ts'
 import { distanceToSegment, edgesOf } from '../shared/geometry/segment.ts'
-import { footprint, placeOf, pointOf } from '../shared/room/compile.ts'
+import { chestFootprint, footprint, placeOf, pointOf } from '../shared/room/compile.ts'
 import type { Place, RoomJson } from '../shared/room/schema.ts'
 
 // From the first picked to the last.
-export const LISTS = ['entry', 'spawns', 'doors', 'props', 'blocks', 'pits', 'floors'] as const
+export const LISTS = ['entry', 'spawns', 'doors', 'chest', 'props', 'blocks', 'pits', 'floors'] as const
 export type ListName = (typeof LISTS)[number]
 
 export interface Selection {
@@ -16,11 +16,16 @@ const PICK = 0.45
 
 export const isShape = (list: ListName): list is 'blocks' | 'pits' | 'floors' => list === 'blocks' || list === 'pits' || list === 'floors'
 
-export const countOf = (json: RoomJson, list: ListName): number => (list === 'entry' ? 1 : json[list].length)
+export const countOf = (json: RoomJson, list: ListName): number => {
+  if (list === 'entry') return 1
+  if (list === 'chest') return json.chest ? 1 : 0
+  return json[list].length
+}
 
-// The points that can be dragged one by one, a prop, a spawn and the entry having a single one.
+// The points that can be dragged one by one, a prop, a spawn, the chest and the entry having a single one.
 export const pointsIn = (json: RoomJson, { list, index }: Selection): Point[] => {
   if (list === 'entry') return [pointOf(json.entry)]
+  if (list === 'chest') return json.chest ? [pointOf(json.chest.at)] : []
   if (list === 'spawns') return [pointOf(json.spawns[index]!)]
   if (list === 'props') return [pointOf(json.props[index]!.at)]
   if (list === 'doors') return [pointOf(json.doors[index]!.from), pointOf(json.doors[index]!.to)]
@@ -33,6 +38,7 @@ export const withPoints = (json: RoomJson, { list, index }: Selection, points: P
   const places: Place[] = points.map(placeOf)
   const [first, second] = places
   if (list === 'entry') return { ...json, entry: first! }
+  if (list === 'chest') return { ...json, chest: json.chest && { ...json.chest, at: first! } }
   if (list === 'spawns') return { ...json, spawns: replaced(json.spawns, index, first!) }
   if (list === 'props') return { ...json, props: replaced(json.props, index, { ...json.props[index]!, at: first! }) }
   if (list === 'doors') return { ...json, doors: replaced(json.doors, index, { from: first!, to: second! }) }
@@ -48,6 +54,7 @@ const isUnder = (json: RoomJson, selection: Selection, point: Point): boolean =>
   }
   if (isShape(list)) return insidePolygon(points, point)
   if (list === 'props') return insidePolygon(footprint(json.props[index]!), point)
+  if (list === 'chest') return json.chest !== null && insidePolygon(chestFootprint(json.chest), point)
   if (list === 'doors') return distanceToSegment({ a: points[0]!, b: points[1]! }, point) < PICK
   return distance(points[0]!, point) < PICK
 }

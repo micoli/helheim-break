@@ -19,7 +19,7 @@ interface Rate {
 // What must stay playable on the hundredth floor has a limit; damage and health have none.
 const RATES = {
   damage: { attribute: null, base: 1, from: 8, gain: { per: 0.04 } },
-  maxHealth: { attribute: 'strength', base: HERO.health, from: 8, gain: { per: 4 } },
+  maxHealth: { attribute: 'strength', base: HERO.health, from: 8, gain: { per: 5 } },
   push: { attribute: 'strength', base: 1, from: 8, gain: { most: 1, half: 40 } },
   haste: { attribute: 'speed', base: 1, from: 4, gain: { most: 0.6, half: 35 } },
   speed: { attribute: 'speed', base: 1, from: 4, gain: { most: 0.4, half: 30 } },

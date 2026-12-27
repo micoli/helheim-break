@@ -1,5 +1,5 @@
 import type { Point } from '../shared/geometry/polygon.ts'
-import { type Door, footprint, inwardsOf, pointOf, type Space, spaceOf } from '../shared/room/compile.ts'
+import { chestFootprint, type Door, footprint, inwardsOf, pointOf, type Space, spaceOf } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { pointsIn, type Selection } from './elements.ts'
 import type { View } from './view.ts'
@@ -13,6 +13,7 @@ const COLOURS = {
   pit: '#0b0a10',
   block: '#877f97',
   prop: '#b98a4f',
+  chest: '#ffc46b',
   door: '#ffd166',
   spawn: '#ff6a4a',
   entry: '#5fc8ff',
@@ -77,9 +78,14 @@ const drawDoor = (pen: CanvasRenderingContext2D, { a, b, centre, inwards }: Door
   line(pen, [centre, { x: centre.x + inwards.x, y: centre.y + inwards.y }], COLOURS.door, 0.08)
 }
 
+const borderOf = (json: RoomJson, { list, index }: Selection): Point[] | null => {
+  if (list === 'props') return footprint(json.props[index]!)
+  return list === 'chest' && json.chest ? chestFootprint(json.chest) : null
+}
+
 const drawSelection = (pen: CanvasRenderingContext2D, json: RoomJson, selection: Selection, zoom: number) => {
   const points = pointsIn(json, selection)
-  const border = selection.list === 'props' ? footprint(json.props[selection.index]!) : points
+  const border = borderOf(json, selection) ?? points
   if (border.length > 1) line(pen, [...border, border[0]!], COLOURS.selected, 2 / zoom)
   for (const { x, y } of points) {
     pen.fillStyle = COLOURS.selected
@@ -118,6 +124,7 @@ export const draw = (canvas: HTMLCanvasElement, { json, selection, view, ghost }
   pen.scale(view.zoom, view.zoom)
   drawGrid(pen, view, width, height)
   drawSpace(pen, spaceOf(json))
+  if (json.chest) fill(pen, chestFootprint(json.chest), COLOURS.chest)
   json.spawns.forEach((spawn, i) => disc(pen, pointOf(spawn), 0.42, COLOURS.spawn, String(i + 1)))
   disc(pen, pointOf(json.entry), 0.45, COLOURS.entry, 'E')
   if (selection) drawSelection(pen, json, selection, view.zoom)

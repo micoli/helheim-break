@@ -17,8 +17,11 @@ const dropsOn = (floor: number): number =>
     ),
   ) / SEEDS.length
 
-// What a floor gives to whoever takes hacksilver at every other door.
-const incomeOn = (floor: number): number => ROOMS_PER_FLOOR * (dropsOn(floor) + rewardOn(floor) / 2)
+// Half of the doors but the last offer a floor item instead.
+const SILVER_DOORS = 1 + (ROOMS_PER_FLOOR - 1) / 2
+
+// What a floor gives to whoever takes hacksilver wherever it is offered.
+const incomeOn = (floor: number): number => ROOMS_PER_FLOOR * dropsOn(floor) + SILVER_DOORS * rewardOn(floor)
 
 describe('hacksilver', () => {
   it('comes more from strong enemies, and from deep floors', () => {

@@ -1,15 +1,19 @@
 import * as THREE from 'three'
+import { T } from '../i18n/texts.ts'
 import type { Point } from '../shared/geometry/polygon.ts'
 import type { Room } from '../shared/room/compile.ts'
+import { COMBINATIONS, type CombinationName } from '../shared/world/elements.ts'
 import { APPEAR_SECONDS, moveOf } from '../shared/world/rules.ts'
 import type { DoorOffer } from '../shared/world/run.ts'
 import type { Enemy, GameEvent, World } from '../shared/world/state.ts'
-import { statsOf } from '../shared/world/upgrades.ts'
+import { statsOf } from '../shared/world/stats.ts'
 import { ARMS } from './arms.ts'
 import { Arrows } from './arrows.ts'
 import { heroAttitude } from './attitudes.ts'
 import { Circles } from './circles.ts'
 import type { Projected } from './edge.ts'
+import { ELEMENT_LOOKS } from './elementLooks.ts'
+import { ElementMark } from './elementMark.ts'
 import { Figure } from './figure.ts'
 import { HealthBar } from './healthBar.ts'
 import { HERO_MODELS, lookOf } from './looks.ts'
@@ -40,10 +44,12 @@ const FALLEN_SECONDS = 1.1
 const EYES_SECONDS = 0.3
 const FALLEN: Attitude = { stance: 'down', progress: 0, mirrored: false, gait: 'walk', fierce: false }
 const BACKGROUND = 0x0b0a10
+const SHIELD = 0xebcb94
 
 interface Fighter {
   figure: Figure
   bar: HealthBar
+  mark: ElementMark
 }
 interface Fallen {
   figure: Figure
@@ -55,7 +61,8 @@ type Places = Map<string, Point>
 
 type Hit = Extract<GameEvent, { type: 'enemy-hit' }>
 
-const hitColor = ({ critical, strong }: Hit): string => {
+const hitColor = ({ critical, strong, source }: Hit): string => {
+  if (source === 'burn') return ELEMENT_LOOKS.fire.color
   if (critical) return '#ff8a3d'
   return strong ? '#ffd166' : '#ffffff'
 }
@@ -97,6 +104,7 @@ export class Stage {
   private before: Places = new Map()
   private time = 0
   private shake = 0
+  private isChestWaiting = false
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
@@ -129,6 +137,7 @@ export class Stage {
   enter(room: Room, world: World): void {
     this.room?.dispose()
     this.clear()
+    this.isChestWaiting = false
     this.room = new RoomMesh(room, () => {
       this.renderer.shadowMap.needsUpdate = true
     })
@@ -157,6 +166,12 @@ export class Stage {
 
   openDoors(offers: readonly (DoorOffer | null)[]): void {
     this.room?.doors.forEach((door, i) => door.show(offers[i] ?? null))
+    this.isChestWaiting = true
+  }
+
+  openChest({ x, y }: Point): void {
+    this.trails.ring({ x, y }, 1.8, SHIELD)
+    this.sparks.burst({ x, y }, 30, SHIELD, 6)
   }
 
   // To call before each step of the world, whose moves are then drawn little by little.
@@ -179,7 +194,18 @@ export class Stage {
         return this.circles.pulse(event.id)
       case 'dash':
         return this.sparks.burst(event, 8, 0x9fd8ff, 3)
+      case 'marked':
+        return this.sparks.burst(event, 5, new THREE.Color(ELEMENT_LOOKS[event.element].color).getHex(), 3)
+      case 'combined':
+        return this.combine(event, event.kind)
+      case 'leapt':
+        return this.trails.streak(event, event.to, 0.4, new THREE.Color(ELEMENT_LOOKS.fire.color).getHex())
+      case 'absorbed':
+        this.shake = Math.max(this.shake, 0.15)
+        this.trails.ring(event, 1.4, SHIELD)
+        return this.sparks.burst(event, 14, SHIELD)
       case 'enemy-hit':
+        if (event.source === 'burn') return this.numbers.add(event, event.damage, hitColor(event), 'small')
         this.fighters.get(event.id)?.figure.hit()
         this.numbers.add(event, event.damage, hitColor(event), sizeOf(event), event.critical ? '!' : '')
         this.shake = Math.max(this.shake, event.strong || event.critical ? 0.16 : 0.05)
@@ -210,6 +236,17 @@ export class Stage {
     }
   }
 
+  private combine(at: Point, kind: CombinationName): void {
+    const combination = COMBINATIONS[kind]
+    const [first, second] = combination.elements.map((element) => ELEMENT_LOOKS[element].color) as [string, string]
+    const reach = combination.kind === 'shatter' ? combination.radius : 1.5
+    this.numbers.say(at, T.combinations[kind].name, first)
+    // One ring in the other, each of the colour of an element.
+    this.trails.ring(at, reach, new THREE.Color(first).getHex())
+    this.trails.ring(at, reach * 0.65, new THREE.Color(second).getHex())
+    this.sparks.burst(at, 12, new THREE.Color(second).getHex(), 6)
+  }
+
   private cast(event: Extract<GameEvent, { type: 'special' }>): void {
     if (event.kind === 'fan') return
     this.shake = Math.max(this.shake, event.kind === 'whirl' ? 0.22 : 0.14)
@@ -225,6 +262,8 @@ export class Stage {
     this.fighters.delete(id)
     fighter.bar.dispose()
     fighter.bar.group.removeFromParent()
+    fighter.mark.dispose()
+    fighter.mark.sprite.removeFromParent()
     this.fallen.push({ figure: fighter.figure, at: { x, y }, facing, age: 0 })
   }
 
@@ -251,6 +290,7 @@ export class Stage {
     this.circles.update(world.circles, seconds)
     for (const part of [this.numbers, this.sparks, this.trails]) part.update(seconds)
     for (const door of this.room?.doors ?? []) door.update(this.time, seconds)
+    this.room?.chest?.update(this.isChestWaiting && !world.isChestOpen, this.time)
     const hero = placeOf('hero-0', world.heroes[0]!)
     this.follow(hero, seconds)
     const enemyAt = (enemy: Enemy) => this.projected(placeOf(`enemy-${enemy.id}`, enemy))
@@ -260,10 +300,11 @@ export class Stage {
   }
 
   private drawEnemy(enemy: Enemy, at: Point, seconds: number): void {
-    const { figure, bar } = this.fighters.get(enemy.id) ?? this.addFighter(enemy)
+    const { figure, bar, mark } = this.fighters.get(enemy.id) ?? this.addFighter(enemy)
     const { height, attitudeOf } = lookOf(enemy)
     const sunk = enemy.state === 'appearing' ? height * Math.max(0, 1 - enemy.age / (APPEAR_SECONDS * 0.8)) : 0
     figure.pose(at, enemy.facing, enemy.moving, attitudeOf(enemy), this.time, seconds, sunk)
+    mark.update(enemy.marks)
     if (enemy.kind !== 'boss') bar.update(enemy.health / enemy.maxHealth, this.right)
   }
 
@@ -272,9 +313,10 @@ export class Stage {
     const fighter = {
       figure: new Figure(model, anatomy, scale),
       bar: new HealthBar(2 * scale + 0.15),
+      mark: new ElementMark(lookOf(enemy).height),
     }
     this.fighters.set(enemy.id, fighter)
-    fighter.figure.group.add(fighter.bar.group)
+    fighter.figure.group.add(fighter.bar.group, fighter.mark.sprite)
     this.scene.add(fighter.figure.group)
     this.trails.ring(enemy, 1.1 * scale, 0xff8a5a)
     return fighter
@@ -325,8 +367,9 @@ export class Stage {
 
   private clear(): void {
     for (const figure of this.heroes.splice(0)) figure.dispose()
-    for (const { figure, bar } of this.fighters.values()) {
+    for (const { figure, bar, mark } of this.fighters.values()) {
       bar.dispose()
+      mark.dispose()
       figure.dispose()
     }
     this.fighters.clear()

@@ -1,6 +1,6 @@
 import { distance, insideAny, type Point } from '../geometry/polygon.ts'
 import { areaOfUnion, areFurther, distanceBetween, distanceToSegment, edgesOf, lerp, outlineOf, type Segment } from '../geometry/segment.ts'
-import { PROPS } from './catalog.ts'
+import { CHEST, PROPS, type Prop } from './catalog.ts'
 import { createGrid, type Grid } from './grid.ts'
 import type { Place, RoomJson } from './schema.ts'
 
@@ -19,11 +19,14 @@ export interface Room {
   floors: Point[][]
   pits: Point[][]
   blocks: Point[][]
+  // The chest included.
   props: Point[][]
   outline: Segment[]
   solids: Solid[]
   doors: Door[]
   spawns: Point[]
+  // Its middle.
+  chest: Point | null
   entry: Point
   grid: Grid
 }
@@ -35,8 +38,7 @@ export const placeOf = ({ x, y }: Point): Place => [x, y]
 
 export const areaOfRoom = ({ floors }: RoomJson): number => areaOfUnion(floors.map((places) => places.map(pointOf)))
 
-export const footprint = ({ model, at: [x, y], turn }: RoomJson['props'][number]): Point[] => {
-  const { width, depth } = PROPS[model]
+const cornersOf = ({ width, depth }: Prop, [x, y]: Place, turn: number): Point[] => {
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
   const corners = [
     [-1, -1],
@@ -49,6 +51,10 @@ export const footprint = ({ model, at: [x, y], turn }: RoomJson['props'][number]
     return { x: x + px * cos - py * sin, y: y + px * sin + py * cos }
   })
 }
+
+export const footprint = ({ model, at, turn }: RoomJson['props'][number]): Point[] => cornersOf(PROPS[model], at, turn)
+
+export const chestFootprint = ({ at, turn }: NonNullable<RoomJson['chest']>): Point[] => cornersOf(CHEST, at, turn)
 
 export const inwardsOf = (floors: Point[][], { a, b }: Segment): Point => {
   const length = distance(a, b) || 1
@@ -76,7 +82,7 @@ const solidsOf = (kind: Solid['kind'], polygons: Point[][]): Solid[] =>
 
 export const spaceOf = (json: RoomJson): Space => {
   const [floors, pits, blocks] = [json.floors, json.pits, json.blocks].map((polygons) => polygons.map((points) => points.map(pointOf)))
-  const props = json.props.map(footprint)
+  const props = [...json.props.map(footprint), ...(json.chest ? [chestFootprint(json.chest)] : [])]
   const outline = outlineOf(floors!)
   return {
     json,
@@ -96,6 +102,7 @@ export const spaceOf = (json: RoomJson): Space => {
       return { ...door, centre: lerp(door.a, door.b, 0.5), inwards: inwardsOf(floors!, door) }
     }),
     spawns: json.spawns.map(pointOf),
+    chest: json.chest && pointOf(json.chest.at),
     entry: pointOf(json.entry),
   }
 }

@@ -5,7 +5,8 @@ import { isClear, isFree, type Room } from '../room/compile.ts'
 import { nextOnTheWay } from '../room/grid.ts'
 import type { EnemyKind } from '../room/schema.ts'
 import { BOSSES, foeOf, speedOf, temperOf, traitsOf } from './bosses.ts'
-import { enter, hurtHero } from './harm.ts'
+import { enter } from './condition.ts'
+import { hurtHero } from './harm.ts'
 import { slide } from './motion.ts'
 import { APPEAR_SECONDS, ATTACKERS, type MoveName, moveOf, RAGE, SHOOTER_RANGE, STEP, STUNNED_SECONDS, TRACKING } from './rules.ts'
 import type { Enemy, Hero, World } from './state.ts'
@@ -41,6 +42,8 @@ export const createEnemy = (world: World, kind: EnemyKind, at: Point, facing: nu
     push: { x: 0, y: 0 },
     moving: false,
     pace: 1,
+    marks: [],
+    spent: 0,
     enraged: false,
   }
 }

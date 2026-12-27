@@ -3,9 +3,9 @@ import { availableParallelism } from 'node:os'
 import { resolve } from 'node:path'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { type Climb, playRun } from '../../src/playtest/climber.ts'
-import { problemsOfFights, problemsOfRuns } from '../../src/playtest/goals.ts'
-import { type Trial, tryLoadouts } from '../../src/playtest/trial.ts'
-import { LOADOUTS, type Loadout } from '../../src/playtest/typical.ts'
+import { problemsOfFights, problemsOfKits, problemsOfRuns } from '../../src/playtest/goals.ts'
+import { type KitTrial, type Trial, tryKit, tryLoadouts } from '../../src/playtest/trial.ts'
+import { KITS, LOADOUTS, type Loadout } from '../../src/playtest/typical.ts'
 import { compileRoom } from '../../src/shared/room/compile.ts'
 import { type RoomKind, roomSchema } from '../../src/shared/room/schema.ts'
 import { BOSS_FLOOR } from '../../src/shared/world/fight.ts'
@@ -15,9 +15,14 @@ const DIR = resolve(import.meta.dirname, '../../src/shared/room/rooms')
 const RUNS = 30
 // There is a single boss room, so it is tried several times.
 const BOSS_ROUNDS = 20
+// One room out of so many for each effect and combination alone.
+const KIT_ROOMS = 9
 
-type Job = { floor: number; room: string; round: number; loadout: Loadout } | { seed: number; loadout: Loadout }
-type Result = { trials: Trial[] } | { climb: Climb }
+type Job =
+  | { floor: number; room: string; round: number; loadout: Loadout }
+  | { seed: number; loadout: Loadout }
+  | { kit: KitTrial['kit']; room: string; loadout: Loadout }
+type Result = { trials: Trial[] } | { climb: Climb } | { kitTrial: KitTrial }
 
 const stock = readdirSync(DIR)
   .filter((file) => file.endsWith('.json'))
@@ -27,7 +32,9 @@ const roomsOf = (kind: RoomKind): string[] => stock.filter((room) => room.kind =
 
 const carryOut = (job: Job): Result => {
   if ('seed' in job) return { climb: playRun(job.seed, job.loadout, stock) }
-  return { trials: tryLoadouts(compileRoom(stock.find(({ id }) => id === job.room)!), job.floor, job.round, [job.loadout]) }
+  const room = compileRoom(stock.find(({ id }) => id === job.room)!)
+  if ('kit' in job) return { kitTrial: tryKit(room, job.loadout, job.kit) }
+  return { trials: tryLoadouts(room, job.floor, job.round, [job.loadout]) }
 }
 
 const jobsOf = (runs: number): Job[] => {
@@ -40,6 +47,9 @@ const jobsOf = (runs: number): Job[] => {
     ...Array.from({ length: BOSS_ROUNDS }, (_, round) =>
       roomsOf('boss').flatMap((room) => LOADOUTS.map((loadout) => ({ floor: BOSS_FLOOR, room, round, loadout }))),
     ).flat(),
+    ...roomsOf('fight')
+      .filter((_, i) => i % KIT_ROOMS === 0)
+      .flatMap((room) => [null, ...KITS].flatMap((kit) => LOADOUTS.map((loadout) => ({ kit, room, loadout })))),
   ]
 }
 
@@ -73,14 +83,16 @@ if (isMainThread) {
   const results = await work(jobsOf(runs), threads)
   const trials = results.flatMap((result) => ('trials' in result ? result.trials : []))
   const climbs = results.flatMap((result) => ('climb' in result ? [result.climb] : []))
+  const kits = results.flatMap((result) => ('kitTrial' in result ? [result.kitTrial] : []))
   const isBoss = ({ room }: Trial) => roomsOf('boss').includes(room)
   const [fights, bosses] = [trials.filter((trial) => !isBoss(trial)), trials.filter(isBoss)]
   const problems = [
     ...problemsOfFights(fights),
     ...problemsOfFights(bosses).map((problem) => `Boss: ${problem}`),
+    ...problemsOfKits(kits),
     ...problemsOfRuns(climbs),
   ]
-  const report = reportOf(fights, bosses, climbs, problems)
+  const report = reportOf(fights, bosses, kits, climbs, problems)
   console.log(report)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`)
   if (problems.length) process.exitCode = 1

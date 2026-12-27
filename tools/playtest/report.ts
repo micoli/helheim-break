@@ -1,6 +1,6 @@
 import type { Climb } from '../../src/playtest/climber.ts'
-import { type FloorFigures, figuresOfFloors, figuresOfRuns } from '../../src/playtest/goals.ts'
-import type { Trial } from '../../src/playtest/trial.ts'
+import { type FloorFigures, figuresOfFloors, figuresOfKits, figuresOfRuns } from '../../src/playtest/goals.ts'
+import { KIT_FLOOR, type KitTrial, type Trial } from '../../src/playtest/trial.ts'
 import { isSame, LOADOUTS, nameOf } from '../../src/playtest/typical.ts'
 
 const percent = (share: number): string => `${(share * 100).toFixed(0)} %`
@@ -19,11 +19,11 @@ const rowOf = (name: string, { fights, won, lost, seconds, shortest, longest, ..
 ]
 
 const runsRow = (name: string, climbs: Climb[]) => {
-  const { runs, won, ends, minutes, left, heals, bought } = figuresOfRuns(climbs)
-  return [name, runs, percent(won), ends.join(' '), minutes.toFixed(1), left, percent(heals), percent(bought)]
+  const { runs, won, ends, minutes, deals, heals, bought } = figuresOfRuns(climbs)
+  return [name, runs, percent(won), ends.join(' '), minutes.toFixed(1), deals.toFixed(1), percent(heals), percent(bought)]
 }
 
-export const reportOf = (fights: Trial[], bosses: Trial[], climbs: Climb[], problems: string[]): string =>
+export const reportOf = (fights: Trial[], bosses: Trial[], kits: KitTrial[], climbs: Climb[], problems: string[]): string =>
   [
     '# Full trial of the simulated player',
     problems.length ? `**Out of the goals:**\n\n${problems.map((problem) => `- ${problem}`).join('\n')}` : '**Within every goal.**',
@@ -35,6 +35,11 @@ export const reportOf = (fights: Trial[], bosses: Trial[], climbs: Climb[], prob
         ...figuresOfFloors(bosses).map((figures) => rowOf('Boss', figures)),
       ],
     ),
+    `## One effect or combination only, on floor ${KIT_FLOOR}`,
+    tableOf(
+      ['Effects', 'Fights', 'Won', 'Health lost'],
+      figuresOfKits(kits).map(({ name, fights: count, won, lost }) => [name, count, percent(won), percent(lost)]),
+    ),
     '## Whole runs',
     tableOf(
       [
@@ -43,7 +48,7 @@ export const reportOf = (fights: Trial[], bosses: Trial[], climbs: Climb[], prob
         'Won',
         'Lost on floors 1 to 10',
         'Minutes of fight when won',
-        'Hacksilver left',
+        'Pieces bought or upgraded at each halt',
         'Halts able to pay a heal each time',
         'Heals bought',
       ],

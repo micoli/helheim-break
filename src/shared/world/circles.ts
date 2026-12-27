@@ -1,5 +1,6 @@
 import { distance } from '../geometry/polygon.ts'
-import { hurtEnemy, isHittable } from './harm.ts'
+import { isHittable } from './condition.ts'
+import { hurtEnemy } from './harm.ts'
 import { STEP } from './rules.ts'
 import { SPECIALS } from './specials.ts'
 import type { Circle, Enemy, World } from './state.ts'
@@ -12,7 +13,7 @@ const burn = (world: World, circle: Circle): void => {
   circle.untilNext += every
   world.events.push({ type: 'pulse', id: circle.id })
   for (const enemy of world.enemies.filter((each) => isHittable(each) && holds(circle, each)))
-    hurtEnemy(world, world.heroes[circle.hero]!, enemy, { damage: circle.damage, push, weight, strong: false })
+    hurtEnemy(world, world.heroes[circle.hero]!, enemy, { damage: circle.damage, push, weight, strong: false, source: 'special' })
 }
 
 export const stepCircles = (world: World): void => {

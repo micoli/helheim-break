@@ -11,6 +11,7 @@ import type { Fight } from './fight.ts'
 import { hurtHero, isUntouchable } from './harm.ts'
 import { stepHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
+import { stepMarks } from './marks.ts'
 import { DOOR_REACH, HERO, SHOT_RADIUS, STEP, WAVE_PAUSE } from './rules.ts'
 import type { Hero, World } from './state.ts'
 
@@ -29,6 +30,7 @@ export const createWorld = (heroes: Hero[], fight: Fight, chance: Chance): World
   waves: 0,
   untilWave: FIRST_WAVE,
   phase: 'fight',
+  isChestOpen: false,
   kills: 0,
   hacksilver: 0,
   nextId: 1,
@@ -83,6 +85,7 @@ export const stepWorld = (world: World, room: Room, intents: readonly Intent[]):
   world.heroes.forEach((_, index) => stepHero(world, room, index, intents[index] ?? IDLE))
   stepArrows(world, room)
   stepCircles(world)
+  stepMarks(world)
   if (world.phase !== 'fight') return
   stepEnemies(world, room)
   stepShots(world, room)

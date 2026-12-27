@@ -31,6 +31,7 @@ export const roomSchema = z.strictObject({
   // Each runs along the border of the ground.
   doors: z.array(z.strictObject({ from: place, to: place })),
   spawns: z.array(place).min(1),
+  chest: z.strictObject({ at: place, turn: z.number() }).nullable(),
 })
 
 export type RoomJson = z.infer<typeof roomSchema>
