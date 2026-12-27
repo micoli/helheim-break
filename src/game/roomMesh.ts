@@ -5,6 +5,7 @@ import { edgesOf, type Segment, withoutOpenings } from '../shared/geometry/segme
 import { inwardsOf, type Room } from '../shared/room/compile.ts'
 import { ChestMesh } from './chestMesh.ts'
 import { DoorMesh } from './doorMesh.ts'
+import { Mist } from './mist.ts'
 import { loadModel, meshesOf } from './models.ts'
 import { groundShapes } from './outline.ts'
 import type { Scenery } from './scenery.ts'
@@ -65,8 +66,10 @@ export class RoomMesh {
   readonly group = new THREE.Group()
   readonly doors: DoorMesh[]
   readonly chest: ChestMesh | null
+  private readonly mist: Mist
 
-  constructor(room: Room, { grounds, colours, props }: Scenery, onReady: () => void) {
+  constructor(room: Room, scenery: Scenery, onReady: () => void) {
+    const { grounds, colours, props } = scenery
     const ground = new THREE.Mesh(
       new THREE.ShapeGeometry(groundShapes(room.outline, room.pits)).rotateX(-Math.PI / 2),
       surfaceMaterial(grounds[room.json.ground]),
@@ -79,8 +82,10 @@ export class RoomMesh {
       const height = x + y > 0.1 ? WALL.tall : WALL.low
       return withoutOpenings(edge, room.doors).map((piece) => boxAlong(piece, height, WALL.half))
     })
+    this.mist = new Mist(room, scenery)
     this.group.add(
       ground,
+      this.mist.group,
       cliffs(room.outline, 'cliff', colours),
       cliffs(room.pits.flatMap(edgesOf), 'pit', colours),
       ...solid(walls, colours.wall),
@@ -104,7 +109,12 @@ export class RoomMesh {
     this.group.add(prop)
   }
 
+  update(time: number): void {
+    this.mist.update(time)
+  }
+
   dispose(): void {
+    this.mist.dispose()
     this.group.removeFromParent()
     this.chest?.dispose()
     this.group.traverse((object) => {

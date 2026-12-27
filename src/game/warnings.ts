@@ -4,10 +4,11 @@ import { warningOf } from '../shared/world/enemy.ts'
 import { isComing } from '../shared/world/hazard.ts'
 import { moveOf, type Shape } from '../shared/world/rules.ts'
 import type { Enemy, Hazard, HazardLook } from '../shared/world/state.ts'
-import { borderOf, fillingOf, geometryOf } from './shapes.ts'
+import { borderOf, fillingOf, geometryOf, type SharpShape } from './shapes.ts'
+import { Vapour } from './vapour.ts'
 
 const shapes = new Map<string, { ground: THREE.BufferGeometry; filling: THREE.BufferGeometry; border: THREE.BufferGeometry }>()
-const shapeOf = (shape: Shape) => {
+const shapeOf = (shape: SharpShape) => {
   const key = Object.values(shape).join()
   const known = shapes.get(key)
   if (known) return known
@@ -55,8 +56,12 @@ class Warning {
   private readonly filling = new THREE.Mesh(new THREE.BufferGeometry(), this.material())
   private readonly border = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ transparent: true }))
 
+  private readonly sharp = new THREE.Group()
+  private readonly vapour = new Vapour()
+
   constructor() {
-    this.group.add(this.ground, this.filling, this.border)
+    this.sharp.add(this.ground, this.filling, this.border)
+    this.group.add(this.sharp, this.vapour.mesh)
     this.group.renderOrder = 2
   }
 
@@ -64,7 +69,12 @@ class Warning {
     return new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })
   }
 
-  show({ at, facing, shape, done, tone, opacity }: Threat): void {
+  show({ at, facing, shape, done, tone, opacity }: Threat, time: number): void {
+    this.group.position.set(at.x, 0.05, at.y)
+    this.group.rotation.y = -facing
+    this.sharp.visible = shape.kind !== 'line'
+    this.vapour.mesh.visible = shape.kind === 'line'
+    if (shape.kind === 'line') return this.vapour.show(shape, tone.fill, opacity, done, time)
     const { ground, filling, border } = shapeOf(shape)
     this.ground.geometry = ground
     if (this.filling.geometry !== filling) {
@@ -75,12 +85,10 @@ class Warning {
     if (shape.kind === 'ring') {
       this.filling.scale.setScalar(1)
       this.filling.morphTargetInfluences![0] = done
-    } else this.filling.scale.set(done, 1, shape.kind === 'line' ? 1 : done)
+    } else this.filling.scale.set(done, 1, done)
     this.colour(this.ground.material, tone.fill, 0.2 * opacity)
     this.colour(this.filling.material, tone.fill, 0.42 * opacity)
     this.colour(this.border.material, tone.border, opacity)
-    this.group.position.set(at.x, 0.05, at.y)
-    this.group.rotation.y = -facing
   }
 
   private colour(material: THREE.MeshBasicMaterial | THREE.LineBasicMaterial, color: number, opacity: number): void {
@@ -90,6 +98,7 @@ class Warning {
 
   dispose(): void {
     this.group.removeFromParent()
+    this.vapour.dispose()
     for (const { material } of [this.ground, this.filling, this.border]) material.dispose()
   }
 }
@@ -98,7 +107,7 @@ export class Warnings {
   readonly group = new THREE.Group()
   private readonly shown: Warning[] = []
 
-  update(enemies: readonly Enemy[], hazards: readonly Hazard[], placeOf: (enemy: Enemy) => Point): void {
+  update(enemies: readonly Enemy[], hazards: readonly Hazard[], placeOf: (enemy: Enemy) => Point, time: number): void {
     const announced = enemies
       .filter(({ state, move }) => state === 'warning' && move)
       .map((enemy): Threat => {
@@ -114,7 +123,7 @@ export class Warnings {
     this.shown.forEach((each, i) => {
       const threat = threats[i]
       each.group.visible = !!threat
-      if (threat) each.show(threat)
+      if (threat) each.show(threat, time)
     })
   }
 

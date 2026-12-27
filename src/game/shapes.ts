@@ -7,6 +7,9 @@ const flat = <T extends THREE.BufferGeometry>(geometry: T): T => geometry.rotate
 export const sector = (inner: number, outer: number, half: number) =>
   flat(new THREE.RingGeometry(inner, outer, Math.max(8, Math.ceil(half * 14)), 1, -half, half * 2))
 
+// Warnings of lines are drawn as vapour instead.
+export type SharpShape = Exclude<Shape, { kind: 'line' }>
+
 export const geometryOf = (shape: Shape): THREE.BufferGeometry => {
   if (shape.kind === 'circle') return flat(new THREE.CircleGeometry(shape.radius, 40))
   if (shape.kind === 'arc') return sector(0, shape.reach, shape.half)
@@ -27,7 +30,7 @@ const curveOf = (reach: number, half: number) =>
   })
 
 // What fills up until the move lands: outwards from the inner edge of a ring, whose centre stays safe.
-export const fillingOf = (shape: Shape): THREE.BufferGeometry => {
+export const fillingOf = (shape: SharpShape): THREE.BufferGeometry => {
   if (shape.kind !== 'ring') return geometryOf(shape)
   const closed = sector(shape.inner, shape.inner + 1e-3, Math.PI)
   const open = sector(shape.inner, shape.outer, Math.PI)
@@ -35,17 +38,7 @@ export const fillingOf = (shape: Shape): THREE.BufferGeometry => {
   return closed
 }
 
-export const borderOf = (shape: Shape): THREE.BufferGeometry => {
-  if (shape.kind === 'line') {
-    const half = shape.width / 2
-    return linesOf([
-      [0, -half],
-      [shape.length, -half],
-      [shape.length, half],
-      [0, half],
-      [0, -half],
-    ])
-  }
+export const borderOf = (shape: SharpShape): THREE.BufferGeometry => {
   if (shape.kind === 'ring') return linesOf(curveOf(shape.inner, Math.PI), curveOf(shape.outer, Math.PI))
   if (shape.kind === 'circle') return linesOf(curveOf(shape.radius, Math.PI))
   return linesOf([[0, 0], ...curveOf(shape.reach, shape.half), [0, 0]])
