@@ -69,7 +69,8 @@ export const isGround = ({ floors, pits, blocks, props }: Space, point: Point, o
 
 // Whether a body of this radius fits there.
 export const isFree = (space: Space, point: Point, radius: number): boolean =>
-  isGround(space, point) && space.solids.every((solid) => distanceToSegment(solid, point) >= radius)
+  isGround(space, point) &&
+  space.solids.every((solid) => areFurther(solid, point, point, radius) || distanceToSegment(solid, point) >= radius)
 
 export const isClear = (space: Space, from: Point, to: Point, radius: number, overPits = false): boolean =>
   space.solids.every(

@@ -1,5 +1,5 @@
 import { distance, type Point } from '../geometry/polygon.ts'
-import { closestOn } from '../geometry/segment.ts'
+import { areFurther, closestOn } from '../geometry/segment.ts'
 import { isGround, type Room } from '../room/compile.ts'
 
 const LONGEST = 0.12
@@ -7,7 +7,7 @@ const LONGEST = 0.12
 const pushedOut = (room: Room, body: Point, radius: number, overPits: boolean): boolean => {
   let touched = false
   for (const solid of room.solids) {
-    if (overPits && solid.kind === 'pit') continue
+    if (areFurther(solid, body, body, radius) || (overPits && solid.kind === 'pit')) continue
     const closest = closestOn(solid, body)
     const gap = distance(closest, body)
     if (gap >= radius || gap === 0) continue
