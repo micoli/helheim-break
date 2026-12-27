@@ -1,7 +1,7 @@
 import { blade, longSpear } from '../blades.ts'
 import { dragon } from '../dragon.ts'
 import { eagle } from '../eagle.ts'
-import { antlers, beard, cloak, eyes, furCollar, helmet, hornedBy, pads, rags, robe, roundShield } from '../gear.ts'
+import { antlers, beard, cloak, eyes, furCollar, helmet, hem, hornedBy, pads, rags, robe, roundShield } from '../gear.ts'
 import { ball, box, cyl, jointed, oval, recolored, spread, tube } from '../kit.ts'
 import type { Part } from '../mesh.ts'
 import { limb } from '../organic.ts'
@@ -126,11 +126,7 @@ export const hel = () =>
       ...spread([1.02, 1.1, 1.18], (z) => box(-0.08, -0.15, z, 0.15, 0.03, 0.025, 'cream')),
       box(0.09, -0.15, 1.2, 0.05, 0.03, 0.05, 'gold'),
     ],
-    robe: [
-      robe('black', 0.04, 0.4),
-      oval(0, 0, 0.04, 0.405, 0.355, 0.07, 'screen', 0.97, 10),
-      box(0, -0.27, 0.1, 0.2, 0.09, 0.76, 'navy', [0.6, 1]),
-    ],
+    robe: [robe('black', 0.04, 0.4), hem('screen', 0.04, 0.4, 0.07), box(0, -0.27, 0.1, 0.2, 0.09, 0.76, 'navy', [0.6, 1])],
     // Famine, her knife.
     weapon: blade('screen', 0.7),
   })

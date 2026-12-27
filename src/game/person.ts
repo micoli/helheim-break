@@ -73,6 +73,7 @@ export class Draft implements PersonPose {
   joints = Object.fromEntries(JOINTS.map((joint) => [joint, new THREE.Quaternion()])) as PersonPose['joints']
   height = HIP
   pitch = 0
+  roll = 0
   ahead = 0
   held = { grip: at(0, 0, 0), turn: new THREE.Quaternion() }
   private readonly bends = { left: [0, 0], right: [0, 0] }
@@ -149,8 +150,8 @@ const STRING = 0.12
 const APART = 0.4
 
 const GAITS = {
-  walk: { swing: 0.42, lift: 0.75, knee: 0.1, lean: 0.05, arms: 0.45, bend: 0.3 },
-  run: { swing: 0.8, lift: 1.5, knee: 0.3, lean: 0.24, arms: 0.85, bend: 1.5 },
+  walk: { swing: 0.42, lift: 0.75, knee: 0.1, lean: 0.05, arms: 0.45, bend: 0.25, twist: 0.08, hips: 0.07 },
+  run: { swing: 0.8, lift: 1.5, knee: 0.3, lean: 0.24, arms: 0.85, bend: 1.45, twist: 0.16, hips: 0.11 },
 }
 const WEIGHT_BLUR = 0.03
 const SOFT = { crouch: 0.32, lean: 0.17 }
@@ -171,18 +172,22 @@ const step = (draft: Draft, { gait, phase, time, soft }: PersonMotion): Draft =>
       .turn('head', -breath - (soft ? 0.08 : 0), sin(time * 0.45) * 0.3)
       .settle(0, WEIGHT_BLUR / 3)
   }
-  const { swing, lift, knee, lean } = GAITS[gait]
+  const { swing, lift, knee, lean, twist, hips } = GAITS[gait]
   for (const side of ['left', 'right'] as const) {
     const own = phase + (side === 'left' ? 0 : PI)
     const passing = max(0, cos(own)) ** 2
     const pushing = max(0, -sin(own) - 0.3) ** 2 / 0.7
-    draft.leg(side, sin(own) * swing + crouch + lean * 0.4, knee + crouch * 1.6 + lift * passing, { heel: pushing * 0.7 })
+    const striking = max(0, sin(own) - 0.4) ** 2 * 0.8
+    draft.leg(side, sin(own) * swing + crouch + lean * 0.4, knee + crouch * 1.6 + lift * passing, { heel: pushing * 0.7 - striking })
   }
-  const twist = sin(phase) * (gait === 'run' ? 0.2 : 0.1)
+  // The hip goes forward with its leg and the opposite shoulder with its arm, the head staying on the way ahead.
+  const pelvis = -sin(phase) * hips
+  const shoulders = sin(phase) * twist
+  draft.roll = pelvis
   const bow = lean + (soft ? SOFT.lean : 0)
   return draft
-    .turn('torso', bow, -twist, cos(phase) * 0.03)
-    .turn('head', -bow * 0.8, twist)
+    .turn('torso', bow, shoulders - pelvis, cos(phase) * 0.03)
+    .turn('head', -bow * 0.8, -shoulders)
     .settle(gait === 'run' ? cos(phase) ** 2 * 0.07 : 0, WEIGHT_BLUR)
 }
 
@@ -194,7 +199,12 @@ const swingArms = (draft: Draft, { gait, phase, time, soft }: PersonMotion): Dra
   }
   const { arms, bend } = GAITS[gait]
   const more = soft ? 0.5 : 0
-  return draft.arm('left', -sin(phase) * arms, bend + more).arm('right', sin(phase) * arms, bend + more)
+  // The elbow folds as the hand comes forward.
+  for (const side of ['left', 'right'] as const) {
+    const forward = -sin(phase) * signOf(side)
+    draft.arm(side, forward * arms, bend + more + max(0, forward) ** 2 * 0.45)
+  }
+  return draft
 }
 
 // Feet apart, the left one ahead.

@@ -29,7 +29,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@gltf-transform/core": "^4.5.1",
-    "@micoli/glb-viewer": "github:micoli/glb-viewer#v0.1.1",
+    "@micoli/glb-viewer": "github:micoli/glb-viewer#v0.1.4",
     "@storybook/addon-a11y": "^11.1.0",
     "@storybook/react-vite": "^11.1.0",
     "@types/node": "^24.19.4",

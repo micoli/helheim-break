@@ -1,4 +1,4 @@
-import { cloak, eyes, furCollar, hood, pads, robe } from '../gear.ts'
+import { cloak, eyes, furCollar, hem, hood, pads, robe } from '../gear.ts'
 import { box, cyl, oval, spread } from '../kit.ts'
 import { limb } from '../organic.ts'
 import { person } from '../person.ts'
@@ -58,5 +58,5 @@ export const volva = () =>
       ...pads('white', 0.1),
       ...spread([-0.07, 0, 0.07], (x) => box(x, -0.15, 1.24 - (x ? 0 : 0.04), 0.035, 0.03, 0.05, 'gold')),
     ],
-    robe: [robe('navy', 0.2, 0.29), oval(0, 0, 0.2, 0.295, 0.26, 0.06, 'gold', 0.97)],
+    robe: [robe('navy', 0.2, 0.29), hem('gold', 0.2, 0.29)],
   })
