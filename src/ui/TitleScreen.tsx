@@ -27,8 +27,10 @@ export const TitleScreen = ({ saved, startLabel, message, canStart, onStart, onR
       <Button look={saved ? 'secondary' : 'primary'} disabled={!canStart} onClick={onStart}>
         {startLabel}
       </Button>
-      <Button onClick={onSettings}>{T.settings}</Button>
     </Stack>
     <KeysHint />
+    <Button className="title-settings" onClick={onSettings}>
+      {T.settings}
+    </Button>
   </main>
 )

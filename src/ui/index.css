@@ -37,6 +37,11 @@ body,
     background-image: linear-gradient(#0b0a1066, #0b0a1066), url("/splash-portrait.jpeg");
   }
 }
+.title .title-settings {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
 .game {
   position: absolute;
   inset: 0;
