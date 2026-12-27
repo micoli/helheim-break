@@ -1,19 +1,20 @@
 import { useCallback, useRef, useState } from 'react'
-import { loadProfile, saveProfile } from '../game/profileStore.ts'
+import { changeProfile, type Held, loadProfile } from '../game/profileStore.ts'
 import { NEW_PROFILE, type Profile } from '../shared/world/profile.ts'
 
-export const useProfile = () => {
-  const [{ isSetAside, ...first }] = useState(loadProfile)
-  const [profile, setProfile] = useState(first.profile ?? NEW_PROFILE)
-  const latest = useRef(profile)
+const firstHeld = (): Held => {
+  const { profile, isSetAside } = loadProfile()
+  return { profile: profile ?? NEW_PROFILE, trouble: isSetAside ? 'set-aside' : null }
+}
 
-  // Starts from what is stored, which another tab may have changed.
+export const useProfile = () => {
+  const [held, setHeld] = useState(firstHeld)
+  const latest = useRef(held)
+
   const change = useCallback((edit: (profile: Profile) => Profile) => {
-    const next = edit(loadProfile().profile ?? latest.current)
-    latest.current = next
-    saveProfile(next)
-    setProfile(next)
+    latest.current = changeProfile(latest.current, edit)
+    setHeld(latest.current)
   }, [])
 
-  return { profile, isSetAside, change }
+  return { ...held, change }
 }

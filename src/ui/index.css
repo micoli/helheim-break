@@ -962,6 +962,16 @@ body,
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
+  /* Leaves room for the tiles, with what to do about it on its side. */
+  .refuge-places > .refuge-trouble {
+    flex-direction: row;
+  }
+  .refuge-trouble > div {
+    flex: 1;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--size-small);
+    line-height: 1.3;
+  }
   .refuge-tiles > button {
     grid-template-columns: auto auto;
     justify-content: center;

@@ -33,5 +33,7 @@ export const loadModel = (name: string): Promise<THREE.Object3D> => {
     return scene
   })
   cache.set(name, model)
+  // The next one to ask tries again.
+  model.catch(() => cache.delete(name))
   return model
 }

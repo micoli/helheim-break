@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NEW_PROFILE, type Profile } from '../shared/world/profile.ts'
 import { fileOf, migrated, PROFILE_VERSION, readFile, readProfile } from './profileFile.ts'
-import { loadProfile, saveProfile } from './profileStore.ts'
+import { changeProfile, loadProfile, saveProfile } from './profileStore.ts'
 
 const RICH: Profile = {
   ...NEW_PROFILE,
@@ -66,6 +66,38 @@ describe('a stored profile', () => {
     }
     expect(loadProfile(refuse)).toEqual({ profile: null, isSetAside: false })
     expect(() => saveProfile(RICH, refuse)).not.toThrow()
+  })
+})
+
+describe('a change of the profile', () => {
+  const earn = (profile: Profile): Profile => ({ ...profile, ashes: profile.ashes + 10 })
+  const held = { profile: NEW_PROFILE, trouble: null }
+
+  it('starts from what another tab stored', () => {
+    const { open } = storeOf({ [KEY]: JSON.stringify(RICH) })
+    expect(changeProfile(held, earn, open)).toEqual({ profile: { ...RICH, ashes: 331 }, trouble: null })
+    expect(loadProfile(open).profile?.ashes).toBe(331)
+  })
+
+  it('is not undone by the next one when it could not be stored', () => {
+    const { kept, open } = storeOf({ [KEY]: JSON.stringify(RICH) })
+    const full = () => ({
+      ...open(),
+      setItem: () => {
+        throw new Error('Full')
+      },
+    })
+    const first = changeProfile(held, earn, full)
+    expect(first).toEqual({ profile: { ...RICH, ashes: 331 }, trouble: 'unsaved' })
+    expect(changeProfile(first, earn, open)).toEqual({ profile: { ...RICH, ashes: 341 }, trouble: null })
+    expect(JSON.parse(kept.get(KEY)!).ashes).toBe(341)
+  })
+
+  it('leaves alone what a later version stored', () => {
+    const newer = JSON.stringify({ ...RICH, version: PROFILE_VERSION + 1 })
+    const { kept, open } = storeOf({ [KEY]: newer })
+    expect(changeProfile(held, earn, open)).toEqual({ profile: { ...NEW_PROFILE, ashes: 10 }, trouble: 'outdated' })
+    expect([...kept]).toEqual([[KEY, newer]])
   })
 })
 

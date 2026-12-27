@@ -70,6 +70,8 @@ const burn = (world: World, enemy: Enemy, mark: Mark): void => {
 // To call once circles have set the pace of enemies.
 export const stepMarks = (world: World): void => {
   for (const enemy of [...world.enemies]) {
+    // Beaten by the combination of another one.
+    if (!world.enemies.includes(enemy)) continue
     enemy.spent = Math.max(0, enemy.spent - STEP)
     if (!enemy.marks.length) continue
     if (enemy.marks.length > 1) {

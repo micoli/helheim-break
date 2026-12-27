@@ -114,6 +114,16 @@ describe('combinations', () => {
     expect(drain.hero.health).toBe(50 + COMBINATIONS.drain.heal)
   })
 
+  it('do not come from an enemy that another one has just beaten', () => {
+    const { world } = setUp()
+    const [first, second] = [enemyAt(world, 2, 0), enemyAt(world, 3, 0)]
+    second.health = 1
+    for (const enemy of [first, second]) for (const element of COMBINATIONS.shatter.elements) putMark(world, 0, enemy, element)
+    const events = play(world, STEP)
+    expect(events.filter(({ type }) => type === 'combined')).toHaveLength(1)
+    expect(500 - first.health).toBeCloseTo(COMBINATIONS.shatter.damage)
+  })
+
   it('never hold a boss, but hurt it more', () => {
     const { enemy, lost } = combined('hold', 'boss')
     expect(enemy.state).not.toBe('stunned')

@@ -49,7 +49,7 @@ export const App = () => {
   const speaker = useMemo(() => new Speaker(), [])
   const [session, setSession] = useState<Session | null>(null)
   const [screen, setScreen] = useState<'title' | 'settings' | 'refuge' | 'preparation'>('title')
-  const { profile, isSetAside, change } = useProfile()
+  const { profile, trouble, change } = useProfile()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [message, setMessage] = useState('')
 
@@ -71,8 +71,10 @@ export const App = () => {
     setSession(null)
     setScreen(next)
   }
-  const start = (purchase: ArmedPurchase, stretch: number) =>
+  const start = (purchase: ArmedPurchase, stretch: number) => {
+    if (saved) conclude(saved, 'abandoned', null)
     play({ run: startRun(newSeed(), ROOMS, purchase, startFrom(profile, stretch)), rooms: ROOMS, isTrial: false })
+  }
   const startTrial = () => draft && play(trialOf(draft))
   const begin = isTrial ? startTrial : () => goTo('refuge')
   const goOn = useCallback((run: Run) => {
@@ -95,7 +97,7 @@ export const App = () => {
     return (
       <RefugeScreen
         profile={profile}
-        isSetAside={isSetAside}
+        trouble={trouble}
         saved={saved}
         onChange={(edit) => {
           speaker.wake()

@@ -5,12 +5,12 @@ import { assistedAim, rangedAim, straightAim } from './aim.ts'
 import { loose } from './arrows.ts'
 import { CLASSES } from './classes.ts'
 import { isHittable } from './condition.ts'
-import { hurtEnemy } from './harm.ts'
+import { hurtEnemy, leech } from './harm.ts'
 import type { Intent } from './intent.ts'
 import { STEP } from './rules.ts'
 import { SPECIALS, type Special, type SpecialName } from './specials.ts'
 import type { Enemy, Hero, World } from './state.ts'
-import { healedBy, type Stats } from './stats.ts'
+import type { Stats } from './stats.ts'
 
 type Rules<K extends SpecialName> = Extract<Special, { kind: K }>
 
@@ -44,15 +44,10 @@ export const flashEnd = (room: Room, { x, y, radius }: Hero, angle: number, leng
   return end
 }
 
-// For each enemy hit by the special.
-const leech = (hero: Hero, count: number, stats: Stats): void => {
-  if (stats.leech) hero.health = healedBy(hero, count * stats.leech)
-}
-
 const strike = (world: World, hero: Hero, { damage, push, weight }: Special, stats: Stats, touches: (enemy: Enemy) => boolean): void => {
   const hit = world.enemies.filter((enemy) => isHittable(enemy) && touches(enemy))
   for (const enemy of hit) hurtEnemy(world, hero, enemy, { damage: damage * stats.special, push, weight, strong: true, source: 'special' })
-  leech(hero, hit.length, stats)
+  leech(hero, hit.length)
 }
 
 const whirl = (world: World, hero: Hero, index: number, special: Rules<'whirl'>, stats: Stats): void => {
@@ -109,6 +104,7 @@ const drawRunes = (world: World, hero: Hero, index: number, special: Rules<'rune
     left: special.lasts,
     untilNext: STEP,
     damage: special.damage * stats.special,
+    struck: [],
   })
 }
 

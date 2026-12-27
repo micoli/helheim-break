@@ -3,7 +3,7 @@ import { compileRoom } from '../room/compile.ts'
 import type { EnemyKind, RoomJson } from '../room/schema.ts'
 import { CLASSES, type ClassName } from './classes.ts'
 import { createEnemy } from './enemy.ts'
-import { sheetOf } from './hero.fixture.ts'
+import { carrying, sheetOf } from './hero.fixture.ts'
 import { createHero } from './hero.ts'
 import { IDLE, type Intent } from './intent.ts'
 import { ENEMIES, STEP } from './rules.ts'
@@ -117,12 +117,25 @@ describe('the circle of the völva', () => {
     const walked = (isSlowed: boolean) => {
       const { world, hero } = setUp('volva')
       const rusher = enemyAt(world, -8, 0, 'rusher')
-      if (isSlowed) world.circles.push({ id: 99, hero: 0, x: -8, y: 0, radius: 6, left: 9, untilNext: 9, damage: 0 })
+      if (isSlowed) world.circles.push({ id: 99, hero: 0, x: -8, y: 0, radius: 6, left: 9, untilNext: 9, damage: 0, struck: [] })
       play(world, 1)
       return rusher.x + 8 - hero.x
     }
     expect(walked(false)).toBeCloseTo(ENEMIES.rusher.speed, 0)
     expect(walked(true)).toBeCloseTo(walked(false) * SPECIALS.runes.pace, 1)
+  })
+})
+
+describe('the harvest', () => {
+  it('gives health back once for each enemy hit, whatever the special', () => {
+    for (const name of ['berserker', 'scout', 'hunter', 'volva'] as const) {
+      const { world, hero } = setUp(name)
+      Object.assign(hero, { equipment: carrying('leech'), health: 20 })
+      enemyAt(world, 2, 0)
+      enemyAt(world, 2, 1.2)
+      play(world, 2, { special: true, aim: 0 })
+      expect(hero.health, name).toBeCloseTo(20 + 2 * statsOf(hero).leech * statsOf(hero).healing)
+    }
   })
 })
 

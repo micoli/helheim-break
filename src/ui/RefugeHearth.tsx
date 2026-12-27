@@ -1,4 +1,5 @@
 import { Alert, Button, Heading, Stack, Text, Tile } from '../design/index.ts'
+import type { Trouble } from '../game/profileStore.ts'
 import { T } from '../i18n/texts.ts'
 import { RESIDENTS, type Resident } from '../shared/story/dialogues.ts'
 import { waitingFor } from '../shared/story/story.ts'
@@ -14,7 +15,7 @@ export type RefugePlace = Resident | 'profile'
 
 interface Props {
   profile: Profile
-  isSetAside: boolean
+  trouble: Trouble | null
   saved: Run | null
   onGo: (place: RefugePlace) => void
   onPrepare: () => void
@@ -22,7 +23,7 @@ interface Props {
   onQuit: () => void
 }
 
-export const RefugeHearth = ({ profile, isSetAside, saved, onGo, onPrepare, onResume, onQuit }: Props) => (
+export const RefugeHearth = ({ profile, trouble, saved, onGo, onPrepare, onResume, onQuit }: Props) => (
   <main className="refuge">
     <RefugeScene />
     <div className="refuge-body">
@@ -34,10 +35,13 @@ export const RefugeHearth = ({ profile, isSetAside, saved, onGo, onPrepare, onRe
         <AshesHeld ashes={profile.ashes} />
       </Stack>
       <Stack className="refuge-places" gap={3}>
-        {isSetAside && (
-          <Alert tone="warning" title={T.setAside}>
-            {T.setAsideNote}
-          </Alert>
+        {trouble && (
+          <Stack className="refuge-trouble" gap={3}>
+            <Alert tone="warning" title={T.troubles[trouble].title}>
+              {T.troubles[trouble].note}
+            </Alert>
+            {trouble === 'outdated' && <Button onClick={() => location.reload()}>{T.newVersionLoad}</Button>}
+          </Stack>
         )}
         <div className="refuge-tiles">
           {RESIDENTS.map((resident) => (
