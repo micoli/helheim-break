@@ -1,10 +1,14 @@
 import { Badge, Frame, Heading, Icon, type IconName, Stack, Text } from '../design/index.ts'
+import type { PreviewName } from '../game/previews.ts'
 import { T } from '../i18n/texts.ts'
 import { amount } from './figureText.ts'
 import { OfferActions } from './OfferActions.tsx'
+import { Preview } from './Preview.tsx'
 
 interface Props {
   icon: IconName
+  // Shown instead of the icon.
+  preview?: PreviewName
   name: string
   text: string
   // Those held, out of all there are.
@@ -16,10 +20,10 @@ interface Props {
 }
 
 // Something sold for good at the refuge.
-export const AshOffer = ({ icon, name, text, steps: { held, most }, price, ashes, onBuy }: Props) => (
+export const AshOffer = ({ icon, preview, name, text, steps: { held, most }, price, ashes, onBuy }: Props) => (
   <Frame className="weapon" frame={price === null ? 'double' : 'plain'} size="s">
     <Stack className="offer-head" row gap={2}>
-      <Icon name={icon} />
+      {preview ? <Preview name={preview} /> : <Icon name={icon} />}
       <Heading level={3} look="label">
         {name}
       </Heading>

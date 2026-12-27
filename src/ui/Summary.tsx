@@ -5,6 +5,7 @@ import { ATTRIBUTES } from '../shared/world/attributes.ts'
 import { bossOn } from '../shared/world/bosses.ts'
 import type { Ending } from '../shared/world/facts.ts'
 import { amount, clock } from './figureText.ts'
+import { Preview } from './Preview.tsx'
 import { placeText } from './placeText.ts'
 
 export interface SummaryProps {
@@ -58,6 +59,10 @@ export const Summary = ({ view, ending, isTrial, ashes, onAgain, onQuit }: Summa
                   <Heading level={2} look="label">
                     {T.hero}
                   </Heading>
+                  <Stack className="summary-hero" row gap={3}>
+                    <Preview name={name} />
+                    <Preview name={weapon} />
+                  </Stack>
                   <StatList
                     stats={[
                       { label: T.classTitle, value: T.classes[name].name },

@@ -7,11 +7,12 @@ import * as people from './models/people.ts'
 import * as props from './models/props.ts'
 import * as scenery from './models/scenery.ts'
 import * as weapons from './models/weapons.ts'
+import * as worn from './models/worn.ts'
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (upper) => `-${upper.toLowerCase()}`)
 
 export const MODELS: Record<string, () => Part[]> = Object.fromEntries(
-  Object.entries({ ...people, ...heroes, ...foes, ...bosses, ...beasts, ...weapons, ...props, ...scenery }).map(([name, make]) => [
+  Object.entries({ ...people, ...heroes, ...foes, ...bosses, ...beasts, ...weapons, ...worn, ...props, ...scenery }).map(([name, make]) => [
     kebab(name),
     make,
   ]),

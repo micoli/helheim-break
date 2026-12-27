@@ -5,6 +5,7 @@ import { PERSON } from '../../src/game/person.ts'
 import { CHEST, PROPS } from '../../src/shared/room/catalog.ts'
 import { ENEMY_KINDS } from '../../src/shared/room/schema.ts'
 import { BOSS_NAMES } from '../../src/shared/world/bosses.ts'
+import { WORN_SLOTS } from '../../src/shared/world/equipment.ts'
 import { WEAPON_NAMES } from '../../src/shared/world/weapons.ts'
 import { clipsOf } from './clips/index.ts'
 import * as bosses from './models/bosses.ts'
@@ -47,12 +48,13 @@ const BEASTS = ['nidhogg', 'nidhogg-gorged', 'hraesvelg']
 const bonesOf = (name: string) => new Set(MODELS[name]!().flatMap(({ node }) => (node ? [node.name] : [])))
 
 describe('the models', () => {
-  it('has one for each character, weapon and prop', () => {
+  it('has one for each character, weapon, piece and prop', () => {
     for (const name of [
       ...HEROES,
       ...ENEMY_KINDS.filter((kind) => kind !== 'boss'),
       ...BOSS_NAMES,
       ...WEAPON_NAMES,
+      ...WORN_SLOTS,
       ...Object.keys(PROPS),
       'chest',
     ])

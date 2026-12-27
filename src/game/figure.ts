@@ -32,12 +32,14 @@ export class Figure extends Body {
   private left: { pose: Pose; age: number } | null = null
   private phase = 0
   private walking = 0
+  // Once their models are there.
+  readonly ready: Promise<void>
 
   constructor(model: string, anatomy: Anatomy, scale = 1, weapon?: WeaponName) {
     super(scale, anatomy.shadow)
     this.scale = scale
     this.anatomy = anatomy
-    void Promise.all([model, ...(weapon ? [weapon] : [])].map(loadModel)).then(([body, arm]) => {
+    this.ready = Promise.all([model, ...(weapon ? [weapon] : [])].map(loadModel)).then(([body, arm]) => {
       if (this.isDisposed) return
       this.dress(body!.clone())
       if (weapon) this.arm(arm!.clone(), weapon)

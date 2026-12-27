@@ -1,10 +1,10 @@
-import { Badge, Frame, Heading, Icon, Stack, Text } from '../design/index.ts'
+import { Badge, Frame, Heading, Stack, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import type { WornSlot } from '../shared/world/equipment.ts'
 import { SIMPLE_PRICES } from '../shared/world/hacksilver.ts'
 import { amount } from './figureText.ts'
 import { OfferActions } from './OfferActions.tsx'
-import { SLOT_ICONS } from './pieceText.ts'
+import { Preview } from './Preview.tsx'
 
 interface Props {
   slot: WornSlot
@@ -21,7 +21,7 @@ export const SimplePieceOffer = ({ slot, left, isBought, onBuy, onGiveBack }: Pr
   return (
     <Frame className="weapon" frame={isBought ? 'double' : 'plain'} size="s">
       <Stack className="offer-head" row gap={2}>
-        <Icon name={SLOT_ICONS[slot]} />
+        <Preview name={slot} />
         <Heading level={3} look="label">
           {name}
         </Heading>

@@ -1,8 +1,9 @@
-import { Heading, Icon, Stack } from '../design/index.ts'
+import { Heading, Stack } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import type { Piece, Slot } from '../shared/world/equipment.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
-import { pieceIcon, pieceName } from './pieceText.ts'
+import { Preview } from './Preview.tsx'
+import { pieceName, piecePreview } from './pieceText.ts'
 import { RarityMark } from './RarityMark.tsx'
 
 interface Props {
@@ -14,7 +15,7 @@ interface Props {
 
 export const PieceHead = ({ slot, weapon, piece }: Props) => (
   <Stack className="offer-head" row gap={2}>
-    <Icon name={pieceIcon(slot, weapon)} />
+    <Preview name={piecePreview(slot, weapon)} isFaded={!piece} />
     <Stack className="piece-name" gap={1}>
       <Heading level={3} look="label">
         {pieceName(slot, weapon)}

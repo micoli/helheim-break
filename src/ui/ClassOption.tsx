@@ -1,7 +1,6 @@
-import { Icon } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import type { ClassName } from '../shared/world/classes.ts'
-import { CLASS_ICONS } from './classIcons.ts'
+import { Preview } from './Preview.tsx'
 
 interface Props {
   name: ClassName
@@ -11,7 +10,7 @@ interface Props {
 
 export const ClassOption = ({ name, isChosen, onChoose }: Props) => (
   <button type="button" className="class-option" aria-pressed={isChosen} onClick={onChoose}>
-    <Icon name={CLASS_ICONS[name]} />
+    <Preview name={name} />
     {T.classes[name].name}
   </button>
 )

@@ -1,9 +1,9 @@
-import { Badge, Frame, Heading, Icon, Stack, StatList, Text } from '../design/index.ts'
+import { Badge, Frame, Heading, Stack, StatList, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import { ATTRIBUTES } from '../shared/world/attributes.ts'
 import { CLASS_NAMES, CLASSES, type ClassName } from '../shared/world/classes.ts'
 import { ClassOption } from './ClassOption.tsx'
-import { CLASS_ICONS } from './classIcons.ts'
+import { Preview } from './Preview.tsx'
 
 interface Props {
   chosen: ClassName
@@ -21,9 +21,9 @@ export const ClassSection = ({ chosen, onChange }: Props) => (
       ))}
     </div>
     <Frame className="class" frame="double" size="s">
+      <Preview name={chosen} size="l" />
       <Stack gap={2}>
         <Stack className="offer-head" row gap={2}>
-          <Icon name={CLASS_ICONS[chosen]} />
           <Heading level={3} look="label">
             {T.classes[chosen].name}
           </Heading>

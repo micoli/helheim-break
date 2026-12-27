@@ -1,8 +1,9 @@
-import { Badge, Button, Frame, Heading, Icon, Stack, Text } from '../design/index.ts'
+import { Badge, Button, Frame, Heading, Stack, Text } from '../design/index.ts'
 import { T } from '../i18n/texts.ts'
 import { WEAPON_PRICES } from '../shared/world/hacksilver.ts'
 import type { WeaponName } from '../shared/world/weapons.ts'
 import { amount } from './figureText.ts'
+import { Preview } from './Preview.tsx'
 import { weaponFigures } from './weaponFigures.ts'
 
 interface Props {
@@ -22,7 +23,7 @@ export const WeaponOffer = ({ weapon, left, isBought, onBuy, onGiveBack }: Props
   return (
     <Frame className="weapon" frame={isBought ? 'double' : 'plain'} size="s">
       <Stack className="offer-head" row gap={2}>
-        <Icon name={weapon} />
+        <Preview name={weapon} />
         <Heading level={3} look="label">
           {name}
         </Heading>
