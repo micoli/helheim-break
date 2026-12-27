@@ -546,6 +546,20 @@ The three ordinary enemies date from the proof of concept: a balaclava and a mac
 - [x] The three are told apart by their outline, not by colour alone, at the size of a phone.
 - [x] Each model stays within the triangle budget of `npm run models`.
 
+### 7.3 Remodel the props of the first stretch
+
+_Needs: nothing. Comes before 6.1._
+
+_Models: `crate`, `crate-long`, `crate-stack`, `barrel`, `barrels`, `sacks`, `logs`, `well`, `statue`, `lamppost`_
+
+These props date from the proof of concept: an electric lamppost, steel drums, sandbags, a copper statue. They become what the dead brought to the gates of Helheim. Later stretches show them too, wherever they have no prop of their own. `rock` and `big-rock` stay as they are.
+
+- [x] `lamppost` is a carved post with a fire lantern, `barrel` and `barrels` are wooden casks, `sacks` are shrouded bodies, `statue` is a rune stone.
+- [x] `well` has crossed gables, crates have iron fittings, `logs` is a funeral pyre.
+- [x] File names, footprints, rooms and rules do not change.
+- [x] No crate is mistaken for the chest that gives items.
+- [x] Each model stays within the triangle budget of `npm run models`.
+
 ## Still to be decided in their ticket
 
 - 6.2 to 6.5: the attacks of the four other original bosses. The clips of their models are proposals. The wind of Hræsvelg is tried in a prototype before the rest of his fight.
