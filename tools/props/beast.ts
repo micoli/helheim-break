@@ -7,9 +7,9 @@ export const pivotOf = ([side, up, ahead]: readonly [number, number, number]): V
 
 type Station = readonly [ahead: number, up: number, radius: number]
 // Narrower than tall.
-export const flesh = (stations: readonly Station[], color: Color, narrow = 1, sides = 12): Part => {
+export const flesh = (stations: readonly Station[], color: Color, narrow = 1, sides = 12, steps = 3): Part => {
   const part = limb(
-    flowing(stations).map(([ahead, up, radius]) => [0, -ahead, up, radius]),
+    flowing(stations, steps).map(([ahead, up, radius]) => [0, -ahead, up, radius]),
     color,
     sides,
   )

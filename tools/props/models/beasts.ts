@@ -1,4 +1,4 @@
-import { hound } from '../hound.ts'
+import { hound, LIGHT } from '../hound.ts'
 import { recolored } from '../kit.ts'
 import type { Part } from '../mesh.ts'
 
@@ -12,6 +12,6 @@ export const garmUnbound = () => recolored(without(hound(), isChain), { iron: 'a
 // As large as Garm, for the game to scale it down.
 export const whelp = () =>
   recolored(
-    without(hound(), (bone) => isChain(bone) || bone === 'embers'),
+    without(hound(LIGHT), (bone) => isChain(bone) || bone === 'embers'),
     { black: 'stone_dark', iron: 'black', red: 'stone', steel: 'wood_dark', alert: 'orange' },
   )
