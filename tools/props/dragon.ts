@@ -1,18 +1,16 @@
 import { spike } from './beast.ts'
 import { type Color, jointed, sheet, spread } from './kit.ts'
 import type { Part, Vec3 } from './mesh.ts'
-import { limb } from './organic.ts'
+import { flowing, limb } from './organic.ts'
 
 type Station = readonly [side: number, ahead: number, up: number, radius: number]
 
-const flesh = (stations: readonly Station[], color: Color, sides = 8): Part => ({
-  ...limb(
-    stations.map(([side, ahead, up, radius]) => [side, -ahead, up, radius]),
+const flesh = (stations: readonly Station[], color: Color, sides = 12): Part =>
+  limb(
+    flowing(stations).map(([side, ahead, up, radius]) => [side, -ahead, up, radius]),
     color,
     sides,
-  ),
-  smooth: false,
-})
+  )
 const bone = (name: string, [side, ahead, up]: Station, parts: readonly Part[], parent?: string) =>
   jointed(name, [side, -ahead, up], parts, parent)
 
@@ -59,9 +57,9 @@ const plates = (stations: readonly Station[], color: Color, size: number) =>
     .map(([side, ahead, up, radius]) => spike(side, up + radius * 0.85, ahead - radius * 0.3, size * 0.4, size, 40, color))
 
 const head = (): Part[] => [
-  flesh([[0, 0.9, 2.68, 0.2], [0, 1.15, 2.72, 0.29], [0, 1.45, 2.66, 0.22], [0, 1.85, 2.58, 0.14]], 'leaf_dark', 6), // biome-ignore format: stations
+  flesh([[0, 0.9, 2.68, 0.2], [0, 1.15, 2.72, 0.29], [0, 1.45, 2.66, 0.22], [0, 1.85, 2.58, 0.14], [0, 1.95, 2.55, 0.05]], 'leaf_dark', 10), // biome-ignore format: stations
   ...spread([-1, 1], (side) => [
-    limb([[side * 0.18, -1.02, 2.86, 0.07], [side * 0.34, -0.72, 3.02, 0.05], [side * 0.36, -0.36, 3.24, 0.004]], 'cream', 5), // biome-ignore format: stations
+    limb(flowing([[side * 0.18, -1.02, 2.86, 0.07], [side * 0.34, -0.72, 3.02, 0.05], [side * 0.36, -0.36, 3.24, 0.004]]), 'cream', 7), // biome-ignore format: stations
     limb(
       [
         [side * 0.24, -1.05, 2.68, 0.05],
@@ -70,18 +68,18 @@ const head = (): Part[] => [
       'cream',
       4,
     ),
-    spike(side * 0.19, 2.76, 1.36, 0.055, 0.06, 0, 'screen'),
+    spike(side * 0.22, 2.77, 1.36, 0.06, 0.07, 0, 'screen'),
     ...[1.42, 1.58, 1.76].map((ahead, i) => spike(side * (0.14 - i * 0.025), 2.53, ahead, 0.032, 0.18 - i * 0.02, 180, 'white')),
   ]),
 ]
 const jaw = (): Part[] => [
-  flesh([[0, 1.05, 2.5, 0.16], [0, 1.4, 2.4, 0.14], [0, 1.75, 2.36, 0.07]], 'olive_dark', 6), // biome-ignore format: stations
+  flesh([[0, 1.05, 2.5, 0.16], [0, 1.4, 2.4, 0.14], [0, 1.75, 2.36, 0.07]], 'olive_dark', 8), // biome-ignore format: stations
   flesh([[0, 1.2, 2.55, 0.05], [0, 1.6, 2.48, 0.05], [0, 1.95, 2.42, 0.02]], 'screen', 4), // biome-ignore format: stations
   ...spread([-1, 1], (side) => spike(side * 0.08, 2.42, 1.62, 0.028, 0.14, 0, 'white')),
 ]
 
 const arm = (side: -1 | 1): Part[] => [
-  limb([[side * 0.4, -0.3, 0.95, 0.16], [side * 0.72, -0.42, 0.62, 0.11], [side * 0.68, -0.85, 0.12, 0.08]], 'leaf_dark', 6), // biome-ignore format: stations
+  limb(flowing([[side * 0.4, -0.3, 0.95, 0.16], [side * 0.72, -0.42, 0.62, 0.11], [side * 0.68, -0.85, 0.12, 0.08]]), 'leaf_dark', 9), // biome-ignore format: stations
   ...spread([-0.1, 0, 0.1], (off) => limb([[side * 0.68 + off * 0.5, -0.85, 0.12, 0.045], [side * 0.68 + off * 1.6, -1.12, 0.02, 0.004]], 'cream', 4)), // biome-ignore format: stations
 ]
 
@@ -96,7 +94,7 @@ const wing = (side: -1 | 1): Part[] => {
   ]
   const back: Vec3 = [side * 0.3, 0.75, 0.9]
   return [
-    limb([[...root, 0.11], [side * 0.7, 0.3, 1.8, 0.08], [...wrist, 0.07]], 'leaf_dark', 5), // biome-ignore format: stations
+    limb(flowing([[...root, 0.11], [side * 0.7, 0.3, 1.8, 0.08], [...wrist, 0.07]]), 'leaf_dark', 8), // biome-ignore format: stations
     ...tips.map((tip) => limb([[...wrist, 0.05], [...tip, 0.008]], 'leaf_dark', 4)), // biome-ignore format: stations
     ...[...tips, back]
       .slice(1)
@@ -118,7 +116,7 @@ export const dragon = (belly: readonly Part[] = []): Part[] => [
   ...bone('nape', NAPE[0]!, [flesh(NAPE, 'leaf_dark'), ...plates(NAPE, 'cream', 0.26)], 'neck'),
   ...bone('head', NAPE[2]!, head(), 'nape'),
   ...bone('jaw', [0, 1.05, 2.52, 0], jaw(), 'head'),
-  ...TAILS.flatMap((stations, i) => bone(`tail-${i + 1}`, stations[0]!, [flesh(stations, 'leaf_dark', 7), ...plates(stations, 'cream', 0.28 - i * 0.06)], i ? `tail-${i}` : undefined)), // biome-ignore format: a bone
+  ...TAILS.flatMap((stations, i) => bone(`tail-${i + 1}`, stations[0]!, [flesh(stations, 'leaf_dark', 10), ...plates(stations, 'cream', 0.28 - i * 0.06)], i ? `tail-${i}` : undefined)), // biome-ignore format: a bone
   ...(
     [
       [-1, 'right'],

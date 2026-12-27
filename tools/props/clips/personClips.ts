@@ -80,13 +80,13 @@ const weaponOf = (draft: Draft, { aim, weapon = NONE }: Shape, leaning: number):
 
 const frameOf = (draft: Draft, yaw: number, aside: number, tools: Record<string, Quaternion>, isHolding: boolean): Frame => {
   const { hip } = PERSON
-  const { height, pitch, ahead, joints, held } = draft
+  const { height, pitch, roll, ahead, joints, held } = draft
   const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw)
   const place = new Vector3(aside, height - hip * Math.cos(pitch), ahead - hip * Math.sin(pitch)).applyQuaternion(turn)
   return {
     turns: { ...joints, ...tools, ...(isHolding ? { rifle: held.turn } : {}) },
     places: isHolding ? { rifle: held.grip } : {},
-    root: { place, turn: turn.clone().multiply(turned([pitch, 0, 0])) },
+    root: { place, turn: turn.clone().multiply(turned([pitch, roll, 0])) },
   }
 }
 

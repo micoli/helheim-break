@@ -79,6 +79,7 @@ class Draft implements Pose<Joint> {
   joints = Object.fromEntries(JOINTS.map((joint) => [joint, new THREE.Quaternion()])) as Pose<Joint>['joints']
   height: number = HIP
   pitch = 0
+  roll = 0
   ahead = 0
   private chestPitch = 0
   private readonly feet = Object.fromEntries(LEGS.map((leg) => [leg, { ahead: 0, lift: 0, apart: 0 }])) as Record<Leg, Foot>

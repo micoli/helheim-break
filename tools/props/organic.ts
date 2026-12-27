@@ -120,6 +120,47 @@ export const limb = (stations: readonly (readonly [x: number, y: number, z: numb
   }
 }
 
+// A body part: elliptic rings from bottom to top, rounded as one surface.
+export type Ring = readonly [z: number, rx: number, ry: number, x?: number, y?: number]
+export const loft = (rings: readonly Ring[], color: Color, sides = 10): Part => {
+  const count = rings.length
+  return {
+    color: palette.index(color),
+    smooth: true,
+    vertices: rings.flatMap(([z, rx, ry, x = 0, y = 0]) =>
+      Array.from({ length: sides }, (_, i): Vec3 => {
+        const angle = (2 * Math.PI * i) / sides
+        return [x + Math.cos(angle) * rx, y + Math.sin(angle) * ry, z]
+      }),
+    ),
+    faces: [
+      ...rings.slice(1).flatMap((_, k) =>
+        Array.from({ length: sides }, (_, i) => {
+          const next = (i + 1) % sides
+          return [k * sides + i, k * sides + next, (k + 1) * sides + next, (k + 1) * sides + i]
+        }),
+      ),
+      Array.from({ length: sides }, (_, i) => sides - 1 - i),
+      Array.from({ length: sides }, (_, i) => (count - 1) * sides + i),
+    ],
+  }
+}
+
+// Rounds the way through some stations, whatever their numbers stand for, by adding others in between.
+export const flowing = <T extends readonly number[]>(stations: readonly T[], steps = 3): T[] =>
+  stations.flatMap((from, k) => {
+    const to = stations[k + 1]
+    if (!to) return [from]
+    const [before, after] = [stations[k - 1] ?? from, stations[k + 2] ?? to]
+    return Array.from({ length: steps }, (_, i) => {
+      const t = i / steps
+      return from.map((b, axis) => {
+        const [a, c, d] = [before[axis]!, to[axis]!, after[axis]!]
+        return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+      }) as unknown as T
+    })
+  })
+
 // A tier of a fir: a cone whose rim goes in and out, and hangs where it goes out.
 export const skirt = ([x, y, z]: Vec3, radius: number, height: number, color: Color, seed: number, points = 8): Part => {
   const rim = Array.from({ length: points * 2 }, (_, i): Vec3 => {

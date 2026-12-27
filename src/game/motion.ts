@@ -36,6 +36,8 @@ export interface Pose<J extends string = string> {
   height: number
   // Turns the whole body, from upright to lying on its front.
   pitch: number
+  // Turns the hips around the length of the body, belly to the left.
+  roll: number
   // How far the body is thrown ahead of its place.
   ahead: number
   // What both hands hold.
@@ -59,6 +61,7 @@ export const mix = (pose: Pose, other: Pose, t: number): void => {
   for (const [joint, turn] of Object.entries(pose.joints)) turn.slerp(other.joints[joint]!, t)
   pose.height = lerp(pose.height, other.height, t)
   pose.pitch = lerp(pose.pitch, other.pitch, t)
+  pose.roll = lerp(pose.roll, other.roll, t)
   pose.ahead = lerp(pose.ahead, other.ahead, t)
   if (!pose.held || !other.held) return
   pose.held.grip.lerp(other.held.grip, t)

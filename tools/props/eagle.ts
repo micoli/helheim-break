@@ -1,9 +1,9 @@
 import { spike } from './beast.ts'
 import { ball, box, type Color, jointed, sheet, spread } from './kit.ts'
 import type { Part, Vec3 } from './mesh.ts'
-import { limb } from './organic.ts'
+import { flowing, limb } from './organic.ts'
 
-const flesh = (stations: Parameters<typeof limb>[0], color: Color, sides = 8): Part => ({ ...limb(stations, color, sides), smooth: false })
+const flesh = (stations: Parameters<typeof limb>[0], color: Color, sides = 12): Part => limb(flowing(stations), color, sides)
 
 // A long feather, wider near its end.
 const quill = (from: Vec3, to: Vec3, width: number, color: Color): Part => {
@@ -33,8 +33,8 @@ const neck = (): Part[] => [
   ...spread([-0.18, 0, 0.18], (x) => spike(x, 2.3, 0.28, 0.1, 0.32, 150, 'cream')),
 ]
 const head = (): Part[] => [
-  flesh([[0, -0.42, 2.7, 0.18], [0, -0.62, 2.76, 0.26], [0, -0.86, 2.72, 0.18]], 'cream', 7), // biome-ignore format: stations
-  flesh([[0, -0.84, 2.74, 0.14], [0, -1.08, 2.76, 0.11], [0, -1.28, 2.64, 0.06], [0, -1.32, 2.48, 0.005]], 'yellow', 6), // biome-ignore format: stations
+  flesh([[0, -0.42, 2.7, 0.18], [0, -0.62, 2.76, 0.26], [0, -0.86, 2.72, 0.18]], 'cream', 10), // biome-ignore format: stations
+  flesh([[0, -0.84, 2.74, 0.14], [0, -1.08, 2.76, 0.11], [0, -1.28, 2.64, 0.06], [0, -1.32, 2.48, 0.005]], 'yellow', 8), // biome-ignore format: stations
   ...spread([-1, 1], (side) => [
     spike(side * 0.19, 2.76, 0.78, 0.05, 0.06, 0, 'alert'),
     box(side * 0.17, -0.8, 2.84, 0.1, 0.24, 0.04, 'wood_dark'),
@@ -56,10 +56,10 @@ const head = (): Part[] => [
     4,
   ),
 ]
-const beak = (): Part[] => [flesh([[0, -0.82, 2.62, 0.1], [0, -1.08, 2.58, 0.07], [0, -1.2, 2.55, 0.01]], 'orange', 5)] // biome-ignore format: stations
+const beak = (): Part[] => [flesh([[0, -0.82, 2.62, 0.1], [0, -1.08, 2.58, 0.07], [0, -1.2, 2.55, 0.01]], 'orange', 8)] // biome-ignore format: stations
 
 const upperWing = (side: -1 | 1): Part[] => [
-  limb([[side * 0.35, -0.2, 1.95, 0.2], [side * 0.9, -0.1, 2.35, 0.16], [side * 1.5, 0, 2.55, 0.11]], 'wood_dark', 6), // biome-ignore format: stations
+  flesh([[side * 0.35, -0.2, 1.95, 0.2], [side * 0.9, -0.1, 2.35, 0.16], [side * 1.5, 0, 2.55, 0.11]], 'wood_dark', 9), // biome-ignore format: stations
   ...spread([0, 1, 2, 3], (i) => {
     const x = side * (0.55 + i * 0.27)
     return [
@@ -69,7 +69,7 @@ const upperWing = (side: -1 | 1): Part[] => [
   }),
 ]
 const lowerWing = (side: -1 | 1): Part[] => [
-  limb([[side * 1.45, 0, 2.55, 0.12], [side * 1.95, 0.08, 2.75, 0.09], [side * 2.3, 0.15, 2.8, 0.04]], 'wood_dark', 6), // biome-ignore format: stations
+  flesh([[side * 1.45, 0, 2.55, 0.12], [side * 1.95, 0.08, 2.75, 0.09], [side * 2.3, 0.15, 2.8, 0.04]], 'wood_dark', 9), // biome-ignore format: stations
   ...spread([0, 1, 2, 3, 4], (i) => {
     const x = side * (1.55 + i * 0.18)
     return quill([x, 0.08, 2.56 + i * 0.05], [x + side * (0.15 + i * 0.22), 0.4, 1.3 + i * 0.3], 0.32, i % 2 ? 'wood' : 'wood_dark')
@@ -80,8 +80,8 @@ const lowerWing = (side: -1 | 1): Part[] => [
 ]
 
 const leg = (side: -1 | 1): Part[] => [
-  flesh([[side * 0.26, 0.12, 1.35, 0.24], [side * 0.3, 0.02, 0.85, 0.12]], 'cream', 7), // biome-ignore format: stations
-  limb([[side * 0.3, 0.02, 0.9, 0.07], [side * 0.3, 0.06, 0.16, 0.06]], 'yellow', 6), // biome-ignore format: stations
+  flesh([[side * 0.26, 0.12, 1.5, 0.1], [side * 0.26, 0.12, 1.35, 0.23], [side * 0.29, 0.06, 1.08, 0.2], [side * 0.3, 0.02, 0.82, 0.08]], 'cream', 10), // biome-ignore format: stations
+  limb([[side * 0.3, 0.02, 0.9, 0.07], [side * 0.3, 0.06, 0.16, 0.06]], 'yellow', 8), // biome-ignore format: stations
 ]
 const talons = (side: -1 | 1): Part[] =>
   spread(

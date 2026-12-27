@@ -1,19 +1,19 @@
 import { box, type Color, cyl } from './kit.ts'
 import { move, type Part, rotate, type Vec3 } from './mesh.ts'
-import { limb } from './organic.ts'
+import { flowing, limb } from './organic.ts'
 
 // Bones are given as the game sees them, models are built Z up with the front on -Y.
 export const pivotOf = ([side, up, ahead]: readonly [number, number, number]): Vec3 => [side, -ahead, up]
 
 type Station = readonly [ahead: number, up: number, radius: number]
-// Faceted, narrower than tall.
-export const flesh = (stations: readonly Station[], color: Color, narrow = 1, sides = 8): Part => {
+// Narrower than tall.
+export const flesh = (stations: readonly Station[], color: Color, narrow = 1, sides = 12, steps = 3): Part => {
   const part = limb(
-    stations.map(([ahead, up, radius]) => [0, -ahead, up, radius]),
+    flowing(stations, steps).map(([ahead, up, radius]) => [0, -ahead, up, radius]),
     color,
     sides,
   )
-  return { ...part, smooth: false, vertices: part.vertices.map(([x, y, z]) => [x * narrow, y, z]) }
+  return { ...part, vertices: part.vertices.map(([x, y, z]) => [x * narrow, y, z]) }
 }
 
 export const at = (part: Part, side: number, up: number, ahead: number) => move(part, side, -ahead, up)

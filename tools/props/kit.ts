@@ -52,8 +52,8 @@ export const oval = (x: number, y: number, z: number, rx: number, ry: number, h:
   return { ...part, vertices: part.vertices.map(([px, py, pz]) => [x + px, y + (py * ry) / rx, z + pz]) }
 }
 
-export const ball = (x: number, y: number, z: number, r: number, color: Color, sides = 8) =>
-  lathe(
+export const ball = (x: number, y: number, z: number, r: number, color: Color, sides = 8): Part => ({
+  ...lathe(
     [-90, -45, 0, 45, 90].map((degrees) => {
       const angle = (degrees * Math.PI) / 180
       return [r * Math.cos(angle), r * Math.sin(angle)] as const
@@ -63,7 +63,9 @@ export const ball = (x: number, y: number, z: number, r: number, color: Color, s
     x,
     y,
     z,
-  )
+  ),
+  smooth: true,
+})
 
 export const lathe = (profile: Profile, segments: number, color: Color, x = 0, y = 0, z = 0) =>
   lathePart(profile, segments, [x, y, z], palette.index(color))

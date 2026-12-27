@@ -103,7 +103,7 @@ export class Figure extends Body {
     mix(pose, left.pose, 1 - smooth(done))
   }
 
-  private show({ joints, height, pitch, ahead, held }: Pose, sunk: number): void {
+  private show({ joints, height, pitch, roll, ahead, held }: Pose, sunk: number): void {
     for (const [joint, object] of this.joints) object.quaternion.copy(joints[joint]!)
     if (held) {
       this.held?.position.copy(held.grip)
@@ -112,7 +112,7 @@ export class Figure extends Body {
     // Turned around the hips, and centred on where they lie.
     const { hip } = this.anatomy
     const [body] = this.posture.children
-    body?.rotation.set(pitch, 0, 0)
+    body?.rotation.set(pitch, roll, 0)
     body?.position.set(0, height - hip * Math.cos(pitch), ahead - hip * Math.sin(pitch))
     this.sink(sunk)
   }

@@ -6,6 +6,7 @@ import {
   eyes,
   furCollar,
   helmet,
+  hem,
   hood,
   hornedBy,
   mask,
@@ -225,7 +226,7 @@ export const summoner = () =>
     hands: 'cream',
     hat: [...hood('black'), ...eyes('alert'), ...antlers('cream')],
     gear: [...cloak('red', 0.95), ...spread([-0.08, 0, 0.08], (x) => ball(x, -0.15, 1.2 - (x ? 0 : 0.05), 0.035, 'cream', 5))],
-    robe: [robe('black', 0.15, 0.32), oval(0, 0, 0.15, 0.325, 0.285, 0.07, 'red', 0.97)],
+    robe: [robe('black', 0.15, 0.32), hem('red', 0.15, 0.32, 0.07)],
     weapon: staffOf('wood_dark', skull),
   })
 export const caveWatcher = () =>
