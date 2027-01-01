@@ -20,12 +20,13 @@ export class Heap {
   }
 
   pop(): number | undefined {
-    const [first] = this.items
+    const first = this.items[0]
     this.swap(0, this.items.length - 1)
     this.items.pop()
     this.costs.pop()
     for (let at = 0; ; ) {
-      const [left, right] = [at * 2 + 1, at * 2 + 2]
+      const left = at * 2 + 1
+      const right = left + 1
       let lowest = at
       if (left < this.items.length && this.costs[left]! < this.costs[lowest]!) lowest = left
       if (right < this.items.length && this.costs[right]! < this.costs[lowest]!) lowest = right
@@ -37,7 +38,11 @@ export class Heap {
 
   private swap(a: number, b: number): void {
     if (a === b || !this.items.length) return
-    ;[this.items[a], this.items[b]] = [this.items[b]!, this.items[a]!]
-    ;[this.costs[a], this.costs[b]] = [this.costs[b]!, this.costs[a]!]
+    const item = this.items[a]!
+    const cost = this.costs[a]!
+    this.items[a] = this.items[b]!
+    this.costs[a] = this.costs[b]!
+    this.items[b] = item
+    this.costs[b] = cost
   }
 }

@@ -40,12 +40,13 @@ const FIGURES = Object.keys(RATES) as Figure[]
 const attributeOf = (figure: Figure, weapon: Attribute): Attribute => RATES[figure].attribute ?? weapon
 
 export const figuresOf = (attributes: Attributes, weapon: Attribute): Figures => {
-  const valueOf = (figure: Figure): number => {
+  const figures = {} as Figures
+  for (const figure of FIGURES) {
     const { base, from, gain }: Rate = RATES[figure]
     const points = attributes[attributeOf(figure, weapon)] - from
-    return base + ('per' in gain ? gain.per * points : (gain.most * points) / (gain.half + points))
+    figures[figure] = base + ('per' in gain ? gain.per * points : (gain.most * points) / (gain.half + points))
   }
-  return Object.fromEntries(FIGURES.map((figure) => [figure, valueOf(figure)])) as Figures
+  return figures
 }
 
 // The figures an attribute acts on, `weapon` being the one the weapon follows.
