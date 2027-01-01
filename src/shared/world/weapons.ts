@@ -60,8 +60,8 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     attribute: 'strength',
     isRanged: false,
     blows: [
-      { lands: 0.25, ends: 0.6, reach: 2.2, half: radians(100), damage: 28, push: 5, weight: 1, lunge: 3 },
-      { lands: 0.32, ends: 0.88, reach: 2.5, half: radians(40), damage: 40, push: 11, weight: 2, lunge: 4.5 },
+      { lands: 0.25, ends: 0.6, reach: 2.2, half: radians(100), damage: 27.5, push: 5, weight: 1, lunge: 3 },
+      { lands: 0.32, ends: 0.88, reach: 2.5, half: radians(40), damage: 39, push: 11, weight: 2, lunge: 4.5 },
     ],
   },
   // The quickest, against the enemy itself, where its last blow stops even brutes.
@@ -71,7 +71,7 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     blows: [
       { lands: 0.06, ends: 0.19, reach: 1.9, half: radians(75), damage: 6, push: 3, weight: 1, lunge: 9 },
       { lands: 0.06, ends: 0.19, reach: 1.9, half: radians(75), damage: 6, push: 3, weight: 1, lunge: 9 },
-      { lands: 0.1, ends: 0.32, reach: 2.1, half: radians(100), damage: 14, push: 10, weight: 2, lunge: 11 },
+      { lands: 0.1, ends: 0.32, reach: 2.1, half: radians(100), damage: 15, push: 10, weight: 2, lunge: 11 },
     ],
   },
   // From afar, one enemy at a time but for its last arrow, and weak against whoever comes close.
@@ -79,9 +79,9 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     attribute: 'dexterity',
     isRanged: true,
     blows: [
-      { lands: 0.25, ends: 0.48, reach: 5, half: 0, damage: 17, push: 1, weight: 0, lunge: 0, arrow: SHOT },
-      { lands: 0.25, ends: 0.48, reach: 5, half: 0, damage: 17, push: 1, weight: 0, lunge: 0, arrow: SHOT },
-      { lands: 0.3, ends: 0.7, reach: 5, half: 0, damage: 39, push: 6, weight: 1, lunge: 0, arrow: { ...SHOT, pierces: true } },
+      { lands: 0.25, ends: 0.48, reach: 5, half: 0, damage: 17.5, push: 1, weight: 0, lunge: 0, arrow: SHOT },
+      { lands: 0.25, ends: 0.48, reach: 5, half: 0, damage: 17.5, push: 1, weight: 0, lunge: 0, arrow: SHOT },
+      { lands: 0.3, ends: 0.7, reach: 5, half: 0, damage: 40.5, push: 6, weight: 1, lunge: 0, arrow: { ...SHOT, pierces: true } },
     ],
   },
   // Two wide sweeps, then a rune sent through whoever is in line.
