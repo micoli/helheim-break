@@ -1,12 +1,12 @@
-import { appendFileSync, readdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { resolve } from 'node:path'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { type Climb, playRun } from '../../src/playtest/climber.ts'
+import { compiled } from '../../src/playtest/compiled.ts'
 import { problemsOfDeepRuns, problemsOfFights, problemsOfKits, problemsOfRuns } from '../../src/playtest/goals.ts'
 import { type KitTrial, type Trial, triedFloorsOf, tryKit, tryLoadouts } from '../../src/playtest/trial.ts'
 import { KITS, LOADOUTS, type Loadout } from '../../src/playtest/typical.ts'
-import { compileRoom } from '../../src/shared/room/compile.ts'
 import { type RoomKind, roomSchema } from '../../src/shared/room/schema.ts'
 import { stretchOf } from '../../src/shared/world/bosses.ts'
 import { BOSS_FLOOR } from '../../src/shared/world/fight.ts'
@@ -36,7 +36,7 @@ const roomsOf = (kind: RoomKind): string[] => stock.filter((room) => room.kind =
 
 const carryOut = (job: Job): Result => {
   if ('seed' in job) return { climb: playRun(job.seed, job.loadout, stock, job.stretch) }
-  const room = compileRoom(stock.find(({ id }) => id === job.room)!)
+  const room = compiled(stock.find(({ id }) => id === job.room)!)
   if ('kit' in job) return { kitTrial: tryKit(room, job.loadout, job.kit) }
   return { trials: tryLoadouts(room, job.floor, job.round, [job.loadout]) }
 }
@@ -72,19 +72,26 @@ const jobsOf = (runs: number): Job[] => {
   ]
 }
 
+const SHARDS = resolve(import.meta.dirname, '../../playtest-shards')
+
+// In the order of the jobs, whatever the thread that ends first.
 const work = (jobs: Job[], threads: number): Promise<Result[]> => {
   const results: Result[] = []
   let next = 0
   const workers = Array.from({ length: threads }, () => {
     const worker = new Worker(import.meta.filename)
     return new Promise<void>((done, fail) => {
+      let current = 0
       const give = () => {
-        if (next < jobs.length) return worker.postMessage(jobs[next++])
+        if (next < jobs.length) {
+          current = next++
+          return worker.postMessage(jobs[current])
+        }
         worker.terminate()
         done()
       }
       worker.on('message', (result: Result) => {
-        results.push(result)
+        results[current] = result
         give()
       })
       worker.on('error', fail)
@@ -94,12 +101,34 @@ const work = (jobs: Job[], threads: number): Promise<Result[]> => {
   return Promise.all(workers).then(() => results)
 }
 
-if (isMainThread) {
-  const runs = Number(process.argv[2] ?? RUNS)
-  const threads = Number(process.argv[3] ?? availableParallelism())
-  if (![runs, threads].every((value) => Number.isInteger(value) && value > 0))
-    throw new Error('usage: npm run playtest -- [runs with each class and weapon] [threads]')
-  const results = await work(jobsOf(runs), threads)
+// Every shard takes one job out of so many, so that long and short ones are shared out.
+const playShard = async (jobs: Job[], threads: number, shard: string): Promise<void> => {
+  const [index, count] = shard.split('/').map(Number) as [number, number]
+  if (!(Number.isInteger(index) && Number.isInteger(count) && index >= 1 && index <= count))
+    throw new Error('PLAYTEST_SHARD is written as 1/4')
+  const own = jobs.filter((_, i) => i % count === index - 1)
+  const results = await work(own, threads)
+  mkdirSync(SHARDS, { recursive: true })
+  writeFileSync(resolve(SHARDS, `${index}.json`), JSON.stringify({ count, jobs: jobs.length, results }))
+}
+
+const gatherShards = (jobs: number): Result[] => {
+  const shards = readdirSync(SHARDS).map((file) => ({
+    index: Number.parseInt(file, 10),
+    ...(JSON.parse(readFileSync(resolve(SHARDS, file), 'utf8')) as { count: number; jobs: number; results: Result[] }),
+  }))
+  const results: Result[] = []
+  for (const shard of shards) {
+    if (shard.jobs !== jobs || shard.count !== shards.length) throw new Error('the shards do not belong to this trial')
+    shard.results.forEach((result, i) => {
+      results[i * shard.count + shard.index - 1] = result
+    })
+  }
+  if (Object.keys(results).length !== jobs) throw new Error('a shard is missing')
+  return results
+}
+
+const judge = (results: Result[]): void => {
   const trials = results.flatMap((result) => ('trials' in result ? result.trials : []))
   const climbs = results.flatMap((result) => ('climb' in result ? [result.climb] : []))
   const kits = results.flatMap((result) => ('kitTrial' in result ? [result.kitTrial] : []))
@@ -117,4 +146,15 @@ if (isMainThread) {
   console.log(report)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`)
   if (problems.length) process.exitCode = 1
+}
+
+if (isMainThread) {
+  const runs = Number(process.argv[2] ?? RUNS)
+  const threads = Number(process.argv[3] ?? availableParallelism())
+  if (![runs, threads].every((value) => Number.isInteger(value) && value > 0))
+    throw new Error('usage: npm run playtest -- [runs with each class and weapon] [threads]')
+  const jobs = jobsOf(runs)
+  const { PLAYTEST_SHARD: shard, PLAYTEST_MERGE: merge } = process.env
+  if (shard) await playShard(jobs, threads, shard)
+  else judge(merge ? gatherShards(jobs.length) : await work(jobs, threads))
 } else parentPort!.on('message', (job: Job) => parentPort!.postMessage(carryOut(job)))

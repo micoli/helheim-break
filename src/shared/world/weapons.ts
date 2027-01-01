@@ -50,9 +50,9 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     attribute: 'strength',
     isRanged: false,
     blows: [
-      { lands: 0.09, ends: 0.3, reach: 1.9, half: radians(70), damage: 11, push: 3.5, weight: 1, lunge: 7 },
-      { lands: 0.09, ends: 0.3, reach: 1.9, half: radians(70), damage: 11, push: 3.5, weight: 1, lunge: 7 },
-      { lands: 0.14, ends: 0.46, reach: 2.3, half: radians(95), damage: 20, push: 8, weight: 1, lunge: 9 },
+      { lands: 0.09, ends: 0.3, reach: 1.9, half: radians(70), damage: 12.5, push: 3.5, weight: 1, lunge: 7 },
+      { lands: 0.09, ends: 0.3, reach: 1.9, half: radians(70), damage: 12.5, push: 3.5, weight: 1, lunge: 7 },
+      { lands: 0.14, ends: 0.46, reach: 2.3, half: radians(95), damage: 22, push: 8, weight: 1, lunge: 9 },
     ],
   },
   // Slow, but it mows from afar, then breaks through what the sword does not stop.
@@ -60,8 +60,8 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     attribute: 'strength',
     isRanged: false,
     blows: [
-      { lands: 0.25, ends: 0.6, reach: 2.2, half: radians(100), damage: 26, push: 5, weight: 1, lunge: 3 },
-      { lands: 0.32, ends: 0.88, reach: 2.5, half: radians(40), damage: 36, push: 11, weight: 2, lunge: 4.5 },
+      { lands: 0.25, ends: 0.6, reach: 2.2, half: radians(100), damage: 27.5, push: 5, weight: 1, lunge: 3 },
+      { lands: 0.32, ends: 0.88, reach: 2.5, half: radians(40), damage: 39, push: 11, weight: 2, lunge: 4.5 },
     ],
   },
   // The quickest, against the enemy itself, where its last blow stops even brutes.
@@ -71,7 +71,7 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     blows: [
       { lands: 0.06, ends: 0.19, reach: 1.9, half: radians(75), damage: 6, push: 3, weight: 1, lunge: 9 },
       { lands: 0.06, ends: 0.19, reach: 1.9, half: radians(75), damage: 6, push: 3, weight: 1, lunge: 9 },
-      { lands: 0.1, ends: 0.32, reach: 2.1, half: radians(100), damage: 14, push: 10, weight: 2, lunge: 11 },
+      { lands: 0.1, ends: 0.32, reach: 2.1, half: radians(100), damage: 15, push: 10, weight: 2, lunge: 11 },
     ],
   },
   // From afar, one enemy at a time but for its last arrow, and weak against whoever comes close.
@@ -79,9 +79,9 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     attribute: 'dexterity',
     isRanged: true,
     blows: [
-      { lands: 0.25, ends: 0.48, reach: 5, half: 0, damage: 17, push: 1, weight: 0, lunge: 0, arrow: SHOT },
-      { lands: 0.25, ends: 0.48, reach: 5, half: 0, damage: 17, push: 1, weight: 0, lunge: 0, arrow: SHOT },
-      { lands: 0.3, ends: 0.7, reach: 5, half: 0, damage: 37, push: 6, weight: 1, lunge: 0, arrow: { ...SHOT, pierces: true } },
+      { lands: 0.25, ends: 0.48, reach: 5, half: 0, damage: 17.5, push: 1, weight: 0, lunge: 0, arrow: SHOT },
+      { lands: 0.25, ends: 0.48, reach: 5, half: 0, damage: 17.5, push: 1, weight: 0, lunge: 0, arrow: SHOT },
+      { lands: 0.3, ends: 0.7, reach: 5, half: 0, damage: 40.5, push: 6, weight: 1, lunge: 0, arrow: { ...SHOT, pierces: true } },
     ],
   },
   // Two wide sweeps, then a rune sent through whoever is in line.
@@ -89,14 +89,14 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     attribute: 'magic',
     isRanged: false,
     blows: [
-      { lands: 0.15, ends: 0.42, reach: 2.4, half: radians(75), damage: 13, push: 4, weight: 1, lunge: 4 },
-      { lands: 0.15, ends: 0.42, reach: 2.4, half: radians(75), damage: 13, push: 4, weight: 1, lunge: 4 },
+      { lands: 0.15, ends: 0.42, reach: 2.4, half: radians(75), damage: 12.5, push: 4, weight: 1, lunge: 4 },
+      { lands: 0.15, ends: 0.42, reach: 2.4, half: radians(75), damage: 12.5, push: 4, weight: 1, lunge: 4 },
       {
         lands: 0.22,
         ends: 0.58,
         reach: 6,
         half: 0,
-        damage: 18,
+        damage: 17,
         push: 8,
         weight: 1,
         lunge: 0,
@@ -109,9 +109,9 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     attribute: 'dexterity',
     isRanged: false,
     blows: [
-      { lands: 0.13, ends: 0.38, reach: 3, half: radians(24), damage: 12, push: 4, weight: 1, lunge: 4 },
-      { lands: 0.13, ends: 0.38, reach: 3, half: radians(24), damage: 12, push: 4, weight: 1, lunge: 4 },
-      { lands: 0.2, ends: 0.58, reach: 3.5, half: radians(20), damage: 23, push: 9, weight: 2, lunge: 8 },
+      { lands: 0.13, ends: 0.38, reach: 3, half: radians(24), damage: 12.5, push: 4, weight: 1, lunge: 4 },
+      { lands: 0.13, ends: 0.38, reach: 3, half: radians(24), damage: 12.5, push: 4, weight: 1, lunge: 4 },
+      { lands: 0.2, ends: 0.58, reach: 3.5, half: radians(20), damage: 25, push: 9, weight: 2, lunge: 8 },
     ],
   },
 }

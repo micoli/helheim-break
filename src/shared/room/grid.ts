@@ -67,8 +67,7 @@ export const cellAt = (grid: Grid, point: Point, reach = NEARBY): number | null 
     for (let c = Math.max(0, column - reach); c <= Math.min(grid.columns - 1, column + reach); c++) {
       const cell = r * grid.columns + c
       if (!grid.walkable[cell]) continue
-      const centre = centreOf(grid, cell)
-      const gap = Math.hypot(centre.x - x, centre.y - y)
+      const gap = Math.hypot(grid.left + (c + 0.5) * CELL - x, grid.top + (r + 0.5) * CELL - y)
       if (gap >= closest) continue
       closest = gap
       best = cell
@@ -82,7 +81,8 @@ const visitNeighbours = (grid: Grid, cell: number, visit: (next: number, cost: n
   const { columns, rows, walkable } = grid
   const column = cell % columns
   const row = (cell - column) / columns
-  for (const { dx, dy, cost } of NEIGHBOURS) {
+  for (let i = 0; i < NEIGHBOURS.length; i++) {
+    const { dx, dy, cost } = NEIGHBOURS[i]!
     const c = column + dx
     const r = row + dy
     if (c < 0 || r < 0 || c >= columns || r >= rows) continue

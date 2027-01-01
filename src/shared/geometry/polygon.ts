@@ -22,6 +22,7 @@ export const insidePolygon = (points: Point[], { x, y }: Point): boolean => {
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
     const a = points[i]!
     const b = points[j]!
+    if ((a.y < y - EPSILON && b.y < y - EPSILON) || (a.y > y + EPSILON && b.y > y + EPSILON)) continue
     if (onSegment(a, b, { x, y })) return true
     if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside
   }

@@ -1,6 +1,6 @@
 import { angleTo } from '../geometry/angle.ts'
 import { distance, insideAny } from '../geometry/polygon.ts'
-import { distanceToSegment } from '../geometry/segment.ts'
+import { areFurther, distanceToSegment } from '../geometry/segment.ts'
 import { type Chance, shuffled } from '../random.ts'
 import type { Room } from '../room/compile.ts'
 import { ENEMY_KINDS } from '../room/schema.ts'
@@ -73,7 +73,12 @@ const stepShots = (world: World, { solids, floors }: Room): void => {
     shot.y += shot.vy * STEP
     shot.left -= STEP
     if (shot.left <= 0 || !insideAny(floors, shot)) return false
-    if (solids.some((solid) => solid.kind !== 'pit' && distanceToSegment(solid, shot) < SHOT_RADIUS)) return false
+    if (
+      solids.some(
+        (solid) => solid.kind !== 'pit' && !areFurther(solid, shot, shot, SHOT_RADIUS) && distanceToSegment(solid, shot) < SHOT_RADIUS,
+      )
+    )
+      return false
     const hit = world.heroes.findIndex((hero) => !isUntouchable(hero) && distance(hero, shot) < HERO.radius + SHOT_RADIUS)
     if (hit < 0) return true
     if (hurtHero(world, hit, shot.damage, shot.by)) throwHero(world.heroes[hit]!, Math.atan2(shot.vy, shot.vx), shot.pushes)

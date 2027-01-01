@@ -47,7 +47,7 @@ export const SPECIALS: { [K in SpecialName]: Extract<Special, { kind: K }> } = {
     kind: 'runes',
     lands: 0.2,
     ends: 0.42,
-    radius: 4.2,
+    radius: 3.4,
     damage: 4.5,
     push: 0,
     weight: 0,

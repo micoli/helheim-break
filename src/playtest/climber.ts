@@ -1,4 +1,3 @@
-import { compileRoom } from '../shared/room/compile.ts'
 import type { RoomJson } from '../shared/room/schema.ts'
 import { ATTRIBUTES, type Attributes } from '../shared/world/attributes.ts'
 import type { Equipment } from '../shared/world/equipment.ts'
@@ -25,6 +24,7 @@ import type { HeroSheet } from '../shared/world/state.ts'
 import { statsOf } from '../shared/world/stats.ts'
 import { playRoom } from './bot.ts'
 import { spend } from './buyer.ts'
+import { compiled } from './compiled.ts'
 import { type Loadout, purchaseOf, typicalAttributes, unlocksFor } from './typical.ts'
 
 // Below this share of their health, a hero takes the heal of a door, or buys one.
@@ -76,7 +76,7 @@ export const playRun = (seed: number, loadout: Loadout, stock: readonly RoomJson
     halts,
   })
   while (true) {
-    const room = compileRoom(stock.find(({ id }) => id === run.rooms.at(-1))!)
+    const room = compiled(stock.find(({ id }) => id === run.rooms.at(-1))!)
     const world = enterRoom(run, room)
     if (!playRoom(world, room).won) return end(false)
     if (isBossRoom(run)) return end(true)

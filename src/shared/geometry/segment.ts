@@ -21,8 +21,16 @@ export const closestOn = (segment: Segment, p: Point): Point => {
   return lerp(a, b, Math.max(0, Math.min(1, alongOf(segment, p))))
 }
 
-export const distanceToSegment = (segment: Segment, p: Point): number => {
-  return distance(p, closestOn(segment, p))
+// The distance to `closestOn`, without building the point: this is called more than anything else.
+export const distanceToSegment = ({ a, b }: Segment, p: Point): number => {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const squared = dx * dx + dy * dy
+  if (Math.sqrt(squared) < EPSILON) return distance(p, a)
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / squared))
+  const x = p.x - (a.x + dx * t)
+  const y = p.y - (a.y + dy * t)
+  return Math.sqrt(x * x + y * y)
 }
 
 // How far along `ray`, from 0 to 1, it meets the segment; null when they do not meet or are parallel.
